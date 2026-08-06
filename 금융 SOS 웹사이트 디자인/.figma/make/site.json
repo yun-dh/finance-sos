@@ -1,0 +1,10 @@
+{
+  "description": "Guides users through suspicious financial scam situations with simple steps and clear advice, helping especially seniors respond calmly and effectively.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

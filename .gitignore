@@ -1,0 +1,13 @@
+frontend/node_modules/
+frontend/.next/
+frontend/.env*
+!frontend/.env.example
+frontend/.env.local
+frontend/tsconfig.tsbuildinfo
+backend/.pytest_cache/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.DS_Store
