@@ -1,0 +1,464 @@
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+from app.schemas import AnalyzeRequest
+from app.services.ocr import mask_sensitive_data
+
+
+DEFAULT_KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "data" / "knowledge"
+DEFAULT_CASES_DIR = Path(__file__).resolve().parents[2] / "data" / "cases"
+MIN_CASE_SCORE = 0.2
+
+CHANNEL_LABELS = {
+    "message": "문자·메신저",
+    "phone": "전화",
+    "email": "이메일",
+    "web_qr": "웹사이트·QR코드",
+    "app": "앱 설치·앱 화면",
+    "social_trade": "SNS·온라인 거래",
+    "other": "기타",
+}
+
+ANSWER_LABELS = {
+    "financial_loss": "금전 피해",
+    "exposed_info": "노출 정보",
+    "requested_action": "요구 행동",
+    "digital_action": "링크·QR·첨부파일 행동",
+    "caller_claim": "상대방 주장 신분",
+    "app_action": "앱 관련 행동",
+    "trade_status": "거래 상태",
+    "transaction_timing": "피해 시점",
+    "info_delivery": "정보 전달 방식",
+    "device_status": "기기 상태",
+    "additional_demand": "추가 요구",
+}
+
+VALUE_LABELS = {
+    "transfer": "계좌이체·송금",
+    "payment": "카드·결제",
+    "cash_or_asset": "현금·상품권·가상자산",
+    "identity_document": "신분증 사진",
+    "card_details": "카드번호·CVC",
+    "account_number": "계좌번호",
+    "credentials": "비밀번호·금융앱 로그인 정보",
+    "verification_code": "인증번호·OTP",
+    "transfer_or_withdrawal": "송금·계좌이체·현금 인출",
+    "loan_repayment": "대출금 상환",
+    "upfront_fee": "공탁금·보증금·수수료·선입금",
+    "info_or_code": "개인정보·인증번호 입력",
+    "app_or_remote": "앱 설치·원격제어",
+    "secrecy_or_isolation": "통화 유지·비밀 유지",
+    "link_clicked": "링크 클릭",
+    "qr_scanned": "QR코드 스캔",
+    "attachment_opened": "첨부파일 열기",
+    "app_downloaded": "앱 다운로드",
+    "financial_institution": "금융기관",
+    "law_enforcement": "수사기관·법원",
+    "delivery_or_public": "택배·공공기관",
+    "family_or_friend": "가족·지인",
+    "loan_or_investment": "대출·투자 상담원",
+    "trade_seller": "판매자",
+    "installed": "앱 설치",
+    "permission_allowed": "접근 권한 허용",
+    "remote_control": "원격제어·화면공유",
+    "security_app_deleted": "보안 앱 삭제",
+    "payment_sent": "대금 송금",
+    "seller_off_platform": "플랫폼 밖 결제",
+    "delivery_missing": "상품 미배송",
+    "seller_disappeared": "판매자 연락 두절",
+}
+
+
+@dataclass(frozen=True)
+class KnowledgeChunk:
+    chunk_id: str
+    title: str
+    content: str
+    case_summary: str
+    source_url: str
+    institution: str
+    published_at: str
+
+
+@dataclass(frozen=True)
+class KnowledgeResult:
+    chunk_id: str
+    title: str
+    description: str
+    source_url: str
+    institution: str
+    published_at: str
+    similarity: float
+
+
+@dataclass(frozen=True)
+class CaseRecord:
+    case_id: str
+    title: str
+    case_summary: str
+    flow: tuple[str, ...]
+    features: tuple[str, ...]
+    source_url: str
+    institution: str
+    published_at: str
+    source_type: str
+
+
+@dataclass(frozen=True)
+class CaseResult:
+    case_id: str
+    title: str
+    description: str
+    flow: tuple[str, ...]
+    matched_features: tuple[str, ...]
+    source_url: str
+    institution: str
+    published_at: str
+    source_type: str
+    similarity: float
+
+
+def _label(value: Any) -> str:
+    return VALUE_LABELS.get(str(value), str(value))
+
+
+def build_retrieval_query(request: AnalyzeRequest) -> str:
+    parts = [
+        "사기 의심 상황" if request.situation == "suspicious" else "금융사기 피해 상황"
+    ]
+    parts.extend(CHANNEL_LABELS.get(channel, channel) for channel in request.channels)
+
+    for key, value in request.answers.items():
+        values = value if isinstance(value, list) else [value]
+        label = ANSWER_LABELS.get(key, key)
+        parts.append(f"{label}: " + ", ".join(_label(item) for item in values))
+
+    for key, value in request.additional_info.items():
+        masked = mask_sensitive_data(value)
+        if masked.strip():
+            parts.append(f"{key}: {masked}")
+
+    if request.ocr_text.strip():
+        parts.append(f"OCR 자료: {mask_sensitive_data(request.ocr_text)}")
+
+    return "\n".join(parts)[:12000]
+
+
+CASE_FEATURE_LABELS: dict[tuple[str, str], str] = {
+    ("financial_loss", "transfer"): "송금",
+    ("financial_loss", "payment"): "결제",
+    ("financial_loss", "cash_or_asset"): "현금·상품권·가상자산",
+    ("exposed_info", "identity_document"): "개인정보·인증정보",
+    ("exposed_info", "card_details"): "개인정보·인증정보",
+    ("exposed_info", "account_number"): "개인정보·인증정보",
+    ("exposed_info", "credentials"): "개인정보·인증정보",
+    ("exposed_info", "verification_code"): "개인정보·인증정보",
+    ("requested_action", "transfer_or_withdrawal"): "송금",
+    ("requested_action", "loan_repayment"): "대출·수수료",
+    ("requested_action", "upfront_fee"): "대출·수수료",
+    ("requested_action", "info_or_code"): "개인정보·인증정보",
+    ("requested_action", "app_or_remote"): "앱 설치·원격제어",
+    ("requested_action", "secrecy_or_isolation"): "통화 유지·비밀 유지",
+    ("digital_action", "link_clicked"): "링크",
+    ("digital_action", "qr_scanned"): "QR코드",
+    ("digital_action", "attachment_opened"): "첨부파일",
+    ("digital_action", "app_downloaded"): "앱 설치·원격제어",
+    ("app_action", "installed"): "앱 설치·원격제어",
+    ("app_action", "permission_allowed"): "앱 설치·원격제어",
+    ("app_action", "remote_control"): "원격제어",
+    ("trade_status", "payment_sent"): "대금 송금",
+    ("trade_status", "seller_off_platform"): "플랫폼 밖 결제",
+    ("trade_status", "delivery_missing"): "상품 미배송",
+    ("trade_status", "seller_disappeared"): "판매자 연락 두절",
+    ("caller_claim", "financial_institution"): "금융기관 사칭",
+    ("caller_claim", "law_enforcement"): "수사기관 사칭",
+    ("caller_claim", "delivery_or_public"): "택배·공공기관 사칭",
+    ("caller_claim", "family_or_friend"): "가족·지인 사칭",
+    ("caller_claim", "loan_or_investment"): "대출·투자 상담원",
+    ("caller_claim", "trade_seller"): "판매자",
+}
+
+OCR_CASE_FEATURE_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("택배", "배송조회", "우체국"), "택배·배송"),
+    (("청첩장",), "청첩장"),
+    (("공문서", "수사기관", "경찰", "검찰", "법원"), "수사기관 사칭"),
+    (("은행", "카드사", "금융감독원", "금융기관"), "금융기관 사칭"),
+    (("가족", "엄마", "아빠", "아들", "딸", "지인"), "가족·지인 사칭"),
+    (("안전계좌", "보증금", "수수료", "대출금", "긴급"), "긴급함·안전계좌"),
+    (("링크", "http://", "https://", "url"), "링크"),
+    (("qr", "큐알", "qr코드"), "QR코드"),
+    (("앱 설치", "앱을 설치", "악성 앱", "원격제어", "원격 지원"), "앱 설치·원격제어"),
+    (("전화 가로채기", "전화가 가로채", "모든 전화가 연결"), "전화 가로채기"),
+    (("송금", "이체", "입금", "출금"), "송금"),
+    (("인증번호", "otp", "비밀번호", "신분증", "카드번호", "계좌번호"), "개인정보·인증정보"),
+    (("신용카드", "카드번호", "카드 비밀번호"), "카드정보"),
+    (("해외결제", "결제 승인", "주문번호", "결제 완료"), "허위 결제·카드사 사칭"),
+    (("투자", "리딩방", "고수익", "원금보장", "상장", "주식", "hts"), "투자·고수익"),
+    (("손실보상", "투자복구", "손실 복구"), "손실보상·복구"),
+    (("가상자산", "코인", "비트코인"), "가상자산"),
+    (("가짜 공문서", "공문서 위조", "금융위원회 명의"), "가짜 공문서"),
+    (("유명인", "유명 유튜버", "투자회사 직원"), "유명인·기관 사칭"),
+    (("납치", "사고가 났", "구속"), "납치·협박"),
+    (("대출", "정부정책자금", "저금리", "대출 승인"), "대출·수수료"),
+)
+
+
+def case_features_for(request: AnalyzeRequest) -> tuple[str, ...]:
+    features: list[str] = []
+
+    def add(feature: str) -> None:
+        if feature and feature not in features:
+            features.append(feature)
+
+    for channel in request.channels or ([request.channel] if request.channel else []):
+        add(CHANNEL_LABELS.get(channel, channel))
+
+    for key, value in request.answers.items():
+        values = value if isinstance(value, list) else [value]
+        for item in values:
+            feature = CASE_FEATURE_LABELS.get((key, str(item)))
+            if feature:
+                add(feature)
+
+    free_text = "\n".join(request.additional_info.values())
+    free_text += f"\n{request.ocr_text}"
+    normalized_text = mask_sensitive_data(free_text).casefold()
+    for terms, feature in OCR_CASE_FEATURE_RULES:
+        if any(term.casefold() in normalized_text for term in terms):
+            add(feature)
+
+    return tuple(features)
+
+
+def _as_text(value: Any) -> str:
+    return str(value).strip()
+
+
+def _as_string_tuple(value: Any) -> tuple[str, ...]:
+    if not isinstance(value, list):
+        return ()
+    return tuple(item for item in (_as_text(item) for item in value) if item)
+
+
+def load_case_records(cases_dir: str | Path = DEFAULT_CASES_DIR) -> list[CaseRecord]:
+    directory = Path(cases_dir)
+    if not directory.exists():
+        return []
+
+    cases: list[CaseRecord] = []
+    for path in sorted(directory.glob("*.json")):
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+
+        raw_cases = raw.get("cases", []) if isinstance(raw, dict) and "cases" in raw else [raw]
+        if not isinstance(raw_cases, list):
+            continue
+
+        for item in raw_cases:
+            if not isinstance(item, dict):
+                continue
+            case_id = _as_text(item.get("case_id", ""))
+            title = _as_text(item.get("title", ""))
+            summary = _as_text(item.get("case_summary", ""))
+            features = _as_string_tuple(item.get("features", []))
+            flow = _as_string_tuple(item.get("flow", []))
+            if not case_id or not title or not summary or not features or not flow:
+                continue
+            cases.append(
+                CaseRecord(
+                    case_id=case_id,
+                    title=title,
+                    case_summary=summary,
+                    flow=flow,
+                    features=features,
+                    source_url=_as_text(item.get("source_url", "")),
+                    institution=_as_text(item.get("institution", "")),
+                    published_at=_as_text(item.get("published_at", "")),
+                    source_type=_as_text(item.get("source_type", "공식 자료")),
+                )
+            )
+    return cases
+
+
+class CaseRetriever:
+    """Retrieves concrete, structured cases using lexical and feature overlap scores."""
+
+    def __init__(self, cases_dir: str | Path = DEFAULT_CASES_DIR) -> None:
+        self.cases_dir = Path(cases_dir)
+        self._cases: list[CaseRecord] = []
+        self._vectorizer: TfidfVectorizer | None = None
+        self._matrix = None
+        self.refresh()
+
+    def refresh(self) -> None:
+        self._cases = load_case_records(self.cases_dir)
+        if not self._cases:
+            self._vectorizer = None
+            self._matrix = None
+            return
+
+        self._vectorizer = TfidfVectorizer(
+            analyzer="char",
+            ngram_range=(2, 5),
+            sublinear_tf=True,
+        )
+        corpus = [
+            "\n".join((case.title, case.case_summary, *case.flow, *case.features))
+            for case in self._cases
+        ]
+        self._matrix = self._vectorizer.fit_transform(corpus)
+
+    def search(self, request: AnalyzeRequest, top_k: int = 3) -> list[CaseResult]:
+        if not request or not self._cases or self._vectorizer is None or self._matrix is None:
+            return []
+
+        query_text = build_retrieval_query(request)
+        query_vector = self._vectorizer.transform([query_text])
+        lexical_scores = cosine_similarity(query_vector, self._matrix).ravel()
+        query_features = set(case_features_for(request))
+        channel_features = set(CHANNEL_LABELS.values())
+        specific_query_features = query_features.difference(channel_features)
+        ranked: list[CaseResult] = []
+
+        for index, case in enumerate(self._cases):
+            matched_features = tuple(feature for feature in case.features if feature in query_features)
+            if specific_query_features and not any(
+                feature in specific_query_features for feature in matched_features
+            ):
+                continue
+            case_features = set(case.features)
+            if matched_features and query_features:
+                precision = len(matched_features) / len(case_features)
+                recall = len(matched_features) / len(query_features)
+                feature_score = (2 * precision * recall) / (precision + recall)
+            else:
+                feature_score = 0.0
+
+            lexical_score = float(lexical_scores[index])
+            combined_score = (0.45 * lexical_score) + (0.55 * feature_score)
+            if combined_score < MIN_CASE_SCORE:
+                continue
+            ranked.append(
+                CaseResult(
+                    case_id=case.case_id,
+                    title=case.title,
+                    description=case.case_summary,
+                    flow=case.flow,
+                    matched_features=matched_features,
+                    source_url=case.source_url,
+                    institution=case.institution,
+                    published_at=case.published_at,
+                    source_type=case.source_type,
+                    similarity=round(combined_score, 4),
+                )
+            )
+
+        ranked.sort(key=lambda result: result.similarity, reverse=True)
+        return ranked[:top_k]
+
+
+class KnowledgeRetriever:
+    """Small local retriever for curated, official knowledge documents."""
+
+    def __init__(self, knowledge_dir: str | Path = DEFAULT_KNOWLEDGE_DIR) -> None:
+        self.knowledge_dir = Path(knowledge_dir)
+        self._chunks: list[KnowledgeChunk] = []
+        self._vectorizer: TfidfVectorizer | None = None
+        self._matrix = None
+        self.refresh()
+
+    def refresh(self) -> None:
+        self._chunks = self._load_chunks()
+        if not self._chunks:
+            self._vectorizer = None
+            self._matrix = None
+            return
+
+        self._vectorizer = TfidfVectorizer(
+            analyzer="char",
+            ngram_range=(2, 5),
+            sublinear_tf=True,
+        )
+        corpus = [f"{chunk.title}\n{chunk.content}" for chunk in self._chunks]
+        self._matrix = self._vectorizer.fit_transform(corpus)
+
+    def search(self, query: str, top_k: int = 3) -> list[KnowledgeResult]:
+        if not query.strip() or self._vectorizer is None or self._matrix is None:
+            return []
+
+        query_vector = self._vectorizer.transform([query])
+        scores = cosine_similarity(query_vector, self._matrix).ravel()
+        ranked_indices = sorted(
+            range(len(self._chunks)),
+            key=lambda index: scores[index],
+            reverse=True,
+        )
+
+        results: list[KnowledgeResult] = []
+        seen_sources: set[str] = set()
+        for index in ranked_indices:
+            score = float(scores[index])
+            if score <= 0:
+                continue
+            chunk = self._chunks[index]
+            source_key = chunk.source_url or f"{chunk.institution}:{chunk.title}"
+            if source_key in seen_sources:
+                continue
+            seen_sources.add(source_key)
+            results.append(
+                KnowledgeResult(
+                    chunk_id=chunk.chunk_id,
+                    title=chunk.title,
+                    description=chunk.case_summary or chunk.content,
+                    source_url=chunk.source_url,
+                    institution=chunk.institution,
+                    published_at=chunk.published_at,
+                    similarity=round(score, 4),
+                )
+            )
+            if len(results) >= top_k:
+                break
+        return results
+
+    def _load_chunks(self) -> list[KnowledgeChunk]:
+        if not self.knowledge_dir.exists():
+            return []
+
+        chunks: list[KnowledgeChunk] = []
+        for path in sorted(self.knowledge_dir.glob("*.json")):
+            try:
+                source = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+
+            if not source.get("include_in_similar_cases", True):
+                continue
+
+            content = source.get("content", [])
+            paragraphs = content if isinstance(content, list) else str(content).split("\n\n")
+            case_summary = str(source.get("case_summary", "")).strip()
+            for index, paragraph in enumerate(paragraphs):
+                cleaned = str(paragraph).strip()
+                if not cleaned:
+                    continue
+                chunks.append(
+                    KnowledgeChunk(
+                        chunk_id=f"{path.stem}-{index}",
+                        title=str(source.get("title", path.stem)),
+                        content=cleaned,
+                        case_summary=case_summary,
+                        source_url=str(source.get("source_url", "")),
+                        institution=str(source.get("institution", "")),
+                        published_at=str(source.get("published_at", "")),
+                    )
+                )
+        return chunks

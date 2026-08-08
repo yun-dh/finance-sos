@@ -43,3 +43,104 @@ def test_analyze_rejects_unknown_situation() -> None:
     )
 
     assert response.status_code == 422
+
+
+def test_analyze_uses_selected_contact_channel() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channel": "phone",
+            "answers": {},
+            "additional_info": {
+                "phone": "010-0000-0000",
+                "description": "은행 직원이라고 소개했어요.",
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    assert any(
+        signal["title"] == "전화로 연락을 받았어요"
+        for signal in response.json()["signals"]
+    )
+
+
+def test_analyze_uses_all_selected_contact_channels() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["message", "phone"],
+            "answers": {},
+            "additional_info": {"phone": "010-0000-0000"},
+            "attachment_count": 2,
+        },
+    )
+
+    assert response.status_code == 200
+    titles = {signal["title"] for signal in response.json()["signals"]}
+    assert "문자나 메신저로 연락을 받았어요" in titles
+    assert "전화로 연락을 받았어요" in titles
+
+
+def test_analyze_interprets_case_based_multi_answers() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["message", "phone"],
+            "answers": {
+                "financial_loss": "transfer",
+                "exposed_info": ["identity_document", "verification_code"],
+                "requested_action": ["transfer_or_withdrawal", "secrecy_or_isolation"],
+                "digital_action": ["link_clicked"],
+                "caller_claim": "law_enforcement",
+                "additional_demand": "yes",
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "urgent"
+    titles = {signal["title"] for signal in body["signals"]}
+    assert "금전 피해가 발생했어요" in titles
+    assert "민감한 정보가 노출되었을 수 있어요" in titles
+
+
+def test_analyze_returns_official_sources_for_combined_ocr_and_answers() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["message"],
+            "answers": {
+                "requested_action": ["app_or_remote", "transfer_or_withdrawal"],
+            },
+            "ocr_text": "안전계좌로 송금하고 앱을 설치하라는 링크입니다.",
+        },
+    )
+
+    assert response.status_code == 200
+    similar_cases = response.json()["similar_cases"]
+    assert similar_cases
+    assert any(case["source_url"].startswith("https://") for case in similar_cases)
+
+
+def test_analyze_returns_case_flow_and_match_reasons() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["message"],
+            "answers": {"digital_action": ["link_clicked"]},
+            "ocr_text": "택배 배송조회 링크를 눌렀어요.",
+        },
+    )
+
+    assert response.status_code == 200
+    case = response.json()["similar_cases"][0]
+    assert case.get("case_id")
+    assert case.get("flow")
+    assert case.get("matched_features")

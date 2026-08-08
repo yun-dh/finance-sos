@@ -1,0 +1,244 @@
+{
+  "cases": [
+    {
+      "case_id": "fsc_family_credit_card_001",
+      "title": "가족·지인 사칭 후 신용카드·신분증 정보를 요구한 사례",
+      "case_summary": "가족이나 지인을 사칭해 휴대전화 고장 같은 사정을 설명한 뒤 신분증이나 신용카드 정보를 요구하는 유형입니다.",
+      "flow": [
+        "가족·지인 사칭",
+        "휴대전화 고장 등 급한 사정 설명",
+        "신분증·신용카드 정보 요구"
+      ],
+      "features": ["문자·메신저", "가족·지인 사칭", "개인정보·인증정보", "카드정보"],
+      "source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2022-09-13",
+      "source_type": "공식 수법 안내"
+    },
+    {
+      "case_id": "fsc_phone_hijacking_001",
+      "title": "간편대출 본인인증을 빙자한 전화 가로채기 앱",
+      "case_summary": "간편대출 본인인증을 이유로 링크에서 앱을 내려받게 하고, 이후 피해자의 통화를 사기 조직으로 연결하는 유형입니다.",
+      "flow": [
+        "간편대출 본인인증 안내",
+        "링크에서 앱 다운로드·설치",
+        "피해자가 거는 전화 가로채기"
+      ],
+      "features": ["문자·메신저", "링크", "앱 설치·원격제어", "전화 가로채기", "대출·수수료"],
+      "source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2022-09-13",
+      "source_type": "공식 수법 안내"
+    },
+    {
+      "case_id": "fsc_fake_payment_remote_001",
+      "title": "허위 카드 결제 문자 후 원격제어 앱 설치를 유도한 사례",
+      "case_summary": "카드 결제가 완료됐다는 허위 문자를 보낸 뒤 수사기관을 사칭해 원격제어 앱 설치를 유도하고 금융정보에 접근하는 유형입니다.",
+      "flow": [
+        "허위 카드 결제 문자",
+        "명의도용을 빌미로 수사기관 사칭",
+        "원격제어 앱 설치와 금융정보 접근"
+      ],
+      "features": ["문자·메신저", "허위 결제·카드사 사칭", "수사기관 사칭", "앱 설치·원격제어", "원격제어", "개인정보·인증정보"],
+      "source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2022-09-13",
+      "source_type": "공식 수법 안내"
+    },
+    {
+      "case_id": "fsc_card_company_password_001",
+      "title": "카드사 사칭 후 카드 비밀번호를 요구한 사례",
+      "case_summary": "카드회사를 사칭해 결제나 사고 처리를 이유로 카드 비밀번호 등 금융정보를 요구하는 유형입니다.",
+      "flow": [
+        "카드사 사칭 연락",
+        "결제·사고 처리 명목 제시",
+        "카드 비밀번호 등 금융정보 요구"
+      ],
+      "features": ["전화", "금융기관 사칭", "카드정보", "개인정보·인증정보"],
+      "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2023-07-13",
+      "source_type": "금융당국 소비자 경보"
+    },
+    {
+      "case_id": "fsc_overseas_payment_smishing_001",
+      "title": "해외결제 승인 문자를 빙자해 링크를 유도한 사례",
+      "case_summary": "해외결제가 승인됐다는 문자로 불안을 유발한 뒤 가짜 고객센터나 링크로 연결하는 유형입니다.",
+      "flow": [
+        "해외결제 승인 문자",
+        "결제 취소·확인 명목의 링크 유도",
+        "카드·개인정보 입력 요구"
+      ],
+      "features": ["문자·메신저", "허위 결제·카드사 사칭", "링크", "카드정보", "개인정보·인증정보"],
+      "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2023-07-13",
+      "source_type": "금융당국 소비자 경보"
+    },
+    {
+      "case_id": "fsc_family_kidnapping_001",
+      "title": "가족 납치를 빙자해 금전을 요구한 사례",
+      "case_summary": "가족에게 사고나 납치가 발생했다고 거짓말해 피해자의 불안을 높인 뒤 즉시 금전을 요구하는 유형입니다.",
+      "flow": [
+        "가족 사고·납치 상황을 가장",
+        "긴급한 송금 요구",
+        "불안한 상태에서 금전 전달"
+      ],
+      "features": ["전화", "가족·지인 사칭", "납치·협박", "긴급함·안전계좌", "송금"],
+      "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2023-07-13",
+      "source_type": "금융당국 소비자 경보"
+    },
+    {
+      "case_id": "fsc_wedding_birthday_001",
+      "title": "청첩장·돌잔치 안내를 사칭한 링크 유도 사례",
+      "case_summary": "청첩장이나 돌잔치 초대장처럼 보이는 문자로 링크를 누르게 하고 악성 앱이나 가짜 사이트로 연결하는 유형입니다.",
+      "flow": [
+        "청첩장·돌잔치 안내 문자",
+        "초대장 링크 접속",
+        "악성 앱 또는 가짜 사이트"
+      ],
+      "features": ["문자·메신저", "청첩장", "링크", "앱 설치·원격제어"],
+      "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2023-07-13",
+      "source_type": "금융당국 소비자 경보"
+    },
+    {
+      "case_id": "fsc_finance_channel_impersonation_001",
+      "title": "금융회사 유튜브·카카오톡 채널을 사칭한 사례",
+      "case_summary": "금융회사의 공식 채널처럼 꾸민 계정이나 메시지로 접근해 투자·대출·확인 절차를 빌미로 링크나 개인정보를 요구하는 유형입니다.",
+      "flow": [
+        "금융회사 공식 채널 사칭",
+        "대출·투자·확인 절차 안내",
+        "링크 접속 또는 개인정보 요구"
+      ],
+      "features": ["문자·메신저", "SNS·온라인 거래", "금융기관 사칭", "링크", "개인정보·인증정보"],
+      "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2023-07-13",
+      "source_type": "금융당국 소비자 경보"
+    },
+    {
+      "case_id": "fsc_delivery_policy_001",
+      "title": "택배회사·정부정책을 빙자한 보이스피싱 사례",
+      "case_summary": "택배회사나 정부정책을 빙자해 피해자에게 연락한 뒤 확인·신청 절차를 이유로 금융정보나 금전을 요구하는 유형입니다.",
+      "flow": [
+        "택배회사·정부정책 사칭",
+        "배송·지원금·신청 절차 안내",
+        "개인정보 또는 금전 요구"
+      ],
+      "features": ["전화", "문자·메신저", "택배·공공기관 사칭", "링크", "개인정보·인증정보"],
+      "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2023-07-13",
+      "source_type": "금융당국 소비자 경보"
+    },
+    {
+      "case_id": "police_investment_fake_document_001",
+      "title": "가짜 공문서·유명인 사칭 후 투자 손실보상을 빙자한 사례",
+      "case_summary": "유명인이나 투자회사를 사칭하고 금융당국 명의의 가짜 공문서를 보여준 뒤 손실보상이나 가상자산 투자를 권유하는 유형입니다.",
+      "flow": [
+        "유명인·투자회사 사칭",
+        "금융당국 명의 가짜 공문서 제시",
+        "손실보상 명목 가상자산 투자 권유"
+      ],
+      "features": ["문자·메신저", "SNS·온라인 거래", "투자·고수익", "가짜 공문서", "유명인·기관 사칭", "가상자산"],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
+      "institution": "경찰청",
+      "published_at": "2024-05-13",
+      "source_type": "경찰청 투자사기 유형"
+    },
+    {
+      "case_id": "police_investment_loss_recovery_001",
+      "title": "투자 손실보상·복구를 미끼로 다시 접근한 사례",
+      "case_summary": "기존 투자 피해자에게 손실을 복구해주겠다고 접근한 뒤 추가 금전이나 개인정보를 요구하는 유형입니다.",
+      "flow": [
+        "기존 투자 피해자 선별",
+        "손실보상·투자복구 제안",
+        "추가 금전 또는 개인정보 요구"
+      ],
+      "features": ["전화", "문자·메신저", "투자·고수익", "손실보상·복구", "개인정보·인증정보"],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
+      "institution": "경찰청",
+      "published_at": "2024-05-13",
+      "source_type": "경찰청 투자사기 유형"
+    },
+    {
+      "case_id": "police_investment_id_loan_001",
+      "title": "투자 손실보상을 빙자해 신분증을 요구하고 대출을 실행한 사례",
+      "case_summary": "손실보상을 해주겠다며 신분증을 요구한 뒤 피해자 명의로 인터넷 대출을 실행하는 유형입니다.",
+      "flow": [
+        "투자자문 업체 사칭",
+        "손실보상 명목으로 신분증 요구",
+        "피해자 명의 인터넷 대출"
+      ],
+      "features": ["전화", "투자·고수익", "손실보상·복구", "개인정보·인증정보", "대출·수수료"],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
+      "institution": "경찰청",
+      "published_at": "2024-05-13",
+      "source_type": "경찰청 투자사기 유형"
+    },
+    {
+      "case_id": "police_investment_openchat_hts_001",
+      "title": "고수익 투자 오픈채팅과 가짜 HTS를 이용한 사례",
+      "case_summary": "전화·문자·SNS로 투자자를 오픈채팅방에 끌어들인 뒤 거짓 정보와 가짜 거래 화면으로 투자를 유도하는 유형입니다.",
+      "flow": [
+        "고수익·원금보장 투자 권유",
+        "오픈채팅방 유입과 거짓 정보 제공",
+        "가짜 HTS 화면으로 투자금 송금 유도"
+      ],
+      "features": ["전화", "문자·메신저", "SNS·온라인 거래", "투자·고수익", "원금보장", "가짜 HTS", "송금"],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20231030181156992",
+      "institution": "경찰청",
+      "published_at": "2023-10-30",
+      "source_type": "경찰청 투자사기 유형"
+    },
+    {
+      "case_id": "police_government_impersonation_001",
+      "title": "검찰·경찰 사칭 후 자산보호를 빌미로 송금을 요구한 사례",
+      "case_summary": "검찰·경찰 등 여러 기관을 차례로 사칭해 범죄 연루 불안을 키운 뒤 국가안전계좌로 자산을 옮기라고 요구하는 유형입니다.",
+      "flow": [
+        "검찰·경찰 등 기관 사칭",
+        "범죄 연루와 자산보호 명목 제시",
+        "국가안전계좌 송금 또는 현금 전달"
+      ],
+      "features": ["전화", "수사기관 사칭", "긴급함·안전계좌", "송금", "통화 유지·비밀 유지"],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1002&q_bbscttSn=1B000001120299000",
+      "institution": "경찰청",
+      "published_at": "2017-01-01",
+      "source_type": "경찰청 공개 수법"
+    },
+    {
+      "case_id": "police_loan_impersonation_001",
+      "title": "정부정책자금 대출을 빙자해 기존 대출 상환을 요구한 사례",
+      "case_summary": "저금리 정책자금 대출 승인을 약속한 뒤 기존 대출 상환이나 조건부 승인을 이유로 특정 계좌에 돈을 보내게 하는 유형입니다.",
+      "flow": [
+        "금융회사·대출상담원 사칭",
+        "정부정책자금·저금리 대출 약속",
+        "기존 대출 상환·추가 입금 요구"
+      ],
+      "features": ["전화", "대출·투자 상담원", "대출·수수료", "송금", "개인정보·인증정보"],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1002&q_bbscttSn=1B000001120299000",
+      "institution": "경찰청",
+      "published_at": "2017-01-01",
+      "source_type": "경찰청 공개 수법"
+    },
+    {
+      "case_id": "fsc_crypto_asset_001",
+      "title": "가상자산을 직접 탈취하거나 현금을 가상자산으로 전환한 사례",
+      "case_summary": "보이스피싱 과정에서 피해자의 가상자산을 직접 빼내거나, 탈취한 현금을 가상자산으로 바꾸어 자금세탁에 이용하는 유형입니다.",
+      "flow": [
+        "보이스피싱으로 금융자산 접근",
+        "가상자산 직접 탈취 또는 현금 송금",
+        "가상자산 전환·자금세탁"
+      ],
+      "features": ["전화", "금융기관 사칭", "가상자산", "현금·상품권·가상자산", "송금"],
+      "source_url": "https://www.fsc.go.kr/edu/news/86527?curPage=3&srchCtgry=&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2026-03-13",
+      "source_type": "금융당국 최신 수법 동향"
+    }
+  ]
+}

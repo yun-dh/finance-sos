@@ -1,0 +1,214 @@
+import json
+
+from app.schemas import AnalyzeRequest
+from app.services import retrieval as retrieval_module
+from app.services.retrieval import KnowledgeRetriever, build_retrieval_query
+
+
+def write_case_fixture(tmp_path, case_id: str, features: list[str]) -> None:
+    source = {
+        "case_id": case_id,
+        "title": f"{case_id} 사례",
+        "case_summary": f"{' '.join(features)} 관련 공식 자료 기반 사례입니다.",
+        "flow": ["연락", "요구", "피해"],
+        "features": features,
+        "source_url": f"https://official.example/{case_id}",
+        "institution": "공식기관",
+        "published_at": "2026-01-01",
+        "source_type": "공식 수법 안내",
+    }
+    (tmp_path / f"{case_id}.json").write_text(
+        json.dumps(source, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+
+def test_retrieval_query_combines_answers_and_masked_ocr() -> None:
+    request = AnalyzeRequest(
+        situation="suspicious",
+        channels=["message"],
+        answers={
+            "requested_action": ["app_or_remote", "transfer_or_withdrawal"],
+            "caller_claim": "financial_institution",
+        },
+        additional_info={"phone": "010-1234-5678"},
+        ocr_text="안전계좌로 송금하고 앱을 설치하라는 링크입니다.",
+    )
+
+    query = build_retrieval_query(request)
+
+    assert "문자·메신저" in query
+    assert "앱 설치·원격제어" in query
+    assert "금융기관" in query
+    assert "안전계좌" in query
+    assert "010-1234-5678" not in query
+
+
+def test_retriever_returns_matching_official_document(tmp_path) -> None:
+    source = {
+        "source_url": "https://official.example/smishing",
+        "institution": "공식기관",
+        "title": "스미싱 대응 안내",
+        "published_at": "2026-01-01",
+        "content": [
+            "출처가 불분명한 링크와 악성 앱 설치를 요구하는 문자를 주의하세요.",
+            "피해가 의심되면 공식 상담 창구에 신고하세요.",
+        ],
+    }
+    (tmp_path / "smishing.json").write_text(
+        json.dumps(source, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    retriever = KnowledgeRetriever(tmp_path)
+    results = retriever.search("링크 악성 앱 설치 문자", top_k=1)
+
+    assert len(results) == 1
+    assert results[0].title == "스미싱 대응 안내"
+    assert results[0].source_url == "https://official.example/smishing"
+    assert results[0].similarity > 0
+
+
+def test_retriever_returns_one_result_per_official_source(tmp_path) -> None:
+    source = {
+        "source_url": "https://official.example/smishing",
+        "institution": "공식기관",
+        "title": "스미싱·큐싱 공격 대응",
+        "content": [
+            "출처가 불분명한 링크를 포함한 스미싱 문자를 주의하세요.",
+            "스미싱은 악성 앱 설치를 유도할 수 있으므로 큐싱 QR코드도 주의하세요.",
+        ],
+    }
+    (tmp_path / "smishing.json").write_text(
+        json.dumps(source, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    retriever = KnowledgeRetriever(tmp_path)
+    results = retriever.search("스미싱 링크 악성 앱 설치 큐싱 QR코드", top_k=3)
+
+    assert len(results) == 1
+    assert results[0].source_url == "https://official.example/smishing"
+
+
+def test_retriever_uses_case_summary_instead_of_response_guidance(tmp_path) -> None:
+    source = {
+        "source_url": "https://official.example/phishing",
+        "institution": "공식기관",
+        "title": "기관 사칭 송금 유도 사례",
+        "case_summary": "기관을 사칭해 긴급함을 강조하고 송금을 유도하는 유형입니다.",
+        "content": [
+            "은행을 사칭해 안전계좌로 송금하라고 요구하는 사례입니다.",
+            "피해가 의심되면 금융회사에 지급정지를 문의하세요.",
+        ],
+    }
+    (tmp_path / "phishing.json").write_text(
+        json.dumps(source, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    retriever = KnowledgeRetriever(tmp_path)
+    results = retriever.search("기관 사칭 안전계좌 송금", top_k=1)
+
+    assert len(results) == 1
+    assert results[0].description == source["case_summary"]
+
+
+def test_retriever_excludes_documents_not_marked_as_similar_cases(tmp_path) -> None:
+    source = {
+        "source_url": "https://official.example/evidence",
+        "institution": "공식기관",
+        "title": "피해 신고 증빙자료 안내",
+        "include_in_similar_cases": False,
+        "content": [
+            "이체내역서와 메신저 대화내역을 준비해 피해 신고를 진행하세요.",
+        ],
+    }
+    (tmp_path / "evidence.json").write_text(
+        json.dumps(source, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    retriever = KnowledgeRetriever(tmp_path)
+    results = retriever.search("이체내역서 메신저 대화내역 피해 신고", top_k=3)
+
+    assert results == []
+
+
+def test_case_fixture_contains_structured_flow_and_features() -> None:
+    loader = getattr(retrieval_module, "load_case_records", None)
+    assert loader is not None
+
+    cases = loader()
+
+    assert cases
+    assert all(case.case_id and case.case_summary for case in cases)
+    assert all(case.flow and case.features for case in cases)
+
+
+def test_case_retriever_prefers_matching_channel_and_actions(tmp_path) -> None:
+    write_case_fixture(tmp_path, "message_case", ["문자·메신저", "택배·배송", "링크"])
+    write_case_fixture(tmp_path, "phone_case", ["전화", "금융기관 사칭", "송금"])
+
+    retriever_cls = getattr(retrieval_module, "CaseRetriever", None)
+    assert retriever_cls is not None
+
+    results = retriever_cls(tmp_path).search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={"digital_action": ["link_clicked"]},
+            ocr_text="택배 배송조회 링크를 눌렀어요.",
+        ),
+        top_k=1,
+    )
+
+    assert results[0].case_id == "message_case"
+    assert "문자·메신저" in results[0].matched_features
+    assert "링크" in results[0].matched_features
+
+
+def test_case_retriever_drops_weak_channel_only_matches(tmp_path) -> None:
+    write_case_fixture(tmp_path, "strong_case", ["문자·메신저", "택배·배송", "링크"])
+    write_case_fixture(tmp_path, "weak_case", ["문자·메신저", "전화", "송금"])
+
+    retriever_cls = getattr(retrieval_module, "CaseRetriever", None)
+    assert retriever_cls is not None
+
+    results = retriever_cls(tmp_path).search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={"digital_action": ["link_clicked"]},
+            ocr_text="택배 배송조회 링크를 눌렀어요.",
+        ),
+        top_k=3,
+    )
+
+    assert [result.case_id for result in results] == ["strong_case"]
+
+
+def test_case_catalog_contains_expanded_official_patterns() -> None:
+    cases = retrieval_module.load_case_records()
+    case_ids = {case.case_id for case in cases}
+
+    assert len(cases) >= 20
+    assert "fsc_phone_hijacking_001" in case_ids
+    assert "police_investment_fake_document_001" in case_ids
+    assert "fsc_crypto_asset_001" in case_ids
+
+
+def test_case_retriever_finds_phone_hijacking_pattern_from_ocr() -> None:
+    retriever = retrieval_module.CaseRetriever()
+    results = retriever.search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={"digital_action": ["link_clicked"], "app_action": ["installed"]},
+            ocr_text="간편대출 본인인증 링크에서 앱을 설치했고 전화가 가로채졌어요.",
+        ),
+        top_k=1,
+    )
+
+    assert results[0].case_id == "fsc_phone_hijacking_001"
+    assert "전화 가로채기" in results[0].matched_features

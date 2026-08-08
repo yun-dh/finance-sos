@@ -1,0 +1,170 @@
+{
+  "cases": [
+    {
+      "case_id": "kisa_smishing_delivery_001",
+      "title": "택배 배송조회 문자로 링크 접속을 유도한 스미싱",
+      "case_summary": "택배 배송조회를 가장한 문자로 링크 접속을 유도하고, 가짜 사이트나 악성 앱으로 이어지게 하는 유형입니다.",
+      "flow": [
+        "택배 배송조회 문자",
+        "배송조회 링크 접속 유도",
+        "가짜 사이트 또는 악성 앱"
+      ],
+      "features": [
+        "문자·메신저",
+        "택배·배송",
+        "링크",
+        "개인정보·인증정보"
+      ],
+      "source_url": "https://www.kisa.or.kr/1020601",
+      "institution": "한국인터넷진흥원(KISA)",
+      "published_at": "2025-04-28",
+      "source_type": "공식 수법 안내"
+    },
+    {
+      "case_id": "kisa_quishing_qr_001",
+      "title": "QR코드로 악성 앱 설치를 유도한 큐싱",
+      "case_summary": "QR코드를 스캔하면 악성 앱 설치나 가짜 사이트 접속으로 이어지도록 유도하는 유형입니다.",
+      "flow": [
+        "QR코드가 포함된 안내",
+        "QR코드 스캔",
+        "악성 앱 설치 또는 가짜 사이트 접속"
+      ],
+      "features": [
+        "웹사이트·QR코드",
+        "QR코드",
+        "앱 설치·원격제어",
+        "개인정보·인증정보"
+      ],
+      "source_url": "https://www.kisa.or.kr/1020601",
+      "institution": "한국인터넷진흥원(KISA)",
+      "published_at": "2025-04-28",
+      "source_type": "공식 수법 안내"
+    },
+    {
+      "case_id": "police_malicious_app_001",
+      "title": "가짜 우편·공문서 뒤 악성 앱 설치를 유도한 사례",
+      "case_summary": "가짜 우편이나 공문서로 수사기관을 사칭한 뒤 악성 앱 설치와 원격제어를 유도한 피해 사례입니다.",
+      "flow": [
+        "가짜 우편·공문서 연락",
+        "수사기관 사칭",
+        "악성 앱 설치·원격제어"
+      ],
+      "features": [
+        "문자·메신저",
+        "택배·공공기관 사칭",
+        "수사기관 사칭",
+        "앱 설치·원격제어",
+        "원격제어",
+        "개인정보·인증정보"
+      ],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20230831175858950",
+      "institution": "경찰청",
+      "published_at": "2023-08-31",
+      "source_type": "경찰청 피해 사례"
+    },
+    {
+      "case_id": "fsc_safety_account_001",
+      "title": "금융기관·수사기관 사칭 후 안전계좌 송금을 요구한 사례",
+      "case_summary": "금융기관이나 수사기관을 사칭하고 긴급함을 강조해 안전계좌로 송금하도록 유도하는 유형입니다.",
+      "flow": [
+        "금융기관·수사기관 사칭",
+        "긴급한 상황 연출",
+        "안전계좌 송금 요구"
+      ],
+      "features": [
+        "전화",
+        "금융기관 사칭",
+        "수사기관 사칭",
+        "긴급함·안전계좌",
+        "송금"
+      ],
+      "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2026-02-10",
+      "source_type": "공식 수법 안내"
+    },
+    {
+      "case_id": "fsc_loan_fee_001",
+      "title": "대출 승인·상환을 빌미로 선입금을 요구한 사례",
+      "case_summary": "대출 상담이나 상환 절차를 빌미로 보증금·수수료·상환금을 먼저 보내도록 유도하는 유형입니다.",
+      "flow": [
+        "대출 상담원 사칭",
+        "승인·상환 절차를 이유로 선입금 요구",
+        "보증금·수수료 송금"
+      ],
+      "features": [
+        "전화",
+        "대출·투자 상담원",
+        "대출·수수료",
+        "송금"
+      ],
+      "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2026-02-10",
+      "source_type": "공식 수법 안내"
+    },
+    {
+      "case_id": "fsc_family_impersonation_001",
+      "title": "가족·지인을 사칭해 비밀 송금을 요구한 사례",
+      "case_summary": "가족이나 지인을 사칭해 급한 사정을 설명하고 주변에 알리지 말라며 송금을 요구하는 유형입니다.",
+      "flow": [
+        "가족·지인 사칭",
+        "급한 사정과 비밀 유지 요구",
+        "송금 요청"
+      ],
+      "features": [
+        "문자·메신저",
+        "가족·지인 사칭",
+        "긴급함·안전계좌",
+        "통화 유지·비밀 유지",
+        "송금"
+      ],
+      "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2026-02-10",
+      "source_type": "공식 수법 안내"
+    },
+    {
+      "case_id": "police_direct_trade_001",
+      "title": "중고거래 판매자 사칭 후 플랫폼 밖 결제를 유도한 사례",
+      "case_summary": "온라인 거래 판매자를 가장해 플랫폼 밖 결제나 별도 계좌 송금을 유도하는 유형입니다.",
+      "flow": [
+        "중고거래 게시글·판매자 접근",
+        "플랫폼 밖 결제 요구",
+        "대금 송금 후 연락 두절"
+      ],
+      "features": [
+        "SNS·온라인 거래",
+        "판매자",
+        "플랫폼 밖 결제",
+        "대금 송금",
+        "판매자 연락 두절"
+      ],
+      "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/cyber1",
+      "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
+      "published_at": "",
+      "source_type": "공식 사이버사기 유형"
+    },
+    {
+      "case_id": "police_shopping_mall_001",
+      "title": "온라인 쇼핑몰 상품 미배송·연락두절 사기",
+      "case_summary": "상품을 제공할 것처럼 광고하고 결제를 받은 뒤 상품을 보내지 않거나 판매자와 연락이 끊기는 유형입니다.",
+      "flow": [
+        "온라인 상품 광고·판매",
+        "상품 대금 결제",
+        "상품 미배송 또는 판매자 연락 두절"
+      ],
+      "features": [
+        "SNS·온라인 거래",
+        "판매자",
+        "상품 미배송",
+        "대금 송금",
+        "판매자 연락 두절"
+      ],
+      "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/cyber1",
+      "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
+      "published_at": "",
+      "source_type": "공식 사이버사기 유형"
+    }
+  ]
+}

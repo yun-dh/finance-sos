@@ -4,13 +4,28 @@ from pydantic import BaseModel, Field
 
 
 SituationType = Literal["suspicious", "victimized"]
+ChannelType = Literal[
+    "message",
+    "phone",
+    "email",
+    "web_qr",
+    "app",
+    "social_trade",
+    "other",
+]
 RiskLevel = Literal["urgent", "caution", "unclear"]
+AnswerValue = str | list[str]
 
 
 class AnalyzeRequest(BaseModel):
     situation: SituationType
-    answers: dict[str, str] = Field(default_factory=dict)
+    channel: ChannelType | None = None
+    channels: list[ChannelType] = Field(default_factory=list)
+    answers: dict[str, AnswerValue] = Field(default_factory=dict)
+    additional_info: dict[str, str] = Field(default_factory=dict)
     has_attachment: bool = False
+    attachment_count: int = Field(default=0, ge=0)
+    ocr_text: str = Field(default="", max_length=20000)
 
 
 class Signal(BaseModel):
@@ -21,6 +36,14 @@ class Signal(BaseModel):
 class SimilarCase(BaseModel):
     title: str
     description: str
+    case_id: str | None = None
+    flow: list[str] = Field(default_factory=list)
+    matched_features: list[str] = Field(default_factory=list)
+    source_type: str | None = None
+    source_url: str | None = None
+    institution: str | None = None
+    published_at: str | None = None
+    similarity: float | None = Field(default=None, ge=0, le=1)
 
 
 class Action(BaseModel):
@@ -36,3 +59,14 @@ class AnalyzeResponse(BaseModel):
     similar_cases: list[SimilarCase]
     actions: list[Action]
     disclaimer: str
+    ocr_text: str = ""
+
+
+class OCRDocument(BaseModel):
+    filename: str
+    text: str
+
+
+class OCRResponse(BaseModel):
+    documents: list[OCRDocument]
+    combined_text: str

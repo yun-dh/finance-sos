@@ -6,58 +6,253 @@ import { requestAnalysis, type AnalysisResult } from '../lib/api'
 
 type Screen = 'home' | 'upload' | 'questions' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
+type IntakeChannel = 'message' | 'phone' | 'email' | 'web_qr' | 'app' | 'social_trade' | 'other'
+type IntakeStep = 'channels' | 'materials'
+
+interface IntakeData {
+  channels: IntakeChannel[]
+  additionalInfo: Record<string, string>
+  hasAttachment: boolean
+  attachmentCount: number
+  files: File[]
+}
+
+interface QuestionOption {
+  id: string
+  label: string
+}
+
+type AnswerValue = string | string[]
+type Answers = Record<string, AnswerValue>
 
 interface Question {
   id: string
   text: string
-  options: string[]
+  options: QuestionOption[]
+  multi?: boolean
+  helper?: string
 }
 
-const QUESTIONS_SUSPICIOUS: Question[] = [
+const COMMON_QUESTIONS: Question[] = [
   {
-    id: 'link',
-    text: '링크를 클릭하거나 앱을 설치했나요?',
-    options: ['네, 했어요', '아니요, 안 했어요', '잘 모르겠어요'],
+    id: 'financial_loss',
+    text: '돈이 빠져나갔거나 결제된 일이 있나요?',
+    options: [
+      { id: 'none', label: '아직 없어요' },
+      { id: 'transfer', label: '계좌이체·송금을 했어요' },
+      { id: 'payment', label: '카드·간편결제·소액결제가 발생했어요' },
+      { id: 'cash_or_asset', label: '현금·상품권·가상자산을 전달했어요' },
+      { id: 'unknown', label: '잘 모르겠어요' },
+    ],
   },
   {
-    id: 'personal_info',
-    text: '상대방이 개인정보나 금융 정보를 요구했나요?',
-    options: ['네, 요구했어요', '아니요, 요구하지 않았어요', '잘 모르겠어요'],
+    id: 'exposed_info',
+    text: '상대방에게 어떤 정보를 전달했나요?',
+    helper: '비밀번호나 인증번호 자체는 입력하지 말고, 전달 여부만 선택해주세요.',
+    multi: true,
+    options: [
+      { id: 'contact_basic', label: '이름·연락처·주소' },
+      { id: 'identity_document', label: '신분증·운전면허증·여권 사진' },
+      { id: 'card_details', label: '카드번호·CVC' },
+      { id: 'account_number', label: '계좌번호' },
+      { id: 'credentials', label: '비밀번호·금융앱 로그인 정보' },
+      { id: 'verification_code', label: '인증번호·OTP·보안카드' },
+      { id: 'none', label: '아무것도 전달하지 않았어요' },
+      { id: 'unknown', label: '잘 모르겠어요' },
+    ],
   },
   {
-    id: 'impersonation',
-    text: '상대방이 은행, 경찰, 검찰 같은 기관을 사칭했나요?',
-    options: ['네, 그런 것 같아요', '아니요, 그렇지 않아요', '잘 모르겠어요'],
-  },
-  {
-    id: 'contact',
-    text: '지금도 상대방과 연락 중인가요?',
-    options: ['네, 연락 중이에요', '아니요, 연락이 끊겼어요'],
+    id: 'requested_action',
+    text: '상대방은 무엇을 하라고 했나요?',
+    multi: true,
+    options: [
+      { id: 'transfer_or_withdrawal', label: '송금·계좌이체·현금 인출' },
+      { id: 'loan_repayment', label: '대출금 상환' },
+      { id: 'upfront_fee', label: '공탁금·보증금·수수료·선입금' },
+      { id: 'info_or_code', label: '개인정보·인증번호 입력' },
+      { id: 'app_or_remote', label: '앱 설치·삭제·원격제어' },
+      { id: 'secrecy_or_isolation', label: '통화를 유지하거나 주변에 알리지 않기' },
+      { id: 'none', label: '특별한 요구는 없었어요' },
+      { id: 'unknown', label: '잘 모르겠어요' },
+    ],
   },
 ]
 
-const QUESTIONS_VICTIMIZED: Question[] = [
-  {
-    id: 'transfer',
-    text: '돈을 보냈나요?',
-    options: ['네, 보냈어요', '아니요, 안 보냈어요'],
+const DIGITAL_QUESTION: Question = {
+  id: 'digital_action',
+  text: '링크·QR코드·첨부파일과 관련해 무엇을 했나요?',
+  multi: true,
+  options: [
+    { id: 'link_clicked', label: '링크를 눌렀어요' },
+    { id: 'qr_scanned', label: 'QR코드를 스캔했어요' },
+    { id: 'attachment_opened', label: '첨부파일을 열었어요' },
+    { id: 'app_downloaded', label: '앱을 내려받았어요' },
+    { id: 'none', label: '아무것도 하지 않았어요' },
+    { id: 'unknown', label: '잘 모르겠어요' },
+  ],
+}
+
+const PHONE_QUESTION: Question = {
+  id: 'caller_claim',
+  text: '상대방은 누구라고 소개했나요?',
+  options: [
+    { id: 'financial_institution', label: '은행·카드사·금융기관' },
+    { id: 'law_enforcement', label: '경찰·검찰·금융감독원·법원' },
+    { id: 'delivery_or_public', label: '택배회사·우체국·공공기관' },
+    { id: 'family_or_friend', label: '가족·친구·지인' },
+    { id: 'loan_or_investment', label: '대출·투자 상담원' },
+    { id: 'trade_seller', label: '중고거래·쇼핑몰 판매자' },
+    { id: 'unknown', label: '잘 모르겠어요' },
+  ],
+}
+
+const APP_QUESTION: Question = {
+  id: 'app_action',
+  text: '앱과 관련해 어떤 행동을 했나요?',
+  multi: true,
+  options: [
+    { id: 'installed', label: '앱을 설치했어요' },
+    { id: 'permission_allowed', label: '접근 권한을 허용했어요' },
+    { id: 'remote_control', label: '원격제어·화면공유를 허용했어요' },
+    { id: 'security_app_deleted', label: '기존 금융·보안 앱을 삭제했어요' },
+    { id: 'not_installed', label: '설치하지 않았어요' },
+    { id: 'unknown', label: '잘 모르겠어요' },
+  ],
+}
+
+const TRADE_QUESTION: Question = {
+  id: 'trade_status',
+  text: '온라인 거래는 지금 어떤 상태인가요?',
+  multi: true,
+  options: [
+    { id: 'payment_sent', label: '대금을 보냈어요' },
+    { id: 'seller_off_platform', label: '플랫폼 밖 결제를 요구받았어요' },
+    { id: 'delivery_missing', label: '상품을 받지 못했어요' },
+    { id: 'seller_disappeared', label: '판매자가 연락을 끊었어요' },
+    { id: 'no_payment', label: '아직 결제하지 않았어요' },
+    { id: 'unknown', label: '잘 모르겠어요' },
+  ],
+}
+
+const CONDITIONAL_QUESTIONS = {
+  transactionTiming: {
+    id: 'transaction_timing',
+    text: '금전 피해는 언제 발생했나요?',
+    options: [
+      { id: 'today', label: '오늘 또는 24시간 이내' },
+      { id: 'within_week', label: '일주일 이내' },
+      { id: 'earlier', label: '그보다 이전' },
+      { id: 'multiple', label: '여러 번 발생했어요' },
+      { id: 'unknown', label: '잘 모르겠어요' },
+    ],
   },
-  {
-    id: 'personal_info',
-    text: '개인정보나 금융 비밀번호를 입력했나요?',
-    options: ['네, 입력했어요', '아니요, 안 했어요'],
+  infoDelivery: {
+    id: 'info_delivery',
+    text: '민감한 정보는 어떤 방식으로 전달했나요?',
+    options: [
+      { id: 'entered_on_link', label: '링크나 웹사이트에 입력했어요' },
+      { id: 'photo_sent', label: '사진이나 파일로 보냈어요' },
+      { id: 'said_aloud', label: '전화로 읽어줬어요' },
+      { id: 'not_sure', label: '잘 모르겠어요' },
+    ],
   },
-  {
-    id: 'app_install',
-    text: '상대방이 특정 앱 설치를 요구했나요?',
-    options: ['네, 설치했어요', '아니요, 안 했어요'],
+  deviceStatus: {
+    id: 'device_status',
+    text: '앱이나 링크를 사용한 뒤 휴대폰 상태는 어떤가요?',
+    options: [
+      { id: 'app_still_present', label: '앱이 아직 설치되어 있어요' },
+      { id: 'phone_abnormal', label: '전화·문자·금융앱에 이상이 있어요' },
+      { id: 'no_abnormality', label: '특별한 이상은 없어요' },
+      { id: 'not_sure', label: '잘 모르겠어요' },
+    ],
   },
-  {
-    id: 'contact',
-    text: '지금도 상대방과 연락 중인가요?',
-    options: ['네, 아직 연락 중이에요', '아니요, 연락이 끊겼어요'],
+  additionalDemand: {
+    id: 'additional_demand',
+    text: '상대방이 추가 송금이나 행동을 더 요구했나요?',
+    options: [
+      { id: 'yes', label: '네, 추가 요구가 있었어요' },
+      { id: 'no', label: '아니요, 없었어요' },
+      { id: 'unknown', label: '잘 모르겠어요' },
+    ],
   },
-]
+} satisfies Record<string, Question>
+
+function answerValues(answers: Answers, key: string): string[] {
+  const value = answers[key]
+  return Array.isArray(value) ? value : value ? [value] : []
+}
+
+function hasAnswer(answers: Answers, key: string, ...expected: string[]): boolean {
+  return answerValues(answers, key).some(value => expected.includes(value))
+}
+
+function hasMeaningfulSelection(answers: Answers, key: string): boolean {
+  return answerValues(answers, key).some(value => !['none', 'unknown', 'no_payment', 'not_installed'].includes(value))
+}
+
+function hasSensitiveInfoExposure(answers: Answers): boolean {
+  return hasAnswer(
+    answers,
+    'exposed_info',
+    'identity_document',
+    'card_details',
+    'account_number',
+    'credentials',
+    'verification_code',
+  )
+}
+
+function getQuestions(channels: IntakeChannel[], answers: Answers): Question[] {
+  const questions = [...COMMON_QUESTIONS]
+  const hasDigitalChannel = channels.some(channel => ['message', 'email', 'web_qr'].includes(channel))
+  const hasContactChannel = channels.some(channel => channel !== 'other')
+
+  if (hasDigitalChannel) questions.push(DIGITAL_QUESTION)
+  if (hasContactChannel) questions.push(PHONE_QUESTION)
+  if (channels.includes('app')) questions.push(APP_QUESTION)
+  if (channels.includes('social_trade')) questions.push(TRADE_QUESTION)
+
+  const hasFinancialLoss = hasAnswer(answers, 'financial_loss', 'transfer', 'payment', 'cash_or_asset')
+  const hasSensitiveExposure = hasSensitiveInfoExposure(answers)
+  const hasRiskyDigitalAction = hasAnswer(
+    answers,
+    'digital_action',
+    'link_clicked',
+    'qr_scanned',
+    'attachment_opened',
+    'app_downloaded',
+  ) || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
+  const hasRiskyRequest = hasMeaningfulSelection(answers, 'requested_action')
+
+  if (hasFinancialLoss) questions.push(CONDITIONAL_QUESTIONS.transactionTiming)
+  if (hasSensitiveExposure) questions.push(CONDITIONAL_QUESTIONS.infoDelivery)
+  if (hasRiskyDigitalAction) questions.push(CONDITIONAL_QUESTIONS.deviceStatus)
+  if (hasFinancialLoss || hasRiskyRequest) questions.push(CONDITIONAL_QUESTIONS.additionalDemand)
+
+  return questions
+}
+
+function deriveResult(situation: SituationType, answers: Answers): 'urgent' | 'caution' | 'unclear' {
+  const hasFinancialLoss = hasAnswer(answers, 'financial_loss', 'transfer', 'payment', 'cash_or_asset')
+  const hasSensitiveExposure = hasSensitiveInfoExposure(answers)
+  const hasRiskyDigitalAction = hasAnswer(
+    answers,
+    'digital_action',
+    'link_clicked',
+    'qr_scanned',
+    'attachment_opened',
+    'app_downloaded',
+  ) || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
+  const hasRiskyRequest = hasMeaningfulSelection(answers, 'requested_action')
+  const hasLegacyVictim = answers['transfer'] === '네, 보냈어요' || answers['personal_info'] === '네, 입력했어요'
+  const hasLegacySuspicion = answers['link'] === '네, 했어요'
+    || answers['personal_info'] === '네, 요구했어요'
+    || answers['impersonation'] === '네, 그런 것 같아요'
+
+  if (hasFinancialLoss || hasSensitiveExposure || (situation === 'victimized' && hasLegacyVictim)) return 'urgent'
+  if ([hasRiskyDigitalAction, hasRiskyRequest, hasLegacySuspicion].filter(Boolean).length >= 2) return 'caution'
+  return 'unclear'
+}
 
 const ANALYSIS_STEPS = [
   '입력 자료 정리 중',
@@ -66,24 +261,19 @@ const ANALYSIS_STEPS = [
   '대응 방법 정리 중',
 ]
 
-function deriveResult(situation: SituationType, answers: Record<string, string>) {
-  if (situation === 'victimized') {
-    const transferred = answers['transfer'] === '네, 보냈어요'
-    const infoLeaked = answers['personal_info'] === '네, 입력했어요'
-    if (transferred || infoLeaked) {
-      return 'urgent'
-    }
-    return 'caution'
-  } else {
-    const linkClicked = answers['link'] === '네, 했어요'
-    const infoRequested = answers['personal_info'] === '네, 요구했어요'
-    const impersonated = answers['impersonation'] === '네, 그런 것 같아요'
-    const score = [linkClicked, infoRequested, impersonated].filter(Boolean).length
-    if (score >= 2) return 'caution'
-    if (score === 1) return 'unclear'
-    return 'unclear'
-  }
-}
+const MAX_UPLOAD_FILES = 5
+const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png']
+
+const CONTACT_CHANNELS: Array<{ id: IntakeChannel; label: string; description: string; icon: string }> = [
+  { id: 'message', label: '문자·메신저', description: '문자, 카카오톡, 텔레그램 등', icon: '💬' },
+  { id: 'phone', label: '전화', description: '통화로 연락을 받았어요', icon: '📞' },
+  { id: 'email', label: '이메일', description: '메일로 안내를 받았어요', icon: '✉️' },
+  { id: 'web_qr', label: '웹사이트·QR코드', description: '사이트나 QR로 유도됐어요', icon: '🔗' },
+  { id: 'app', label: '앱 설치·앱 화면', description: '앱 설치나 권한을 요구했어요', icon: '📱' },
+  { id: 'social_trade', label: 'SNS·온라인 거래', description: 'SNS, 중고거래, 쇼핑몰 등', icon: '🛍️' },
+  { id: 'other', label: '기타·잘 모르겠어요', description: '사진, 전단, 우편 또는 자료 없음', icon: '❔' },
+]
+
 
 // ─── Layout wrapper ───────────────────────────────────────────────────────────
 function PageShell({ children, showBack, onBack, onHome }: {
@@ -329,38 +519,141 @@ function HomeScreen({ onSelect }: { onSelect: (t: SituationType) => void }) {
 // ─── Upload Screen ─────────────────────────────────────────────────────────────
 function UploadScreen({
   situation,
+  initialData,
   onContinue,
   onBack,
   onHome,
 }: {
   situation: SituationType
-  onContinue: () => void
+  initialData: IntakeData
+  onContinue: (data: IntakeData) => void
   onBack: () => void
   onHome: () => void
 }) {
-  const [hasFile, setHasFile] = useState(false)
+  const hasInitialChannels = initialData.channels.length > 0
+  const [step, setStep] = useState<IntakeStep>(situation === 'suspicious' && !hasInitialChannels ? 'channels' : 'materials')
+  const [hasFile, setHasFile] = useState(initialData.hasAttachment)
+  const [attachmentCount, setAttachmentCount] = useState(initialData.attachmentCount)
+  const [selectedFiles, setSelectedFiles] = useState<File[]>(initialData.files)
+  const [fileError, setFileError] = useState('')
+  const [selectedChannels, setSelectedChannels] = useState<IntakeChannel[]>(
+    hasInitialChannels ? initialData.channels : situation === 'suspicious' ? [] : ['other'],
+  )
   const [showExtra, setShowExtra] = useState(false)
-  const [extraUrl, setExtraUrl] = useState('')
-  const [extraPhone, setExtraPhone] = useState('')
-  const [extraApp, setExtraApp] = useState('')
-  const [extraText, setExtraText] = useState('')
+  const [extraUrl, setExtraUrl] = useState(initialData.additionalInfo.url ?? '')
+  const [extraPhone, setExtraPhone] = useState(initialData.additionalInfo.phone ?? '')
+  const [extraApp, setExtraApp] = useState(initialData.additionalInfo.app_name ?? '')
+  const [extraText, setExtraText] = useState(initialData.additionalInfo.description ?? '')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const uploadPrompt = situation === 'suspicious'
-    ? '의심스러운 문자나 카카오톡 캡처를 올려주세요.'
-    : '이체 완료 화면이나 거래 내역을 올려주세요.'
+  const selectedChannelItems = CONTACT_CHANNELS.filter(item => selectedChannels.includes(item.id))
+  const selectedChannelLabels = selectedChannelItems.map(item => item.label).join(', ')
+  const uploadPrompt = situation === 'victimized'
+    ? '이체 완료 화면이나 거래 내역을 올려주세요.'
+    : step === 'channels'
+      ? '어떤 방식으로 받았나요?'
+      : `${selectedChannelLabels} 관련 화면을 올려주세요.`
 
-  const uploadSub = situation === 'suspicious'
-    ? '받은 메시지 화면을 캡처해서 올려주시면 돼요.'
-    : '은행 앱의 이체 확인 화면 또는 거래 내역을 캡처해 올려주세요.'
+  const uploadSub = situation === 'victimized'
+    ? '은행 앱의 이체 확인 화면 또는 거래 내역을 캡처해 올려주세요.'
+    : step === 'channels'
+      ? '해당하는 항목을 모두 선택해주세요. 여러 개를 골라도 괜찮아요.'
+      : '관련 화면은 여러 장을 한 번에 올릴 수 있어요. 자료가 없다면 건너뛰어도 괜찮아요.'
+
+  const needsUrl = situation === 'victimized'
+    || selectedChannels.some(item => ['message', 'email', 'web_qr', 'social_trade'].includes(item))
+  const needsPhone = situation === 'victimized'
+    || selectedChannels.includes('phone')
+    || selectedChannels.includes('message')
+  const needsApp = situation === 'victimized' || selectedChannels.includes('app')
+
+  const extraFields = [
+    ...(needsUrl ? [
+      { key: 'url', label: '관련 URL (링크 주소)', value: extraUrl, set: setExtraUrl, placeholder: '링크를 열지 말고 주소를 복사해 넣어주세요' },
+    ] : []),
+    ...(needsPhone ? [
+      { key: 'phone', label: '전화번호', value: extraPhone, set: setExtraPhone, placeholder: '발신번호 또는 통화한 번호' },
+    ] : []),
+    ...(needsApp ? [
+      { key: 'app_name', label: '앱 이름', value: extraApp, set: setExtraApp, placeholder: '설치 요구받은 앱 이름' },
+    ] : []),
+  ]
+
+  const handleChannelToggle = (nextChannel: IntakeChannel) => {
+    setSelectedChannels(current => current.includes(nextChannel)
+      ? current.filter(item => item !== nextChannel)
+      : [...current, nextChannel])
+    setHasFile(false)
+    setAttachmentCount(0)
+    setSelectedFiles([])
+    setFileError('')
+    setShowExtra(false)
+    setExtraUrl('')
+    setExtraPhone('')
+    setExtraApp('')
+    setExtraText('')
+  }
+
+  const handleChannelConfirm = () => {
+    if (selectedChannels.length > 0) setStep('materials')
+  }
+
+  const handleMaterialsBack = () => {
+    if (situation === 'suspicious' && step === 'materials') {
+      setStep('channels')
+      return
+    }
+    onBack()
+  }
+
+  const handleFileChange = (files: FileList | null) => {
+    const nextFiles = Array.from(files ?? [])
+    if (nextFiles.some(file => !ACCEPTED_IMAGE_TYPES.includes(file.type))) {
+      setFileError('JPG 또는 PNG 이미지만 올릴 수 있어요.')
+      setSelectedFiles([])
+      setAttachmentCount(0)
+      setHasFile(false)
+      return
+    }
+    if (nextFiles.length > MAX_UPLOAD_FILES) {
+      setFileError(`이미지는 최대 ${MAX_UPLOAD_FILES}장까지 올릴 수 있어요.`)
+      setSelectedFiles([])
+      setAttachmentCount(0)
+      setHasFile(false)
+      return
+    }
+    setFileError('')
+    setSelectedFiles(nextFiles)
+    setAttachmentCount(nextFiles.length)
+    setHasFile(nextFiles.length > 0)
+  }
+
+  const handleContinue = () => {
+    onContinue({
+      channels: selectedChannels,
+      additionalInfo: {
+        ...(extraUrl ? { url: extraUrl } : {}),
+        ...(extraPhone ? { phone: extraPhone } : {}),
+        ...(extraApp ? { app_name: extraApp } : {}),
+        ...(extraText ? { description: extraText } : {}),
+      },
+      hasAttachment: hasFile,
+      attachmentCount,
+      files: selectedFiles,
+    })
+  }
+
+  const stepLabels = situation === 'suspicious' && step === 'channels'
+    ? ['연락 경로 선택', '자료 입력', '확인 질문']
+    : ['자료 입력', '확인 질문', '결과 안내']
 
   return (
-    <PageShell showBack onBack={onBack} onHome={onHome}>
+    <PageShell showBack onBack={handleMaterialsBack} onHome={onHome}>
       <div style={{ maxWidth: 640, margin: '0 auto', paddingTop: 72, paddingBottom: 80 }}>
 
         {/* Step indicator */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 40 }}>
-          {['자료 입력', '확인 질문', '결과 안내'].map((label, i) => (
+          {stepLabels.map((label, i) => (
             <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <div style={{
                 display: 'flex',
@@ -399,197 +692,266 @@ function UploadScreen({
           {uploadSub}
         </p>
 
-        {/* Privacy notice */}
-        <div style={{
-          display: 'flex',
-          gap: 10,
-          padding: '14px 18px',
-          backgroundColor: '#FFFBEB',
-          border: '1px solid #FDE68A',
-          borderRadius: 10,
-          marginBottom: 28,
-        }}>
-          <span style={{ fontSize: 18, flexShrink: 0 }}>⚠️</span>
-          <p style={{ margin: 0, fontSize: 14, color: '#78350F', lineHeight: 1.6 }}>
-            업로드 전에 <strong>주민등록번호, 계좌 비밀번호</strong> 등
-            민감한 개인정보가 포함되어 있는지 확인해 주세요.
-            가능하면 해당 부분을 가리거나 지운 후 올려주세요.
-          </p>
-        </div>
-
-        {/* Upload area */}
-        <div
-          onClick={() => fileInputRef.current?.click()}
-          style={{
-            border: `2px dashed ${hasFile ? '#1B4FD8' : '#CBD5E1'}`,
-            borderRadius: 14,
-            padding: '48px 32px',
-            textAlign: 'center',
-            cursor: 'pointer',
-            backgroundColor: hasFile ? '#EEF3FF' : '#FAFBFC',
-            transition: 'all 0.15s',
-            marginBottom: 16,
-          }}
-          onMouseEnter={e => {
-            if (!hasFile) (e.currentTarget as HTMLDivElement).style.borderColor = '#93C5FD'
-          }}
-          onMouseLeave={e => {
-            if (!hasFile) (e.currentTarget as HTMLDivElement).style.borderColor = '#CBD5E1'
-          }}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            style={{ display: 'none' }}
-            onChange={e => setHasFile(!!e.target.files?.length)}
-          />
-          {hasFile ? (
-            <>
-              <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>
-              <p style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#1B4FD8' }}>파일이 선택되었어요</p>
-              <p style={{ margin: '4px 0 0', fontSize: 14, color: '#64748B' }}>다른 파일로 바꾸려면 다시 클릭하세요</p>
-            </>
-          ) : (
-            <>
-              <div style={{ fontSize: 36, marginBottom: 12 }}>📷</div>
-              <p style={{ margin: 0, fontSize: 18, fontWeight: 600, color: '#334155' }}>
-                이미지를 클릭해서 올려주세요
-              </p>
-              <p style={{ margin: '6px 0 0', fontSize: 14, color: '#94A3B8' }}>
-                JPG, PNG, GIF 파일 지원
-              </p>
-            </>
-          )}
-        </div>
-
-        {/* Skip */}
-        <button
-          onClick={onContinue}
-          style={{
-            background: 'none',
-            border: 'none',
-            fontSize: 15,
-            color: '#64748B',
-            cursor: 'pointer',
-            textDecoration: 'underline',
-            textDecorationColor: '#CBD5E1',
-            padding: '4px 0',
-            marginBottom: 36,
-            fontFamily: "'Noto Sans KR', sans-serif",
-          }}
-        >
-          자료 없이 계속하기
-        </button>
-
-        {/* Optional extras */}
-        <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: 28 }}>
-          <button
-            onClick={() => setShowExtra(!showExtra)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              background: 'none',
-              border: 'none',
-              fontSize: 16,
-              fontWeight: 600,
-              color: '#334155',
-              cursor: 'pointer',
-              padding: 0,
-              fontFamily: "'Noto Sans KR', sans-serif",
-            }}
-          >
-            <svg
-              width="18" height="18" viewBox="0 0 18 18" fill="none"
-              style={{ transform: showExtra ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
-            >
-              <path d="M4 6l5 5 5-5" stroke="#64748B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            추가 정보 입력하기 <span style={{ fontWeight: 400, color: '#94A3B8', fontSize: 14 }}>(선택사항)</span>
-          </button>
-
-          {showExtra && (
-            <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {[
-                { label: 'URL (링크 주소)', value: extraUrl, set: setExtraUrl, placeholder: 'https://...' },
-                { label: '전화번호', value: extraPhone, set: setExtraPhone, placeholder: '010-0000-0000' },
-                { label: '앱 이름', value: extraApp, set: setExtraApp, placeholder: '설치 요구받은 앱 이름' },
-              ].map(({ label, value, set, placeholder }) => (
-                <div key={label}>
-                  <label style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
-                    {label}
-                  </label>
-                  <input
-                    type="text"
-                    value={value}
-                    onChange={e => set(e.target.value)}
-                    placeholder={placeholder}
-                    style={{
-                      width: '100%',
-                      height: 48,
-                      padding: '0 14px',
-                      border: '1px solid #CBD5E1',
-                      borderRadius: 8,
-                      fontSize: 16,
-                      color: '#0F1923',
-                      fontFamily: "'Noto Sans KR', sans-serif",
-                      outline: 'none',
-                      backgroundColor: '#FFFFFF',
-                    }}
-                  />
-                </div>
-              ))}
-              <div>
-                <label style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
-                  직접 입력
-                </label>
-                <textarea
-                  value={extraText}
-                  onChange={e => setExtraText(e.target.value)}
-                  placeholder="상황을 직접 설명해주세요"
-                  rows={4}
-                  style={{
-                    width: '100%',
-                    padding: '12px 14px',
-                    border: '1px solid #CBD5E1',
-                    borderRadius: 8,
-                    fontSize: 16,
-                    color: '#0F1923',
-                    fontFamily: "'Noto Sans KR', sans-serif",
-                    outline: 'none',
-                    resize: 'vertical',
-                    backgroundColor: '#FFFFFF',
-                    lineHeight: 1.6,
-                  }}
-                />
+        {situation === 'suspicious' && step === 'channels' && (
+          <>
+            <section style={{ marginBottom: 28 }} aria-labelledby="contact-channel-heading">
+              <h3
+                id="contact-channel-heading"
+                style={{ fontSize: 17, fontWeight: 700, color: '#334155', margin: '0 0 12px' }}
+              >
+                연락을 받은 경로를 모두 선택해주세요
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+                {CONTACT_CHANNELS.map(item => {
+                  const selected = selectedChannels.includes(item.id)
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleChannelToggle(item.id)}
+                      aria-pressed={selected}
+                      style={{
+                        minHeight: 88,
+                        padding: '14px 16px',
+                        textAlign: 'left',
+                        border: `2px solid ${selected ? '#1B4FD8' : '#E2E8F0'}`,
+                        borderRadius: 12,
+                        backgroundColor: selected ? '#EEF3FF' : '#FFFFFF',
+                        cursor: 'pointer',
+                        fontFamily: "'Noto Sans KR', sans-serif",
+                        position: 'relative',
+                      }}
+                    >
+                      <span style={{ fontSize: 22, display: 'block', marginBottom: 4 }}>{item.icon}</span>
+                      <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: '#0F1923' }}>{item.label}</span>
+                      <span style={{ display: 'block', fontSize: 13, color: '#64748B', marginTop: 2 }}>{item.description}</span>
+                      {selected && <span aria-hidden="true" style={{ position: 'absolute', top: 12, right: 14, color: '#1B4FD8', fontSize: 18 }}>✓</span>}
+                    </button>
+                  )
+                })}
               </div>
-            </div>
-          )}
-        </div>
+            </section>
 
-        {/* Continue button */}
-        <button
-          onClick={onContinue}
-          style={{
-            width: '100%',
-            height: 60,
-            backgroundColor: '#1B4FD8',
-            color: '#FFFFFF',
-            border: 'none',
-            borderRadius: 12,
-            fontSize: 18,
-            fontWeight: 700,
-            cursor: 'pointer',
-            marginTop: 40,
-            fontFamily: "'Noto Sans KR', sans-serif",
-            transition: 'background-color 0.15s',
-          }}
-          onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.backgroundColor = '#1640B8'}
-          onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.backgroundColor = '#1B4FD8'}
-        >
-          다음 단계로 →
-        </button>
+            <button
+              type="button"
+              onClick={handleChannelConfirm}
+              disabled={selectedChannels.length === 0}
+              style={{
+                width: '100%',
+                height: 60,
+                backgroundColor: selectedChannels.length > 0 ? '#1B4FD8' : '#CBD5E1',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: 12,
+                fontSize: 18,
+                fontWeight: 700,
+                cursor: selectedChannels.length > 0 ? 'pointer' : 'not-allowed',
+                fontFamily: "'Noto Sans KR', sans-serif",
+              }}
+            >
+              선택 완료 →
+            </button>
+          </>
+        )}
+
+        {(situation === 'victimized' || step === 'materials') && (
+          <>
+            {/* Privacy notice */}
+            <div style={{
+              display: 'flex',
+              gap: 10,
+              padding: '14px 18px',
+              backgroundColor: '#FFFBEB',
+              border: '1px solid #FDE68A',
+              borderRadius: 10,
+              marginBottom: 28,
+            }}>
+              <span style={{ fontSize: 18, flexShrink: 0 }}>⚠️</span>
+              <p style={{ margin: 0, fontSize: 14, color: '#78350F', lineHeight: 1.6 }}>
+                업로드 전에 <strong>주민등록번호, 계좌 비밀번호</strong> 등
+                민감한 개인정보가 포함되어 있는지 확인해 주세요.
+                가능하면 해당 부분을 가리거나 지운 후 올려주세요.
+              </p>
+            </div>
+
+            {/* Upload area */}
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              style={{
+                border: `2px dashed ${hasFile ? '#1B4FD8' : '#CBD5E1'}`,
+                borderRadius: 14,
+                padding: '48px 32px',
+                textAlign: 'center',
+                cursor: 'pointer',
+                backgroundColor: hasFile ? '#EEF3FF' : '#FAFBFC',
+                transition: 'all 0.15s',
+                marginBottom: 16,
+              }}
+              onMouseEnter={e => {
+                if (!hasFile) (e.currentTarget as HTMLDivElement).style.borderColor = '#93C5FD'
+              }}
+              onMouseLeave={e => {
+                if (!hasFile) (e.currentTarget as HTMLDivElement).style.borderColor = '#CBD5E1'
+              }}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png"
+                multiple
+                style={{ display: 'none' }}
+                onChange={e => handleFileChange(e.target.files)}
+              />
+              {hasFile ? (
+                <>
+                  <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>
+                  <p style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#1B4FD8' }}>{attachmentCount}개 파일을 선택했어요</p>
+                  <p style={{ margin: '4px 0 0', fontSize: 14, color: '#64748B' }}>다른 파일로 바꾸려면 다시 클릭하세요</p>
+                </>
+              ) : (
+                <>
+                  <div style={{ fontSize: 36, marginBottom: 12 }}>📷</div>
+                  <p style={{ margin: 0, fontSize: 18, fontWeight: 600, color: '#334155' }}>
+                    이미지를 클릭해서 올려주세요
+                  </p>
+                  <p style={{ margin: '6px 0 0', fontSize: 14, color: '#94A3B8' }}>
+                    여러 장 선택 가능 · JPG, PNG 파일 지원
+                  </p>
+                </>
+              )}
+            </div>
+
+            {fileError && (
+              <p role="alert" style={{ margin: '0 0 16px', color: '#B91C1C', fontSize: 14 }}>
+                {fileError}
+              </p>
+            )}
+
+            {/* Skip */}
+            <button
+              onClick={handleContinue}
+              style={{
+                background: 'none',
+                border: 'none',
+                fontSize: 15,
+                color: '#64748B',
+                cursor: 'pointer',
+                textDecoration: 'underline',
+                textDecorationColor: '#CBD5E1',
+                padding: '4px 0',
+                marginBottom: 36,
+                fontFamily: "'Noto Sans KR', sans-serif",
+              }}
+            >
+              자료 없이 계속하기
+            </button>
+
+            {/* Optional extras */}
+            <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: 28 }}>
+              <button
+                onClick={() => setShowExtra(!showExtra)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  background: 'none',
+                  border: 'none',
+                  fontSize: 16,
+                  fontWeight: 600,
+                  color: '#334155',
+                  cursor: 'pointer',
+                  padding: 0,
+                  fontFamily: "'Noto Sans KR', sans-serif",
+                }}
+              >
+                <svg
+                  width="18" height="18" viewBox="0 0 18 18" fill="none"
+                  style={{ transform: showExtra ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
+                >
+                  <path d="M4 6l5 5 5-5" stroke="#64748B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                추가 정보 입력하기 <span style={{ fontWeight: 400, color: '#94A3B8', fontSize: 14 }}>(선택사항)</span>
+              </button>
+
+              {showExtra && (
+                <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {extraFields.map(({ key, label, value, set, placeholder }) => (
+                    <div key={key}>
+                      <label style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+                        {label}
+                      </label>
+                      <input
+                        type="text"
+                        value={value}
+                        onChange={e => set(e.target.value)}
+                        placeholder={placeholder}
+                        style={{
+                          width: '100%',
+                          height: 48,
+                          padding: '0 14px',
+                          border: '1px solid #CBD5E1',
+                          borderRadius: 8,
+                          fontSize: 16,
+                          color: '#0F1923',
+                          fontFamily: "'Noto Sans KR', sans-serif",
+                          outline: 'none',
+                          backgroundColor: '#FFFFFF',
+                        }}
+                      />
+                    </div>
+                  ))}
+                  <div>
+                    <label style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+                      상황 설명
+                    </label>
+                    <textarea
+                      value={extraText}
+                      onChange={e => setExtraText(e.target.value)}
+                      placeholder="상대방이 무엇을 요구했는지 간단히 적어주세요"
+                      rows={4}
+                      style={{
+                        width: '100%',
+                        padding: '12px 14px',
+                        border: '1px solid #CBD5E1',
+                        borderRadius: 8,
+                        fontSize: 16,
+                        color: '#0F1923',
+                        fontFamily: "'Noto Sans KR', sans-serif",
+                        outline: 'none',
+                        resize: 'vertical',
+                        backgroundColor: '#FFFFFF',
+                        lineHeight: 1.6,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Continue button */}
+            <button
+              onClick={handleContinue}
+              style={{
+                width: '100%',
+                height: 60,
+                backgroundColor: '#1B4FD8',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: 12,
+                fontSize: 18,
+                fontWeight: 700,
+                cursor: 'pointer',
+                marginTop: 40,
+                fontFamily: "'Noto Sans KR', sans-serif",
+                transition: 'background-color 0.15s',
+              }}
+              onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.backgroundColor = '#1640B8'}
+              onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.backgroundColor = '#1B4FD8'}
+            >
+              다음 단계로 →
+            </button>
+          </>
+        )}
       </div>
     </PageShell>
   )
@@ -600,6 +962,7 @@ function QuestionScreen({
   question,
   index,
   total,
+  answers,
   onAnswer,
   onBack,
   onHome,
@@ -607,17 +970,33 @@ function QuestionScreen({
   question: Question
   index: number
   total: number
-  onAnswer: (a: string) => void
+  answers: Answers
+  onAnswer: (answer: AnswerValue) => void
   onBack: () => void
   onHome: () => void
 }) {
-  const progress = ((index) / total) * 100
+  const progress = ((index + 1) / total) * 100
+  const [selectedOptions, setSelectedOptions] = useState<string[]>([])
+
+  useEffect(() => {
+    setSelectedOptions(answerValues(answers, question.id))
+  }, [answers, question.id])
+
+  const toggleOption = (optionId: string) => {
+    setSelectedOptions(current => {
+      if (current.includes(optionId)) {
+        return current.filter(id => id !== optionId)
+      }
+      if (['none', 'unknown', 'no_payment', 'not_installed'].includes(optionId)) {
+        return [optionId]
+      }
+      return [...current.filter(id => !['none', 'unknown', 'no_payment', 'not_installed'].includes(id)), optionId]
+    })
+  }
 
   return (
     <PageShell showBack onBack={onBack} onHome={onHome}>
       <div style={{ maxWidth: 560, margin: '0 auto', paddingTop: 72, paddingBottom: 80 }}>
-
-        {/* Progress */}
         <div style={{ marginBottom: 48 }}>
           <div style={{
             display: 'flex',
@@ -629,7 +1008,7 @@ function QuestionScreen({
               확인 질문 {index + 1} / {total}
             </span>
             <span style={{ fontSize: 14, color: '#1B4FD8', fontWeight: 600 }}>
-              {Math.round(((index + 1) / total) * 100)}%
+              {Math.round(progress)}%
             </span>
           </div>
           <div style={{
@@ -642,70 +1021,96 @@ function QuestionScreen({
               height: '100%',
               backgroundColor: '#1B4FD8',
               borderRadius: 100,
-              width: `${((index + 1) / total) * 100}%`,
+              width: `${progress}%`,
               transition: 'width 0.4s ease',
             }} />
           </div>
         </div>
 
-        {/* Question */}
         <h2 style={{
           fontSize: 34,
           fontWeight: 800,
           color: '#0F1923',
           lineHeight: 1.3,
           letterSpacing: '-0.5px',
-          marginBottom: 48,
+          marginBottom: 12,
         }}>
           {question.text}
         </h2>
+        {question.helper && (
+          <p style={{ margin: '0 0 32px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
+            {question.helper}
+          </p>
+        )}
 
-        {/* Options */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {question.options.map((opt) => (
-            <button
-              key={opt}
-              onClick={() => onAnswer(opt)}
-              style={{
-                width: '100%',
-                minHeight: 64,
-                backgroundColor: '#FFFFFF',
-                color: '#0F1923',
-                border: '2px solid #E2E8F0',
-                borderRadius: 12,
-                padding: '0 24px',
-                fontSize: 18,
-                fontWeight: 500,
-                cursor: 'pointer',
-                textAlign: 'left',
-                fontFamily: "'Noto Sans KR', sans-serif",
-                transition: 'border-color 0.15s, background-color 0.15s',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-              onMouseEnter={e => {
-                const btn = e.currentTarget as HTMLButtonElement
-                btn.style.borderColor = '#1B4FD8'
-                btn.style.backgroundColor = '#EEF3FF'
-              }}
-              onMouseLeave={e => {
-                const btn = e.currentTarget as HTMLButtonElement
-                btn.style.borderColor = '#E2E8F0'
-                btn.style.backgroundColor = '#FFFFFF'
-              }}
-            >
-              <span>{opt}</span>
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                <path d="M6 4l5 5-5 5" stroke="#CBD5E1" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
-          ))}
+          {question.options.map(option => {
+            const selected = selectedOptions.includes(option.id)
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => question.multi ? toggleOption(option.id) : onAnswer(option.id)}
+                aria-pressed={selected}
+                style={{
+                  width: '100%',
+                  minHeight: 64,
+                  backgroundColor: selected ? '#EEF3FF' : '#FFFFFF',
+                  color: '#0F1923',
+                  border: `2px solid ${selected ? '#1B4FD8' : '#E2E8F0'}`,
+                  borderRadius: 12,
+                  padding: '0 24px',
+                  fontSize: 18,
+                  fontWeight: selected ? 700 : 500,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  fontFamily: "'Noto Sans KR', sans-serif",
+                  transition: 'border-color 0.15s, background-color 0.15s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <span>{option.label}</span>
+                {selected ? (
+                  <span aria-hidden="true" style={{ color: '#1B4FD8', fontSize: 22 }}>✓</span>
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <path d="M6 4l5 5-5 5" stroke="#CBD5E1" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                )}
+              </button>
+            )
+          })}
         </div>
+
+        {question.multi && (
+          <button
+            type="button"
+            onClick={() => onAnswer(selectedOptions)}
+            disabled={selectedOptions.length === 0}
+            style={{
+              width: '100%',
+              height: 60,
+              marginTop: 32,
+              backgroundColor: selectedOptions.length > 0 ? '#1B4FD8' : '#CBD5E1',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: 12,
+              fontSize: 18,
+              fontWeight: 700,
+              cursor: selectedOptions.length > 0 ? 'pointer' : 'not-allowed',
+              fontFamily: "'Noto Sans KR', sans-serif",
+            }}
+          >
+            선택 완료 →
+          </button>
+        )}
       </div>
     </PageShell>
   )
 }
+
 
 // ─── Analyzing Screen ─────────────────────────────────────────────────────────
 function AnalyzingScreen({ step }: { step: number }) {
@@ -826,7 +1231,7 @@ function ResultsScreen({
   onHome,
 }: {
   situation: SituationType
-  answers: Record<string, string>
+  answers: Answers
   analysis: AnalysisResult | null
   onRestart: () => void
   onHome: () => void
@@ -847,31 +1252,42 @@ function ResultsScreen({
 
   const colors = summaryColorMap[level]
 
-  const signalsMap: Record<string, string[]> = {
-    suspicious: [
-      answers['link'] === '네, 했어요' ? '링크 클릭 또는 앱 설치 이력이 있어요' : '',
-      answers['personal_info'] === '네, 요구했어요' ? '상대방이 개인정보나 금융 정보를 요구했어요' : '',
-      answers['impersonation'] === '네, 그런 것 같아요' ? '공공·금융기관 사칭 정황이 있어요' : '',
-      answers['contact'] === '네, 연락 중이에요' ? '현재 상대방과 연락이 유지되고 있어요' : '',
-    ].filter(Boolean),
-    victimized: [
-      answers['transfer'] === '네, 보냈어요' ? '금전 이체 피해가 발생했어요' : '',
-      answers['personal_info'] === '네, 입력했어요' ? '개인정보·금융 비밀번호가 노출되었을 수 있어요' : '',
-      answers['app_install'] === '네, 설치했어요' ? '악성 앱 설치 위험이 있어요' : '',
-      answers['contact'] === '네, 아직 연락 중이에요' ? '현재 상대방과 연락이 유지되고 있어요' : '',
-    ].filter(Boolean),
-  }
+  const fallbackSignals = [
+    hasAnswer(answers, 'financial_loss', 'transfer', 'payment', 'cash_or_asset')
+      ? '금전 피해가 발생했어요'
+      : '',
+    hasSensitiveInfoExposure(answers)
+      ? '민감한 정보가 노출되었을 수 있어요'
+      : '',
+    hasAnswer(answers, 'digital_action', 'link_clicked', 'qr_scanned', 'attachment_opened', 'app_downloaded')
+      || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
+      ? '링크·QR·앱 관련 행동이 있었어요'
+      : '',
+    hasMeaningfulSelection(answers, 'requested_action')
+      ? '상대방이 금융 행동을 요구했어요'
+      : '',
+  ].filter(Boolean)
 
-  const signals = analysis?.signals.map(signal => signal.title) ?? signalsMap[situation]
+  const signals = analysis?.signals.map(signal => signal.title) ?? fallbackSignals
 
-  const similarCases = analysis?.similar_cases.map(item => ({ title: item.title, desc: item.description })) ?? (situation === 'victimized'
+  const similarCases = analysis?.similar_cases.map(item => ({
+    caseId: item.case_id,
+    title: item.title,
+    desc: item.description,
+    flow: item.flow ?? [],
+    matchedFeatures: item.matched_features ?? [],
+    sourceType: item.source_type,
+    sourceUrl: item.source_url,
+    institution: item.institution,
+    publishedAt: item.published_at,
+  })) ?? (situation === 'victimized'
     ? [
-        { title: '메신저 피싱', desc: '가족·지인을 사칭해 급하게 송금을 요청하는 수법이에요.' },
-        { title: '보이스 피싱', desc: '검찰·경찰을 사칭해 계좌 이동을 요구하는 수법이에요.' },
+        { caseId: undefined, title: '메신저 피싱', desc: '가족·지인을 사칭해 급하게 송금을 요청하는 수법이에요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
+        { caseId: undefined, title: '보이스 피싱', desc: '검찰·경찰을 사칭해 계좌 이동을 요구하는 수법이에요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
       ]
     : [
-        { title: '스미싱', desc: '택배·공공기관 문자로 악성 링크를 클릭하게 유도해요.' },
-        { title: '파밍', desc: '가짜 사이트로 유도해 금융 정보를 빼가는 수법이에요.' },
+        { caseId: undefined, title: '스미싱', desc: '택배·공공기관 문자로 악성 링크를 클릭하게 유도해요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
+        { caseId: undefined, title: '파밍', desc: '가짜 사이트로 유도해 금융 정보를 빼가는 수법이에요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
       ])
 
   const actions = analysis?.actions.map((action, index) => ({
@@ -999,13 +1415,45 @@ function ResultsScreen({
           </section>
         )}
 
-        {/* Section 2: Similar cases */}
+        {analysis?.ocr_text && (
+          <section style={{ marginBottom: 48 }}>
+            <h3 style={sectionTitle}>자료에서 읽은 내용</h3>
+            <div style={{
+              padding: '18px 20px',
+              backgroundColor: '#F8FAFC',
+              border: '1px solid #E2E8F0',
+              borderRadius: 12,
+              whiteSpace: 'pre-wrap',
+              fontSize: 15,
+              color: '#475569',
+              lineHeight: 1.7,
+            }}>
+              {analysis.ocr_text}
+              <p style={{ margin: '12px 0 0', fontSize: 13, color: '#94A3B8' }}>
+                개인정보는 화면에 표시하기 전에 가려졌어요. OCR 결과는 참고용이며 원본 자료를 대신하지 않아요.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* Section 2: Similar scam patterns and cases */}
         <section style={{ marginBottom: 48 }}>
-          <h3 style={sectionTitle}>비슷한 사례</h3>
-          <div style={{ display: 'flex', gap: 16 }}>
-            {similarCases.map(c => (
-              <div key={c.title} style={{
-                flex: 1,
+          <h3 style={sectionTitle}>비슷한 사기 수법과 사례</h3>
+          <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
+            입력하신 내용과 공식 자료에서 공통으로 발견된 특징을 비교해 보여드려요.
+          </p>
+          <div style={{
+            display: 'flex',
+            flexDirection: 'row',
+            flexWrap: 'nowrap',
+            gap: 16,
+            overflowX: 'auto',
+            paddingBottom: 8,
+          }}>
+            {similarCases.map((c, index) => (
+              <div key={`${c.caseId ?? c.sourceUrl ?? c.title}-${index}`} style={{
+                flex: '0 0 300px',
+                minHeight: 300,
                 padding: '20px 22px',
                 backgroundColor: '#FFFFFF',
                 border: '1px solid #E2E8F0',
@@ -1023,7 +1471,85 @@ function ResultsScreen({
                 }}>
                   {c.title}
                 </div>
+                {(c.sourceType || c.institution || c.publishedAt) && (
+                  <p style={{ margin: '-2px 0 10px', fontSize: 12, color: '#94A3B8', lineHeight: 1.4 }}>
+                    {[c.sourceType, c.institution, c.publishedAt].filter(Boolean).join(' · ')}
+                  </p>
+                )}
                 <p style={{ margin: 0, fontSize: 16, color: '#334155', lineHeight: 1.65 }}>{c.desc}</p>
+                {c.matchedFeatures.length > 0 && (
+                  <div style={{ marginTop: 16 }}>
+                    <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: '#64748B' }}>
+                      유사한 이유
+                    </p>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {c.matchedFeatures.map(feature => (
+                        <span key={`${c.caseId ?? c.title}-${feature}`} style={{
+                          padding: '4px 8px',
+                          borderRadius: 6,
+                          backgroundColor: '#F1F5F9',
+                          color: '#475569',
+                          fontSize: 12,
+                          fontWeight: 600,
+                        }}>
+                          {feature}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {c.flow.length > 0 && (
+                  <div style={{ marginTop: 16 }}>
+                    <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: '#64748B' }}>
+                      사건 흐름
+                    </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {c.flow.map((step, stepIndex) => (
+                        <div key={`${c.caseId ?? c.title}-step-${stepIndex}`} style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: 8,
+                          fontSize: 13,
+                          color: '#475569',
+                          lineHeight: 1.4,
+                        }}>
+                          <span style={{
+                            width: 18,
+                            height: 18,
+                            borderRadius: '50%',
+                            flexShrink: 0,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: '#EEF3FF',
+                            color: '#1B4FD8',
+                            fontSize: 11,
+                            fontWeight: 800,
+                          }}>
+                            {stepIndex + 1}
+                          </span>
+                          <span>{step}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {c.sourceUrl && (
+                  <a
+                    href={c.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      display: 'inline-block',
+                      marginTop: 12,
+                      fontSize: 13,
+                      color: '#1B4FD8',
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    {c.institution ? `${c.institution} 출처 보기` : '공식 출처 보기'}
+                  </a>
+                )}
               </div>
             ))}
           </div>
@@ -1076,9 +1602,12 @@ function ResultsScreen({
           </div>
         )}
 
-        {/* Section 3: Actions */}
+        {/* Section 3: Response actions */}
         <section style={{ marginBottom: 48 }}>
-          <h3 style={sectionTitle}>지금 먼저 해야 할 일</h3>
+          <h3 style={sectionTitle}>대응 방안</h3>
+          <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
+            아래 순서대로 추가 피해를 막고 필요한 기관에 확인하세요.
+          </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {actions.map((action, i) => (
               <div key={action.label} style={{
@@ -1231,43 +1760,60 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [situation, setSituation] = useState<SituationType>('suspicious')
   const [questionIndex, setQuestionIndex] = useState(0)
-  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [answers, setAnswers] = useState<Answers>({})
+  const [intakeData, setIntakeData] = useState<IntakeData>({
+    channels: [],
+    additionalInfo: {},
+    hasAttachment: false,
+    attachmentCount: 0,
+    files: [],
+  })
   const [analysisStep, setAnalysisStep] = useState(0)
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
 
-  const questions = situation === 'suspicious' ? QUESTIONS_SUSPICIOUS : QUESTIONS_VICTIMIZED
+  const questions = getQuestions(intakeData.channels, answers)
 
   const goHome = () => {
     setScreen('home')
     setSituation('suspicious')
     setQuestionIndex(0)
     setAnswers({})
+    setIntakeData({ channels: [], additionalInfo: {}, hasAttachment: false, attachmentCount: 0, files: [] })
     setAnalysisStep(0)
     setAnalysis(null)
   }
 
   const handleSituationSelect = (type: SituationType) => {
     setSituation(type)
+    setIntakeData({
+      channels: type === 'suspicious' ? [] : ['other'],
+      additionalInfo: {},
+      hasAttachment: false,
+      attachmentCount: 0,
+      files: [],
+    })
     setScreen('upload')
   }
 
-  const handleUploadContinue = () => {
+  const handleUploadContinue = (data: IntakeData) => {
+    setIntakeData(data)
     setQuestionIndex(0)
     setAnswers({})
     setAnalysis(null)
     setScreen('questions')
   }
 
-  const handleAnswer = (answer: string) => {
+  const handleAnswer = (answer: AnswerValue) => {
     const q = questions[questionIndex]
     const newAnswers = { ...answers, [q.id]: answer }
+    const nextQuestions = getQuestions(intakeData.channels, newAnswers)
     setAnswers(newAnswers)
-    if (questionIndex < questions.length - 1) {
+    if (questionIndex < nextQuestions.length - 1) {
       setQuestionIndex(questionIndex + 1)
     } else {
       setScreen('analyzing')
       setAnalysisStep(0)
-      void requestAnalysis(situation, newAnswers).then(setAnalysis)
+      void requestAnalysis(situation, newAnswers, intakeData).then(setAnalysis)
     }
   }
 
@@ -1302,6 +1848,7 @@ export default function App() {
   if (screen === 'upload') return (
     <UploadScreen
       situation={situation}
+      initialData={intakeData}
       onContinue={handleUploadContinue}
       onBack={handleBack}
       onHome={goHome}
@@ -1312,6 +1859,7 @@ export default function App() {
       question={questions[questionIndex]}
       index={questionIndex}
       total={questions.length}
+      answers={answers}
       onAnswer={handleAnswer}
       onBack={handleBack}
       onHome={goHome}
