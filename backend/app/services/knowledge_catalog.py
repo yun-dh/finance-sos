@@ -73,7 +73,9 @@ def _as_text(value: Any) -> str:
 def _as_string_tuple(value: Any) -> tuple[str, ...]:
     if not isinstance(value, list):
         return ()
-    return tuple(item for item in (_as_text(item) for item in value) if item)
+    if any(not isinstance(item, str) or not item.strip() for item in value):
+        return ()
+    return tuple(item.strip() for item in value)
 
 
 def _issue(path: Path, code: str, message: str) -> CatalogIssue:

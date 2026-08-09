@@ -251,3 +251,40 @@ def test_runtime_loader_excludes_invalid_new_schema_chunks(tmp_path) -> None:
 
     assert chunks == []
     assert "unknown_topic" in {issue.code for issue in issues}
+
+
+@pytest.mark.parametrize(
+    "field",
+    ("action_topics", "situations", "trigger_features", "steps"),
+)
+def test_runtime_loader_rejects_whitespace_required_list_items(tmp_path, field) -> None:
+    source = {
+        "document_id": "blank_list_item",
+        "title": "빈 목록 항목",
+        "institution": "공식기관",
+        "source_url": "https://official.example/blank-list-item",
+        "verified_at": "2026-08-09",
+        "guidance_chunks": [
+            {
+                "chunk_id": "invalid",
+                "action_topics": ["general_stop"],
+                "situations": ["suspicious"],
+                "trigger_features": ["의심 연락"],
+                "summary": "빈 목록 항목이 있는 안내",
+                "content": "빈 목록 항목은 제외되어야 한다.",
+                "steps": ["공식 채널에서 확인한다."],
+            }
+        ],
+    }
+    source["guidance_chunks"][0][field] = [
+        source["guidance_chunks"][0][field][0],
+        "   ",
+    ]
+    (tmp_path / "blank_list_item.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+    chunks, issues = load_knowledge_catalog(tmp_path)
+
+    assert chunks == []
+    assert "invalid_chunk_fields" in {issue.code for issue in issues}
