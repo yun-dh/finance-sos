@@ -298,6 +298,21 @@ def test_specialized_guidance_uses_exact_appendix_a_slots() -> None:
         }
 
 
+def test_consumer24_used_trade_metadata_matches_source() -> None:
+    source = json.loads(
+        (KNOWLEDGE_DIR / "consumer24_used_trade.json").read_text(encoding="utf-8")
+    )
+    chunk = source["guidance_chunks"][0]
+
+    assert source["institution"] == "한국소비자원"
+    assert source["title"] == "온라인 플랫폼에서 중고거래·리셀테크하는 Z세대"
+    assert source["published_at"] == "2021-07-28"
+    assert "사기와 환불" in chunk["content"]
+    assert "상품 상태가 불량" in chunk["content"]
+    assert "거래내역과 증빙서류" in chunk["content"]
+    assert "플랫폼 내 신고·분쟁 접수 절차" not in chunk["content"]
+
+
 def test_integrated_1394_contact_is_limited_to_supported_police_source() -> None:
     legacy_fsc_sources = (
         "fsc_smishing_response_2021.json",
