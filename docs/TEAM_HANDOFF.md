@@ -1,191 +1,200 @@
-# 금융 SOS 팀 인수인계 문서
+# 금융 SOS 팀 인수인계
 
-> 팀원이 Codex로 작업을 이어갈 때 먼저 읽는 문서
->
 > 기준일: 2026-08-09
 >
-> 현재 `main` 커밋: `539e9c2 feat: expand finance sos case analysis`
+> 이 문서는 팀원과 Codex가 작업을 시작할 때 먼저 읽는 단일 기준 문서다. 아래의 완료 항목과 P0 항목을 구분해서 읽는다.
 
-## 1. 서비스 한 줄 설명
+## 1. 지금 먼저 확인할 것
 
-금융사기가 의심되거나 피해가 발생한 사용자가 최소한의 자료와 질문 답변만으로 자신의 상황을 정리하고, 공식 자료와 유사한 사기 사례 및 먼저 해야 할 행동을 확인할 수 있도록 돕는 웹 서비스다.
+### 빠른 현황
 
-핵심 원칙은 다음과 같다.
+- `main`은 GitHub에 push되어 있다.
+- 기능 병합 기준은 `e566844 merge: integrate official guidance expansion`이다.
+- 문서 정리 시작점은 `1f9e05c`다.
+- 백엔드 최신 검증 기준은 **79 passed**이며, 기존 Starlette/httpx 경고 1개가 있다.
+- 프론트 검증 기준은 TypeScript typecheck와 production build다. 이번 worktree에서는 typecheck가 통과했고, build는 로컬 의존성 부재와 외부 경로 symlink를 Turbopack이 거부해 환경상 확인하지 못했다.
+- 공식 지식 카탈로그는 **30개 문서, 69개 청크, 13개 통제 주제**다.
+- 검색 평가 fixture는 30개이며, 보고된 Top-1 `96.7%`, Top-3 `100%`는 fixture에 작성된 수동 query를 사용한 결과다. 따라서 현재 수치는 운영 요청의 행동별 query 경로 품질을 아직 증명하지 않는다.
+- 다음 작업의 우선순위는 아래 네 P0다. 네 항목 모두 현재 main에 이미 병합된 구현에서 확인됐지만 아직 수정되지 않았다.
 
-- 사용자가 처음부터 많은 자료를 제출하지 않도록 한다.
-- `사기 확정`처럼 단정하지 않고 `긴급`, `주의`, `판단 어려움`으로 안내한다.
-- 유사 사례와 실제 대응 방안을 분리한다.
-- 원본 이미지는 저장하지 않고 OCR 처리 중 메모리에서만 사용한다.
-- 최종 판단과 신고·지급정지는 거래 금융회사와 공식 기관에 확인하도록 안내한다.
+### 서비스의 경계
 
-## 2. 현재 구현 상태
+금융 SOS는 사기를 확정하거나 신고·지급정지를 자동 실행하는 서비스가 아니다. 입력을 정리하고, 규칙 기반 위험 신호·유사한 공식 사례·공식기관의 대응 절차를 참고용으로 보여준다. 최종 판단과 신고·지급정지 여부는 거래 금융회사, 경찰, 금융감독원 등 공식기관에 확인한다.
 
-### 완료된 범위
+원본 이미지는 서버에 저장하지 않고 분석 요청 중 메모리에서만 처리한다. 현재 실행 중 실시간 웹 검색, 자동 크롤링, LLM 설명 생성, 임베딩, 벡터 데이터베이스도 사용하지 않는다.
 
-- Next.js + React + TypeScript 기반 데스크톱 웹 UI
-- FastAPI 분석 서버
-- 홈 화면의 두 가지 진입점
-  - `사기가 의심돼요`
-  - `사기 당했어요`
-- 연락 경로 복수 선택
-  - 문자·메신저, 전화, 이메일, 웹사이트·QR코드, 앱, SNS·온라인 거래, 기타
-- 상황별 자료 입력
-  - JPG·PNG 스크린샷 최대 5장
-  - URL, 전화번호, 앱 이름, 직접 입력
-  - 자료 없이 질문만으로 진행
-- 상황별 최소 질문
-  - 공통 질문 → 연락 경로별 질문 → 위험 신호가 있을 때 추가 질문
-- 로컬 PaddleOCR 기반 이미지 텍스트 추출
-- OCR 결과의 개인정보 마스킹
-  - 전화번호, 계좌번호, 카드번호, 주민등록번호, 이메일 등
-- OCR 결과·질문 답변·추가 정보를 합친 위험 신호 분석
-- 규칙 기반 3단계 위험도 판정
-- 공식 자료 기반 로컬 검색
-  - 구체적 사례 24개
-  - 공식 대응 지식 문서 30개, 청크 69개
-- 사례 검색 결과에 사건 흐름, 매칭 특징, 기관, 원문 URL 표시
-- 유사 사례를 가로 카드로 표시
-- 유사 사례 영역과 대응 방안 영역 분리
-- OCR, 사례 검색, API에 대한 백엔드 테스트
-- `사기 당했어요`에서 앱 권한 허용·원격제어·기기 이상을 긴급 위험으로 처리
-- `사기 당했어요` 대응 카드에 행동별 구체 단계, 공식 연락처, `KnowledgeRetriever`가 찾은 공식 근거 링크 표시
-- 분석 API 응답이 완료된 뒤 결과 화면으로 이동하고, API 실패 시 기본 안내임을 표시
-- README에 현재 기능·한계·실행·테스트 방법 정리
+### 바로 확인할 명령
 
-### 아직 프로토타입인 범위
+```bash
+git status --short --branch
+rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|build_guidance_query|analyze_case|requestAnalysis" backend frontend
+```
 
-- LLM을 이용한 자연어 설명 생성은 아직 연결하지 않았다.
-- 실행 중 인터넷을 검색하거나 자동 크롤링하지 않는다.
-- 임베딩 모델·벡터 데이터베이스가 아니라 로컬 TF-IDF 문자 n-gram과 주제 메타데이터 검색이다.
-- 공식 대응 검색은 13개 통제 주제와 `KnowledgeRetriever`를 사용한다.
-- 현재 LLM은 사용하지 않는다.
-- `CaseRetriever`는 유사 사기 수법·사례용, `KnowledgeRetriever`는 대응 행동의 공식 근거용으로 역할을 나눈다.
-- 실제 경찰 신고·지급정지 API를 직접 호출하지 않는다.
-- 사용자 계정, 분석 이력 저장, 원본 이미지 저장은 구현하지 않았다.
-- 공식 자료 자동 수집·주기적 갱신 파이프라인은 아직 없다.
+## 2. 서비스와 사용자 흐름
 
-## 3. 현재 사용자 흐름
+사용자는 최소한의 질문과 선택 자료로 상황을 정리한다. 흐름은 다음과 같다.
 
 ```text
-홈
-  → 상황 선택
+상황 선택
   → 연락 경로 복수 선택
-  → 선택 경로에 맞는 자료 선택 입력
-  → 공통/경로별 최소 질문
-  → OCR + 개인정보 마스킹
-  → 규칙 기반 위험 신호 + 사례 검색
-  → 위험도/의심 신호/유사 사례/구체 단계·공식 출처가 포함된 대응 방안 표시
+  → 선택 자료·추가 정보 입력
+  → 조건부 질문
+  → 첨부 이미지 OCR 및 개인정보 마스킹
+  → 위험 신호와 위험도 계산
+  → 비슷한 공식 사례 검색
+  → 행동별 공식 대응 출처와 연락처 표시
 ```
 
-### `사기가 의심돼요`
+### 입력과 질문
 
-1. 어떤 방식으로 연락받았는지 복수 선택한다.
-2. 선택한 경로에 필요한 스크린샷과 선택 정보를 입력한다.
-3. 돈을 보냈는지, 개인정보를 입력했는지, 링크·앱을 실행했는지 등을 묻는다.
-4. 첨부파일이 있으면 FastAPI에서 OCR을 실행한다.
-5. OCR 결과와 답변을 함께 사용해 위험 신호와 유사 사례를 만든다.
-6. 결과에서 유사한 수법을 먼저 보여주고, 별도의 대응 방안 영역에서 행동 순서를 안내한다.
+1. 첫 화면에서 `사기가 의심돼요` 또는 `사기 당했어요`를 선택한다.
+2. 의심 흐름에서는 문자·메신저, 전화, 이메일, 웹사이트·QR코드, 앱, SNS·온라인 거래, 기타 연락 경로를 복수로 선택한다. 피해 흐름은 연락 경로를 몰라도 자료와 피해 사실부터 입력할 수 있다.
+3. 스크린샷 JPG·PNG는 최대 5장까지 선택적으로 첨부한다. URL, 발신·통화 전화번호, 앱 이름, 직접 작성한 상황 설명도 선택 입력이다. 자료가 없어도 질문만으로 진행한다.
+4. 공통 질문 뒤 선택한 연락 경로에 맞는 질문을 붙인다. 금전 피해, 금융정보 노출, 요구 행동, 링크·QR·첨부파일 실행, 앱 설치·권한·원격제어, 사칭 기관, 온라인 거래 상태, 피해 시점과 추가 요구를 묻는다.
+5. 답변에 따라 거래 시점, 정보 전달 방식, 기기 상태처럼 의미가 있을 때만 조건부 질문을 추가한다. 복수 선택 질문은 여러 답을 보존한다.
 
-### `사기 당했어요`
+### 분석과 결과
 
-분석 API는 `situation="victimized"`를 지원한다. 송금·결제 또는 금융정보 노출이 확인되면 `urgent`를 반환하고, 거래 금융회사 연락·지급정지 가능 여부 확인·증거 보관 등을 우선 안내한다. 각 `actions` 항목은 `steps`, `contact`, `sources`를 포함할 수 있으며, `sources`는 행동별 검색어를 우선 적용한 공식 지식 문서 결과다.
+- 첨부 이미지는 백엔드의 로컬 PaddleOCR로 읽고, 전화번호·계좌번호·카드번호·주민등록번호·이메일 등은 분석에 사용하기 전에 마스킹한다.
+- 답변, 추가 정보, 마스킹된 OCR에서 위험 신호를 추출한다. 위험도는 `urgent`, `caution`, `unclear` 세 단계의 규칙 기반 결과다.
+- `CaseRetriever`는 사용자의 수법과 비슷한 공식 사례를 찾는다. 사례 카드는 사기 확정이 아니라 수법 비교용이다.
+- `KnowledgeRetriever`는 행동별 검색어와 주제를 사용해 공식 대응 절차, 증빙, 연락처 근거를 찾는다. 대응 카드는 유사 사례 카드와 분리한다.
+- 결과에는 위험도, 신호, 비슷한 사례, 지금 해야 할 행동, 행동별 공식 출처와 연락처, 공식기관 확인을 요구하는 면책 문구가 포함된다.
 
-이 흐름에서도 OCR과 사례 검색을 새로 만들지 말고 아래의 공통 모듈을 그대로 사용한다.
+## 3. 현재 완료된 기능
 
-## 4. 공식 대응 지식 카탈로그 유지보수
+- `사기가 의심돼요`와 `사기 당했어요`의 단계형 입력·질문·결과 흐름
+- 연락 경로 복수 선택과 경로별 자료 입력, 선택적 스크린샷·URL·전화번호·앱 이름·상황 설명
+- 공통 질문, 연락 경로별 질문, 위험 신호에 따른 조건부 질문
+- 메모리 전용 이미지 처리, 로컬 PaddleOCR, 개인정보 마스킹
+- 질문 답변·추가 정보·OCR을 합친 규칙 기반 위험 신호와 3단계 위험도
+- `CaseRetriever` 기반 24개 사례 카탈로그 검색과 사건 흐름·매칭 특징·공식 출처 표시
+- `KnowledgeRetriever` 기반 공식 대응 검색과 행동별 단계·연락처·출처 표시
+- 공식 지식 카탈로그 30개 문서·69개 청크·13개 통제 주제
+- 원본 이미지, 분석 이력, 사용자 계정, 실시간 웹 검색, 자동 크롤링, LLM, 임베딩, 벡터 DB가 없는 현재 프로토타입 범위
+- 백엔드 OCR·API·검색·카탈로그 테스트와 프론트 typecheck·production build
+- 1394 통합 신고·상담 CTA와 112·1332·118의 역할 분리
 
-공식 기관 자료는 `backend/data/knowledge/`에 자료별 JSON 파일 하나로 관리한다. 한 문서에서 서로 다른 대응 근거가 있으면 같은 파일의 `guidance_chunks`를 여러 개 둔다. 현재 30개 문서·69개 청크이며 통제 주제는 다음 13개다.
+## 4. 이번 main 병합에서 변경된 사항
+
+기능 병합 `e566844`에서 사용자에게 보이는 동작과 내부 데이터 계약은 다음처럼 확장됐다.
+
+- `사기 당했어요` 피해 흐름을 완성하고 송금·결제·금융정보 노출·기기 침해에 대한 긴급 대응 카드를 연결했다.
+- 공식 대응 자료를 자료별 원자 문서와 `guidance_chunks`로 정리하고, 엄격한 문자열·날짜·주제 검증을 적용했다.
+- 공식 출처 URL, 기관, 게시일·검증일과 대응 단계가 문서별로 관리된다.
+- 후보를 `action_topics`·`situations`로 좁힌 뒤 문자 단위 TF-IDF 75%와 주제 점수 25%를 결합하는 topic-aware retrieval을 적용했다.
+- 30개 검색 평가 fixture와 Top-1 80% 이상·Top-3 90% 이상·안전 주제 불일치 0건이라는 평가 게이트를 추가했다.
+- 행동별 출처에 `document_id`, `chunk_id`, `action_topics`를 노출해 어떤 공식 근거가 어떤 카드에 연결됐는지 확인할 수 있게 했다.
+- 1394는 전기통신금융사기 통합 신고·상담 CTA로 사용하고, 112 긴급 경찰 신고, 1332 금융감독원 상담, 118 KISA 보안 상담을 분리했다.
+- `README.md`와 `backend/README.md`에 카탈로그 형식, 유지보수, 실행·검증 명령을 갱신했다.
+
+검색 평가의 Top-1 `96.7%`와 Top-3 `100%`는 fixture-authored query를 retriever에 직접 넣은 결과다. 실제 `AnalyzeRequest`에서 행동별 query를 생성해 `/api/analyze` 응답의 action source까지 검증한 결과가 아니므로 운영 품질의 최종 증거로 쓰지 않는다.
+
+## 5. 알려진 중요 문제 — 다음 작업 P0
+
+아래 항목의 상태는 모두 **KNOWN / MERGED / NOT FIXED**다. 각 항목의 acceptance criteria를 만족하고 회귀 테스트를 추가하기 전에는 완료로 표시하지 않는다.
+
+### P0-1. 온라인 거래 `trade_status` 위험도 매핑
+
+- **상태:** KNOWN / MERGED / NOT FIXED
+- **현상:** `trade_status`의 `seller_off_platform`, `payment_sent`, `delivery_missing`, `seller_disappeared`가 백엔드 위험도 결정에 충분히 반영되지 않는다. 프론트의 `deriveResult()` fallback도 같은 온라인 거래 상태를 기준으로 하지 않는다.
+- **영향:** 피해자가 플랫폼 밖 결제·송금 또는 미배송·연락 두절을 선택해도 `urgent` 또는 `caution`으로 우선순위가 올라가지 않아 초기 행동 안내가 늦어질 수 있다.
+- **관련 파일:** `backend/app/services/analysis.py`, `backend/app/services/retrieval.py`, `frontend/app/page.tsx`, `backend/tests/test_analysis_api.py`
+- **필요한 변경:** 공통 의미의 위험도 규칙을 정하고 백엔드와 프론트 fallback이 같은 매핑을 사용하게 한다. `seller_off_platform`은 `caution`, `payment_sent`·`delivery_missing`·`seller_disappeared`는 `urgent`로 처리한다.
+- **Acceptance criteria:** 네 상태 각각에 대한 `/api/analyze` 계약 테스트가 존재하고 결과 위험도가 위 매핑과 일치한다. 백엔드 응답이 없을 때도 프론트 fallback이 동일한 결과를 낸다. 기존 금전 피해·민감정보·기기 침해 규칙과 회귀가 없다.
+
+### P0-2. 운영 요청 경로의 공식 대응 query 평가
+
+- **상태:** KNOWN / MERGED / NOT FIXED
+- **현상:** 현재 30개 fixture 평가(`backend/tests/test_guidance_evaluation.py`)는 fixture에 직접 작성한 `query`를 `KnowledgeRetriever`에 넣는다. 실제 `AnalyzeRequest`에서 `build_guidance_query()`를 만든 뒤 각 행동 카드의 출처를 반환하는 `/api/analyze` 경로를 대표 흐름별로 평가하지 않는다.
+- **영향:** 보고된 Top-1 96.7%·Top-3 100%가 실제 사용자 요청의 행동별 공식 출처 라우팅 품질을 보장하지 않는다. 잘못된 대응 주제가 섞이면 안전 안내가 달라질 수 있다.
+- **관련 파일:** `backend/app/services/retrieval.py`, `backend/app/services/analysis.py`, `backend/app/main.py`, `backend/tests/fixtures/guidance_retrieval_cases.json`, `backend/tests/test_guidance_evaluation.py`, `backend/tests/test_analysis_api.py`
+- **필요한 변경:** `AnalyzeRequest`에서 `build_guidance_query()`로 query를 생성하는 경로를 평가 대상으로 고정하고, 송금·카드·자격증명·신분증·악성 앱·스미싱·온라인 거래·피해 증빙 등 대표 입력의 `/api/analyze` action-source 계약을 추가한다.
+- **Acceptance criteria:** 생산 요청 구조로 평가했을 때 Top-1 ≥80%, Top-3 ≥90%, 안전 주제 불일치 0건을 유지한다. 대표 `/api/analyze` 응답의 각 행동 카드에 기대한 `document_id`, `chunk_id`, `action_topics`, HTTPS source URL이 존재한다. fixture-authored query 결과와 production-query 결과를 보고서에서 구분한다.
+
+### P0-3. 분석 요청 15초 timeout과 대기 상태 해제
+
+- **상태:** KNOWN / MERGED / NOT FIXED
+- **현상:** `frontend/lib/api.ts`의 JSON `/api/analyze`와 multipart `/api/analyze-with-attachments` 요청에 timeout이 없다. `frontend/app/page.tsx`는 `requestAnalysis()`가 반환해야 `analysisPending`을 해제한다.
+- **영향:** 백엔드가 멈추거나 OCR이 오래 걸리면 분석 화면이 무기한 대기할 수 있고, 사용자에게 안전한 기본 안내가 보이지 않을 수 있다.
+- **관련 파일:** `frontend/lib/api.ts`, `frontend/app/page.tsx`, `frontend/README.md`
+- **필요한 변경:** 두 요청 모두 `AbortController` 또는 동등한 방식으로 15초 후 중단하고, timeout·HTTP 오류·네트워크 오류를 현재의 결정적 local fallback 경로로 보낸다. 성공·실패·timeout 모든 분기에서 `analysisPending`을 해제한다.
+- **Acceptance criteria:** 첨부 없는 JSON 요청과 첨부 있는 multipart 요청이 각각 15초에 중단된다. timeout 뒤 결과 화면으로 이동하고 기존 fallback이 표시된다. 성공·HTTP 오류·네트워크 오류·abort에 대해 pending 상태가 반드시 false가 된다.
+
+### P0-4. 공식 출처 URL의 정확한 호스트 검증
+
+- **상태:** KNOWN / MERGED / NOT FIXED
+- **현상:** `backend/app/services/knowledge_catalog.py`의 현재 검증은 URL이 HTTPS인지와 형식 일부만 확인한다. 검토된 공식기관의 정확한 호스트 허용 목록과 URL 자격증명 차단이 없다.
+- **영향:** 공식기관처럼 보이는 위장 URL이 카탈로그에 들어가면 대응 카드가 신뢰할 수 없는 출처로 연결될 수 있다.
+- **관련 파일:** `backend/app/services/knowledge_catalog.py`, `backend/data/knowledge/*.json`, `backend/tests/test_knowledge_catalog.py`
+- **필요한 변경:** 검토된 정확한 호스트만 허용하는 목록을 둔다. 현재 카탈로그에서 검토 대상인 `www.fsc.go.kr`, `fsc.go.kr`, `www.police.go.kr`, `police.go.kr`, `ecrm.police.go.kr`, `www.kisa.or.kr`, `kisa.or.kr`, `www.kca.go.kr`, `kca.go.kr`, `www.consumer.go.kr`, `consumer.go.kr`, `msafer.or.kr`, `www.msafer.or.kr`, `kidc.eprivacy.go.kr`, `eprivacy.go.kr`, `payinfo.or.kr`, `www.payinfo.or.kr`, `gongsi.crefia.or.kr`, `customer.crefia.or.kr`, `rrncc.go.kr`를 실제 검토 후 명시적으로 관리한다. 서브도메인 suffix 일치로 대체하지 않는다.
+- **Acceptance criteria:** HTTPS가 아닌 URL, URL 사용자정보가 있는 URL, `fsc.go.kr.evil.example` 같은 deceptive suffix host, 허용 목록 밖 host가 validator와 테스트에서 거부된다. 현재 30개 문서의 검증된 출처는 모두 exact allowlist를 통과하고, source URL을 저장·표시하는 기존 계약은 유지된다.
+
+## 6. 시스템 구조와 데이터 흐름
+
+### 책임 경계
 
 ```text
-transfer_stop, card_payment, credential_exposure, identity_exposure,
-malicious_app, smishing_quishing, impersonation_verification, online_trade,
-loan_fee, investment_crypto, cash_voucher, police_evidence, general_stop
+frontend/app/page.tsx
+  → frontend/lib/api.ts::requestAnalysis()
+  → /api/analyze 또는 /api/analyze-with-attachments
+  → backend/app/main.py
+  → OCRService.extract_text()        # 첨부가 있을 때만
+  → mask_sensitive_data()
+  → AnalyzeRequest.ocr_text
+  → analyze_case()
+       ├─ ocr_signals()              # 위험 신호
+       ├─ CaseRetriever.search()     # 비슷한 사례
+       ├─ build_guidance_query()
+       ├─ guidance_topics_for()
+       └─ KnowledgeRetriever.search()# 공식 대응 근거
+  → AnalyzeResponse
+  → 결과 화면
 ```
 
-`KnowledgeRetriever`는 먼저 `action_topics`와 `situations`를 기준으로 후보를 좁힌 뒤, 문자 단위 TF-IDF 점수 75%와 주제 일치 점수 25%를 결합한다. 자료를 추가할 때는 이 카탈로그와 retriever를 확장하며, 별도의 RAG·retriever·임베딩·벡터 DB 모듈을 만들지 않는다.
+- 원본 이미지는 업로드 요청 안에서만 메모리에 머문다. OCR 결과는 마스킹된 뒤 규칙과 검색에 전달된다.
+- `CaseRetriever`는 `backend/data/cases/`의 공식 사례와 수법·사건 흐름을 검색한다.
+- `KnowledgeRetriever`는 `backend/data/knowledge/`의 공식 문서 청크에서 대응 절차의 근거를 검색한다.
+- `analyze_case()`가 위험도, 신호, 유사 사례, 행동 카드, 행동별 출처를 조합한다.
+- 현재 로컬 검색은 문자 단위 TF-IDF와 구조화된 특징·주제 메타데이터를 사용한다. live web search, embeddings, vector DB, LLM은 이 흐름에 없다.
 
-카탈로그 변경 후 실행할 명령:
+## 7. 반드시 재사용할 모듈
 
-```bash
-cd backend
-PYTHONPATH=. python scripts/validate_knowledge_catalog.py
-python -m pytest -q
-```
-
-검색 회귀 평가는 30개 fixture를 사용한다. 통과 기준은 Top-1 80% 이상, Top-3 90% 이상, 안전 주제 불일치 0건이다.
-
-공식 연락처 역할은 반드시 구분한다.
-
-| 연락처 | 역할 |
-| --- | --- |
-| 1394 | 전기통신금융사기 통합 신고·상담 |
-| 112 | 긴급 출동·현재 진행 중인 위험 신고 |
-| 1332 | 금융감독원 금융 상담·민원 |
-| 118 | KISA 스미싱·큐싱·악성 링크 상담 |
-
-현재 서비스는 실시간 웹 검색·자동 크롤링·임베딩 모델·벡터 데이터베이스·LLM을 사용하지 않는다. 공식 지식 검색은 기존 `backend/app/services/retrieval.py`의 `KnowledgeRetriever`와 카탈로그를 재사용한다. OCR도 기존 `OCRService`를 재사용하며, 기능 추가 시 중복 모듈을 만들지 않는다.
-
-## 5. 코드 구조와 재사용해야 할 모듈
-
-```text
-frontend/
-  app/page.tsx       # 전체 단계형 UI와 화면 상태
-  lib/api.ts         # 분석 API 요청, 첨부파일 FormData 처리
-
-backend/
-  app/main.py        # FastAPI 엔드포인트, 업로드 검증, OCR 호출
-  app/schemas.py     # 요청/응답 Pydantic 스키마
-  app/services/
-    ocr.py           # PaddleOCR, 이미지 처리, 개인정보 마스킹
-    retrieval.py     # 지식 문서/사례 검색
-    analysis.py      # 위험 신호, 위험도, 사례·대응 결과 조합
-  data/cases/        # 구체적 공식 사례 카탈로그
-  data/knowledge/    # 공식기관 지식 문서
-  tests/             # API/OCR/검색 테스트
-```
-
-### 반드시 먼저 재사용할 모듈
-
-| 목적 | 기존 파일/함수 | 사용 규칙 |
+| 목적 | 기존 진입점 | 재사용 규칙 |
 | --- | --- | --- |
-| 이미지 OCR | `backend/app/services/ocr.py`의 `OCRService` | 새 OCR 클래스를 만들지 말고 기존 서비스에 필요한 기능을 추가한다. |
-| 개인정보 마스킹 | `mask_sensitive_data()` | OCR 결과, LLM 입력, 로그 출력 전에 공통 함수로 마스킹한다. |
-| 공식 사례 검색 | `CaseRetriever` | 새로운 사례 검색기나 별도의 코사인 유사도 코드를 만들지 않는다. |
-| 공식 지식 검색 | `KnowledgeRetriever` | 기관 안내 문서 검색이 필요하면 기존 클래스를 확장한다. |
-| 검색어 생성 | `build_retrieval_query()` | 질문·추가 정보·OCR을 합치는 규칙은 이 함수에서 관리한다. |
-| 사건 특징 추출 | `case_features_for()` | 특징 규칙을 추가할 때 기존 OCR/답변 특징 매핑을 확장한다. |
-| 분석 조합 | `analyze_case()` | 위험도·신호·유사 사례·대응 방안의 최종 조합 지점이다. |
-| API 계약 | `backend/app/schemas.py` | 새 응답을 만들기 전에 기존 `AnalyzeRequest`, `AnalyzeResponse`를 확장할지 검토한다. |
-| 프론트 API 호출 | `frontend/lib/api.ts`의 `requestAnalysis()` | 페이지에서 직접 fetch를 새로 작성하지 않는다. |
+| 이미지 OCR | `backend/app/services/ocr.py`의 `OCRService` | 새 OCR 초기화나 `ocr_new.py`를 만들지 말고 기존 서비스에 확장한다. |
+| 개인정보 마스킹 | `mask_sensitive_data()` | OCR·검색어·LLM 후보 입력·로그에 같은 마스킹 함수를 적용한다. |
+| 유사 사례 검색 | `CaseRetriever` | 별도 similarity service나 두 번째 사례 검색기를 만들지 않는다. |
+| 공식 대응 검색 | `KnowledgeRetriever` | 공식 문서 검색은 기존 catalog와 retriever를 확장한다. |
+| 사례 검색어 | `build_retrieval_query()` | 답변·추가 정보·OCR을 합치는 규칙은 이 함수에 둔다. |
+| 대응 검색어 | `build_guidance_query()` | 행동별 공식 대응 query 생성은 이 함수에 둔다. |
+| 주제 매핑 | `guidance_topics_for()` | 답변·OCR·상황에서 통제 주제를 매핑하는 규칙을 중복하지 않는다. |
+| 사건 특징 | `case_features_for()` | OCR과 답변의 사례 특징 매핑을 기존 함수에 추가한다. |
+| 분석 조합 | `analyze_case()` | 위험도·신호·사례·행동 카드의 서버 최종 조합 지점이다. |
+| API 계약 | `backend/app/schemas.py` | 새 요청·응답 타입을 만들기 전에 `AnalyzeRequest`·`AnalyzeResponse`를 확장할 수 있는지 확인한다. |
+| 프론트 API 호출 | `frontend/lib/api.ts`의 `requestAnalysis()` | `page.tsx`에서 분석 fetch를 직접 새로 작성하지 않는다. |
 
-## 6. 중복 구현 방지 규칙 — Codex 작업 필수
+다음 모듈은 documented responsibility gap 없이는 만들지 않는다: `rag.py`, `vector_search.py`, `similarity_service.py`, 대체 OCR 초기화, 중복 위험도 서비스, 같은 역할의 별도 분석 endpoint. 프론트 fallback은 표시용 안전망이며 백엔드의 최종 위험도 규칙을 대체하지 않는다.
 
-새 작업을 시작하기 전에 반드시 기존 구현을 검색한다.
+작업 전 검색 명령:
 
 ```bash
-rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|analyze_case|requestAnalysis" backend frontend
+rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|build_guidance_query|analyze_case|requestAnalysis" backend frontend
 ```
 
-다음 규칙을 지킨다.
-
-1. OCR이 필요하다는 이유로 `ocr_new.py`, `ScreenshotOCR`, 별도 PaddleOCR 초기화 코드를 만들지 않는다. `ocr.py`를 재사용하거나 그 안에 기능을 확장한다.
-2. RAG·유사도 검색이 필요하다는 이유로 `rag.py`, `vector_search.py`, `similarity_service.py`를 새로 만들지 않는다. 현재는 `retrieval.py`의 `KnowledgeRetriever`와 `CaseRetriever`가 담당한다.
-3. 위험도 계산을 프론트와 백엔드에 각각 만들지 않는다. 최종 판정은 `analysis.py`에서 관리하고, 프론트는 응답을 표시한다.
-4. 기존 Pydantic 스키마와 이름이 겹치는 새 요청·응답 타입을 만들지 않는다. 기존 스키마를 확장할 때는 프론트 타입도 함께 수정한다.
-5. 기존 API와 같은 역할의 엔드포인트를 추가하지 않는다. 필요한 기능이 있으면 `/api/analyze`, `/api/ocr`, `/api/analyze-with-attachments` 중 어디에 속하는지 먼저 판단한다.
-6. Codex용 스킬이나 프로젝트 문서를 새로 만들기 전에 기존 문서와 스킬을 확인한다. 같은 OCR/RAG/분석 작업을 위한 중복 스킬을 만들지 않는다.
-7. 기능 구현 전 `README.md`, `backend/README.md`, 이 문서를 읽고 현재 구조와 한계를 확인한다.
-8. 새 모듈이 정말 필요한 경우에는 기존 모듈로 처리할 수 없는 이유와 책임 범위를 PR 설명에 적는다.
-
-## 7. 백엔드 API 계약
+## 8. API 계약
 
 ### `GET /health`
 
-서버 상태 확인용이다.
+서버 상태를 확인한다. 정상 응답은 `{"status": "ok"}`다.
+
+### `POST /api/ocr`
+
+JPG·PNG 파일을 받아 파일별 마스킹 OCR 텍스트와 `combined_text`를 반환한다. 최대 5장, 파일당 10MB 제한과 실제 이미지 형식 검증이 있으며 원본은 저장하지 않는다. 분석 결과를 조합하지 않는다.
 
 ### `POST /api/analyze`
 
-첨부파일 없이 질문 답변과 추가 정보만 분석한다.
+첨부파일 없이 `AnalyzeRequest`를 받아 규칙 기반 위험 신호, 비슷한 사례, 행동 카드와 공식 출처를 반환한다.
 
 ```json
 {
@@ -205,163 +214,79 @@ rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|analyze_c
 }
 ```
 
-### `POST /api/ocr`
-
-JPG·PNG 파일을 받아 OCR 결과만 반환한다. 현재 원본 파일은 저장하지 않는다.
-
 ### `POST /api/analyze-with-attachments`
 
-`payload`라는 JSON 문자열과 `files`를 multipart form으로 받아 다음 순서로 처리한다.
+`payload` JSON 문자열과 `files` multipart 필드를 받아 파일 형식·용량·이미지를 검증하고 `OCRService.extract_text()`와 `mask_sensitive_data()`를 거친 뒤 `AnalyzeRequest.ocr_text`에 합쳐 `analyze_case()`를 호출한다. 원본 이미지는 요청 메모리에서만 처리한다.
 
-```text
-파일 형식/용량 검증
-  → 이미지 유효성 검증
-  → OCRService.extract_text()
-  → mask_sensitive_data()
-  → AnalyzeRequest.ocr_text에 결합
-  → analyze_case()
-```
-
-### 응답의 의미
+### 응답 의미
 
 - `risk_level`: `urgent`, `caution`, `unclear`
-- `signals`: 입력에서 확인한 의심 신호
-- `similar_cases`: 사기 확정이 아니라 입력과 유사한 공식 사례
-- `actions`: 지금 먼저 할 행동
-- `disclaimer`: 공식기관 확인이 필요하다는 안내
+- `signals`: 입력에서 확인한 위험 신호
+- `similar_cases`: 수법 비교용 공식 사례. 사기 확정이 아니다.
+- `actions`: 지금 해야 할 행동과 단계·연락처·공식 `sources`
+- `sources`: `document_id`, `chunk_id`, `action_topics`, 제목, 설명, 기관, 게시일, HTTPS 원문 URL
+- `disclaimer`: 금융회사·공식기관 확인이 필요하다는 안내
 
-현재 LLM을 추가하더라도 `risk_level`과 `actions`를 LLM이 임의로 결정하게 하지 않는다. 규칙 기반 결과와 공식 검색 결과를 우선 근거로 사용하고, LLM은 마스킹된 정보의 설명·요약을 보조하는 방향이 안전하다.
+## 9. 공식 지식 카탈로그 유지보수
 
-## 8. OCR·검색·분석 데이터 흐름
+### 파일 형식
 
-```text
-스크린샷
-  → OCRService
-  → 마스킹된 OCR 텍스트
-       ├─ ocr_signals()                # 위험 신호 규칙
-       ├─ build_retrieval_query()      # 답변/추가정보/OCR 통합 검색어
-       ├─ build_guidance_query()       # 대응 절차용 검색어 확장
-       └─ case_features_for()          # 사건 특징 추출
+`backend/data/knowledge/`에는 공식 자료 하나당 JSON 파일 하나를 둔다. 문서의 필수 필드는 `document_id`, `title`, `institution`, `source_url`, `verified_at`, `guidance_chunks`다. `published_at`은 선택할 수 있지만 제공하면 ISO 날짜여야 한다.
 
-검색어 + 특징
-  → CaseRetriever.search()
-  → 구체적 공식 사례 3개
-
-질문/추가정보/OCR + 행동별 검색어
-  → KnowledgeRetriever.search()
-  → 대응 카드의 구체 단계·공식 출처
-
-위험 신호 + 사례 + 규칙
-  → analyze_case()
-  → AnalyzeResponse
-```
-
-### 현재 검색 방식
-
-- 사례 카탈로그: `backend/data/cases/*.json`
-- 공식 지식 문서: `backend/data/knowledge/*.json`
-- 검색 알고리즘: 문자 단위 TF-IDF n-gram + 구조화 특징 겹침 점수
-- 사례 점수: 문자 유사도와 특징 점수를 결합
-- 현재 `/api/analyze`의 결과 카드는 `CaseRetriever`를 사용한다.
-- `KnowledgeRetriever`는 대응 카드별 행동어를 우선 검색하고, 전체 상황 검색은 보조 검색으로 사용한다.
-- 대응 출처가 낮은 유사도만 보이면 일반 문서를 억지로 표시하지 않도록 결과를 걸러낸다.
-
-따라서 다음 단계에서 `RAG를 추가`할 때도 새로운 RAG 시스템을 만드는 것이 아니라, 기존 `retrieval.py`의 공식 문서 카탈로그와 검색어 확장을 개선하는 작업으로 정의한다.
-
-## 9. 앞으로 진행할 작업
-
-### 우선순위 P0 — 서비스 핵심 완성
-
-- [x] `KnowledgeRetriever`를 `사기 당했어요` 대응 카드에 연결하고, `Action.steps`, `Action.contact`, `Action.sources`로 구체 단계·연락처·공식 출처를 응답한다.
-- [ ] 사례 카드에 표시되는 출처 URL이 실제 원문으로 열리는지 점검한다.
-- [ ] LLM을 도입할 경우 마스킹된 OCR·질문 답변·검색 결과만 전달한다.
-- [ ] LLM의 역할을 `설명·요약·추가 확인 질문 생성`으로 제한하고, 위험도와 긴급 대응 순서는 규칙 기반으로 유지한다.
-- [ ] LLM 장애·API 키 미설정 시에도 현재 규칙 기반 결과가 그대로 동작하도록 fallback을 유지한다.
-- [x] 프론트의 분석 API 응답 대기와 API 실패 기본 안내를 연결했다. OCR 실패·검색 결과 없음 상태는 추가 점검이 필요하다.
-
-### 우선순위 P1 — 데이터와 검색 품질
-
-- [ ] 공식기관 자료를 추가할 때 `case_id`, `case_summary`, `flow`, `features`, `source_url`, `institution`, `published_at`을 필수로 채운다.
-- [ ] 새 사례를 추가할 때 기존 사례와 중복되는지 확인한다.
-- [ ] 사례마다 대표 입력 문장을 테스트 fixture로 추가한다.
-- [ ] 검색 결과가 없을 때 `사기 아님`으로 해석하지 않고 `판단 어려움`으로 표시한다.
-- [ ] 공식 자료 갱신 시 수동 JSON 수정 대신 검증 스크립트와 자료 버전을 도입한다.
-- [ ] 최신 문서 자동 수집은 출처 허용 범위, robots/이용약관, 변경 이력, 실패 시 기존 데이터 보존을 먼저 정한 뒤 구현한다.
-
-### 우선순위 P1 — 보안·개인정보
-
-- [ ] 서버 로그에 원본 OCR이나 개인정보가 남지 않는지 확인한다.
-- [ ] LLM 호출 전 마스킹 누락 테스트를 추가한다.
-- [ ] OCR 텍스트 안의 지시문을 시스템 명령으로 취급하지 않는다. OCR은 신뢰할 수 없는 사용자 입력이다.
-- [ ] 업로드 파일 수·크기·확장자·실제 이미지 형식 검증을 유지한다.
-- [ ] 원본 이미지 저장을 도입할 경우 저장 기간, 접근 권한, 삭제 정책, 사용자 동의를 먼저 설계한다.
-- [ ] API 키는 `.env`나 시크릿 저장소로만 관리하고 Git에 커밋하지 않는다.
-
-### 우선순위 P2 — 제품 완성도
-
-- [ ] `사기 당했어요` 흐름에서 거래 내역·피해 시점·정보 노출 질문을 실제 UX로 점검한다.
-- [ ] 고령 사용자를 대상으로 글자 크기, 대비, 버튼 문구, 오류 메시지를 테스트한다.
-- [ ] 분석 결과를 저장하지 않는다는 문구와 실제 동작이 일치하는지 확인한다.
-- [ ] 공식기관 연락처와 링크를 별도 데이터로 관리하고 변경 시 쉽게 갱신할 수 있게 한다.
-- [ ] 모바일 대응이 필요해질 경우 데스크톱 우선 레이아웃을 깨지 않는 범위에서 추가한다.
-
-### 우선순위 P2 — 배포
-
-- [ ] 백엔드 PaddleOCR 모델 다운로드와 캐시 동작을 Docker에서 확인한다.
-- [ ] 프론트의 `NEXT_PUBLIC_API_BASE_URL`을 배포 환경에 맞게 설정한다.
-- [ ] CORS 허용 origin을 배포 도메인으로 제한한다.
-- [ ] 이미지와 OCR 결과가 저장되지 않는지 배포 환경에서도 확인한다.
-- [ ] 실제 서버에서 Backend 테스트와 Frontend build를 다시 실행한다.
-
-## 10. 추천 작업 분담
-
-팀원이 3명이라면 다음처럼 나누되, 공통 모듈은 중복 구현하지 않는다.
-
-### 팀원 A — 백엔드·LLM 연결
-
-- `analysis.py`와 `retrieval.py`의 기존 흐름을 먼저 이해한다.
-- KnowledgeRetriever 연결 또는 LLM 설명 생성을 담당한다.
-- 위험도 결정 로직을 LLM으로 대체하지 않는다.
-- API 스키마와 테스트를 함께 수정한다.
-
-### 팀원 B — 프론트엔드·사용자 흐름
-
-- `frontend/app/page.tsx`의 기존 단계 상태를 재사용한다.
-- `frontend/lib/api.ts`의 `requestAnalysis()`를 통해 API를 호출한다.
-- 새 페이지에서 OCR fetch나 분석 fetch를 직접 중복 작성하지 않는다.
-- 로딩·오류·검색 결과 없음 UI를 추가한다.
-
-### 팀원 C — 공식 데이터·검증·배포
-
-- `backend/data/cases/`와 `backend/data/knowledge/`의 출처와 중복을 관리한다.
-- 대표 상황별 검색 평가 데이터를 만든다.
-- Docker와 배포 환경에서 OCR·API·CORS를 확인한다.
-- 공식 출처가 아닌 내용을 사례 데이터에 임의로 추가하지 않는다.
-
-## 11. 작업 시작 전 Codex 체크리스트
+각 `guidance_chunks` 원소는 `chunk_id`, `action_topics`, `situations`, `trigger_features`, `summary`, `content`, `steps`를 필수로 가진다. 필요하면 `contact`와 `include_in_similar_cases`를 둔다. `action_topics`는 다음 13개 통제 주제 중 하나 이상이어야 한다.
 
 ```text
-[ ] README.md 읽기
-[ ] backend/README.md 읽기
-[ ] 이 문서 읽기
-[ ] git status와 현재 브랜치 확인
-[ ] 기존 OCR/RAG/분석 함수 검색
-[ ] 요청 기능이 기존 모듈 확장으로 해결되는지 판단
-[ ] 변경할 API 스키마와 프론트 타입 확인
-[ ] 테스트 추가 위치 결정
+transfer_stop, card_payment, credential_exposure, identity_exposure,
+malicious_app, smishing_quishing, impersonation_verification, online_trade,
+loan_fee, investment_crypto, cash_voucher, police_evidence, general_stop
 ```
 
-권장 확인 명령:
+### 검색과 평가
 
-```bash
-git status --short --branch
-rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|analyze_case|requestAnalysis" backend frontend
-```
+`KnowledgeRetriever`는 먼저 `action_topics`·`situations` 후보를 제한하고, 문자 단위 TF-IDF 유사도 75%와 주제 일치도 25%를 합산한다. 행동 카드에는 가능한 한 해당 행동의 `document_id`, `chunk_id`, `action_topics`를 노출한다. 검색 결과가 없다는 사실을 `사기 아님`으로 해석하지 말고 `판단 어려움`으로 안내한다.
 
-## 11. 검증 명령
+평가 fixture는 `backend/tests/fixtures/guidance_retrieval_cases.json`의 30개 사례다. 현재 fixture query 평가의 게이트는 Top-1 ≥80%, Top-3 ≥90%, 안전 주제 불일치 0건이다. P0-2가 끝나면 같은 게이트를 `AnalyzeRequest` → `build_guidance_query()` → `/api/analyze` action sources의 운영 경로에도 적용한다.
+
+### 유지보수 명령
 
 ```bash
 cd backend
+PYTHONPATH=. python scripts/validate_knowledge_catalog.py
+python -m pytest -q tests/test_guidance_evaluation.py
+python -m pytest -q
+```
+
+새 문서를 추가하거나 수정할 때는 원문 URL·기관·게시일·검증일·청크별 단계·주제·연락처를 확인하고, 기존 문서와 출처 URL·문서 ID가 중복되지 않는지 확인한다. 실행 중 자동 크롤링이나 live web search를 추가하지 않는다.
+
+## 10. 실행과 검증
+
+### 백엔드 실행
+
+```bash
+cd backend
+python -m pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+헬스 체크: `http://localhost:8000/health`
+
+### 프론트엔드 실행
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+# 필요하면 .env.local의 NEXT_PUBLIC_API_BASE_URL을 백엔드 주소로 수정
+npm run dev
+```
+
+기본 API 주소는 `http://localhost:8000`이며 배포·원격 백엔드에서는 `NEXT_PUBLIC_API_BASE_URL`을 설정한다. `requestAnalysis()`가 JSON과 multipart 요청을 담당하고, 백엔드 실패 시 프론트의 결정적 fallback이 화면을 유지한다.
+
+### 현재 기준 전체 검증
+
+```bash
+cd backend
+PYTHONPATH=. python scripts/validate_knowledge_catalog.py
 python -m pytest -q
 
 cd ../frontend
@@ -369,22 +294,93 @@ npm run typecheck
 npm run build
 ```
 
-현재 기준 검증 결과:
+기준 기록은 카탈로그 30개 문서·69개 청크·13개 주제, 백엔드 79 passed와 기존 Starlette/httpx 경고 1개, 프론트 typecheck·build 성공이다. 이번 worktree에서는 백엔드와 프론트 typecheck를 재검증했지만, 프론트 build는 로컬 의존성이 없어 프로젝트 루트 의존성을 임시 symlink로 연결했을 때 Turbopack이 worktree 밖 경로를 거부해 확인하지 못했다. symlink는 검증 직후 제거했다. 의존성이 없는 환경에서는 `frontend/node_modules` 같은 공유 의존성을 무시된 로컬 setup artifact로만 연결하고, 검증 후 그 artifact를 제거한다. dependency directory, generated file, cache를 커밋하지 않는다.
 
-- Backend: `24 passed`, 경고 1개
-- Frontend: TypeScript 검사 성공
-- Frontend: Next.js production build 성공
-- `git diff --check`: 통과
+## 11. 후속 로드맵
 
-## 12. 작업·브랜치 규칙
+### P0 — 다음 작업 순서
 
-- `main`에 직접 기능을 개발하지 않고 `agent/<작업명>` 브랜치를 사용한다.
-- 커밋 전 백엔드 테스트와 프론트 typecheck/build를 실행한다.
-- HWPX 등 공모전 제출 자료는 소스 변경과 분리하고 임의로 커밋하지 않는다.
-- 기능 변경에는 관련 테스트를 함께 추가한다.
-- 기존 모듈을 재사용했다면 커밋 또는 PR 설명에 재사용한 파일을 적는다.
-- 새 모듈을 만들었다면 기존 모듈로 해결할 수 없었던 이유와 새 모듈의 단일 책임을 적는다.
+1. `trade_status` 위험도 매핑과 백엔드·프론트 fallback 일치
+2. 실제 `AnalyzeRequest` 기반 query 생성 및 `/api/analyze` 행동 출처 계약 평가
+3. JSON·multipart 분석 요청 15초 timeout, 안전 fallback, pending 해제
+4. 공식기관 exact host allowlist와 URL 보안 검증
 
-## 13. 현재 단계의 결론
+### P1 — 데이터·보안
 
-`사기가 의심돼요`와 `사기 당했어요`의 핵심 프로토타입은 동작한다. 피해 흐름은 송금·정보 노출뿐 아니라 앱 권한·원격제어 위험도 긴급 상황으로 처리한다. 다음 핵심 과제는 기능을 다시 만드는 것이 아니라, 기존 OCR·검색·분석 파이프라인 위에 공식 지식 출처와 제한적인 LLM 설명을 안전하게 연결하고, 실제 자료 업데이트·오류 처리·배포 검증을 완성하는 것이다.
+- 카탈로그 모든 source link가 실제 원문으로 열리는지 점검하는 source-link check 추가
+- 공식 문서 추가·수정의 검증, 변경 이력, 이전 데이터 보존을 포함한 카탈로그 update automation 설계
+- 원본 OCR·마스킹 전후 텍스트가 서버 로그와 오류 추적에 남지 않는지 privacy/logging review
+- 업로드 수·크기·실제 이미지 형식, OCR 입력의 신뢰할 수 없는 지시문 처리, API key 보관 점검
+
+### P2 — 제품·배포·선택 기능
+
+- 고령 사용자 대상 글자 크기·대비·버튼·오류 메시지의 senior-friendly UX 점검
+- Docker에서 PaddleOCR 모델 다운로드·캐시, CORS 배포 origin 제한, `NEXT_PUBLIC_API_BASE_URL`, 이미지·OCR 비저장 동작 검증
+- 필요성이 확인된 뒤에만 LLM 설명을 도입한다. LLM에는 마스킹된 출력·질문·검색 결과만 전달하고 위험도와 긴급 행동 순서는 규칙 기반으로 유지한다. 키 미설정·장애 시 현재 fallback을 유지한다.
+
+이미 완료된 공식 카탈로그 확장·피해 흐름·행동별 출처 연결은 P0/P1 아이디어로 되돌리지 않고 3·4절의 완료 사실로 유지한다.
+
+## 12. 추천 작업 분담
+
+### 팀원 A — 백엔드·분석
+
+- `analysis.py`, `retrieval.py`, `knowledge_catalog.py`, `main.py`의 기존 책임을 먼저 확인한다.
+- P0 위험도 매핑, production-query 평가, 공식 출처 검증을 담당한다.
+- `analyze_case()`와 기존 retriever를 확장하고 위험도 결정을 LLM으로 대체하지 않는다.
+- API 계약 테스트와 전체 백엔드 검증을 함께 갱신한다.
+
+### 팀원 B — 프론트엔드·사용자 흐름
+
+- `frontend/app/page.tsx`의 단계 상태·조건부 질문·fallback을 재사용한다.
+- `frontend/lib/api.ts`의 `requestAnalysis()`를 통해 timeout과 요청 처리를 보완한다.
+- 직접 fetch를 새로 만들지 않고, pending·오류·결과·연락처 CTA를 검증한다.
+- P0-1의 backend 결과와 frontend fallback 규칙이 일치하는지 확인한다.
+
+### 팀원 C — 공식 데이터·검증·배포
+
+- `backend/data/knowledge/`의 원문 호스트·문서 ID·청크 주제·검증일을 관리한다.
+- 30개 fixture와 production-query 평가의 차이를 문서화한다.
+- source-link check, privacy/logging review, Docker·CORS·배포 검증을 담당한다.
+- 공식 출처가 아닌 내용을 카탈로그에 추가하지 않는다.
+
+공통 모듈 소유권은 분리하되, OCR·검색·위험도·분석 endpoint를 각자 복제하지 않는다. 여러 역할이 같은 모듈을 수정하면 먼저 책임 범위를 문서와 테스트로 합의한다.
+
+## 13. Codex 작업 체크리스트
+
+모든 작업은 다음 순서로 시작한다.
+
+```text
+[ ] README.md 읽기
+[ ] backend/README.md 읽기
+[ ] docs/TEAM_HANDOFF.md 읽기
+[ ] git status --short --branch와 현재 브랜치 확인
+[ ] 기존 OCR/retrieval/analysis 함수 검색
+[ ] 요청 기능이 기존 모듈 확장으로 해결되는지 판단
+[ ] backend/app/schemas.py와 frontend/lib/api.ts 타입·계약 확인
+[ ] 관련 테스트의 현재 기대값 확인
+[ ] 변경 범위를 문서화하고 필요한 검증 명령 결정
+[ ] 생성 파일·캐시·dependency directory·사용자 자료를 변경 목록에서 제외
+```
+
+권장 첫 검색:
+
+```bash
+rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|build_guidance_query|analyze_case|requestAnalysis" backend frontend
+```
+
+P0 작업을 시작할 때는 해당 acceptance criteria를 먼저 테스트로 표현하고, 새 모듈이나 endpoint가 필요하다고 판단되면 기존 책임으로 해결할 수 없는 documented responsibility gap을 남긴다.
+
+## 14. 브랜치·커밋 규칙
+
+- 작업은 현재 지정된 worktree의 작업 브랜치에서 한다. 새 브랜치가 필요하면 `codex/` 접두사를 사용한다.
+- 기능·문서 커밋을 섞지 않는다. 이번 문서 작업의 커밋 메시지는 `docs: refresh team handoff status`다.
+- 이번 작업에서 product 변경 파일은 `docs/TEAM_HANDOFF.md` 하나만 스테이징한다.
+- HWPX, generated `next-env.d.ts`, `node_modules`, 캐시, 의존성 디렉터리, unrelated plan/spec, 사용자 자료는 스테이징·커밋하지 않는다.
+- 커밋 전에 `git diff --check`, `git status --short`, `git diff --name-only HEAD`를 확인한다.
+- 문서의 명령과 수치가 실제 검증 결과와 달라지면 먼저 문서를 고치고, 검증 실패를 성공으로 보고하지 않는다.
+
+## 15. 현재 결론
+
+금융 SOS는 입력·OCR·마스킹·규칙 분석·사례 검색·공식 대응 검색·행동 카드까지 연결된 프로토타입이며, 공식 지식 카탈로그와 피해 흐름은 main에 반영되어 있다. 지금 필요한 일은 새 RAG나 새 OCR을 만드는 것이 아니라, 네 P0를 기존 `analysis.py`, `retrieval.py`, `knowledge_catalog.py`, `api.ts`, `page.tsx`, 테스트 계약 안에서 완성하는 것이다.
+
+가장 먼저 온라인 거래 위험도 매핑을 고치고, 실제 `AnalyzeRequest` 기반 행동 출처 평가를 추가한다. 그 다음 15초 timeout과 URL exact host 검증을 마친 뒤 P1·P2 작업으로 넘어간다. 모든 변경은 공식기관 확인, 원본 이미지 비저장, 마스킹 우선, 안전한 fallback이라는 서비스 경계를 유지해야 한다.
