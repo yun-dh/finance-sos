@@ -81,9 +81,12 @@ def test_victimized_actions_include_steps_and_official_sources() -> None:
     assert response.status_code == 200
     actions = response.json()["actions"]
     assert actions[0]["steps"]
-    assert actions[0]["contact"] == "금융감독원 1332"
+    assert actions[0]["contact"] == "전기통신금융사기 통합대응단 1394"
     assert actions[0]["sources"]
     assert actions[0]["sources"][0]["source_url"].startswith("https://")
+    assert actions[0]["sources"][0]["document_id"]
+    assert actions[0]["sources"][0]["chunk_id"]
+    assert actions[0]["sources"][0]["action_topics"]
     assert any("이체" in step or "결제" in step for step in actions[0]["steps"])
     assert any("이체내역서" in step for step in actions[1]["steps"])
 
@@ -99,7 +102,7 @@ def test_victimized_financial_action_prioritizes_financial_guidance_source() -> 
 
     assert response.status_code == 200
     first_source = response.json()["actions"][0]["sources"][0]
-    assert first_source["title"] == "보이스피싱 피해예방 10계명"
+    assert "transfer_stop" in first_source["action_topics"]
 
 
 def test_analyze_rejects_unknown_situation() -> None:
@@ -209,6 +212,66 @@ def test_suspicious_actions_include_concrete_steps_and_official_sources() -> Non
     assert actions[0]["steps"]
     assert actions[0]["sources"]
     assert "118" in " ".join(actions[0]["steps"])
+
+
+def test_transfer_action_uses_transfer_sources_and_current_integrated_contact() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {"financial_loss": "transfer"},
+        },
+    )
+
+    assert response.status_code == 200
+    first_action = response.json()["actions"][0]
+    assert "1394" in first_action["contact"]
+    assert first_action["sources"]
+    assert all(
+        "transfer_stop" in source["action_topics"]
+        for source in first_action["sources"]
+    )
+
+
+def test_qr_action_uses_smishing_guidance_and_118_step() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["web_qr"],
+            "answers": {"digital_action": ["qr_scanned"]},
+        },
+    )
+
+    assert response.status_code == 200
+    action = response.json()["actions"][0]
+    assert any("118" in step for step in action["steps"])
+    assert all(
+        "smishing_quishing" in source["action_topics"]
+        for source in action["sources"]
+    )
+
+
+def test_loan_fee_request_uses_loan_guidance_on_verification_action() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["phone"],
+            "answers": {"requested_action": ["upfront_fee"]},
+        },
+    )
+
+    assert response.status_code == 200
+    verification_action = next(
+        action for action in response.json()["actions"]
+        if action["title"] == "공식 기관에 직접 확인하기"
+    )
+    assert verification_action["sources"]
+    assert all(
+        "loan_fee" in source["action_topics"]
+        for source in verification_action["sources"]
+    )
 
 
 def test_analyze_returns_case_flow_and_match_reasons() -> None:

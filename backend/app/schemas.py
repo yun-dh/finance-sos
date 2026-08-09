@@ -34,6 +34,9 @@ class Signal(BaseModel):
 
 
 class GuidanceSource(BaseModel):
+    document_id: str
+    chunk_id: str
+    action_topics: list[str] = Field(default_factory=list)
     title: str
     description: str
     source_url: str

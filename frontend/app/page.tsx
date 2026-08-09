@@ -1331,7 +1331,7 @@ function ResultsScreen({
       priority: 1,
       label: '금융회사에 연락하기',
       desc: '거래한 은행 고객센터에 상황을 알리고 계좌 보호를 요청하세요.',
-      contact: '금융감독원 1332',
+      contact: '전기통신금융사기 통합대응단 1394',
       steps: [],
       sources: [],
       urgent: level === 'urgent',
@@ -1628,14 +1628,14 @@ function ResultsScreen({
                 지금 즉시
               </p>
               <p style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#FFFFFF' }}>
-                금융감독원 · 은행에 연락하세요
+                전기통신금융사기 통합대응단 · 금융회사에 연락하세요
               </p>
               <p style={{ margin: '6px 0 0', fontSize: 15, color: 'rgba(255,255,255,0.85)' }}>
                 금전 피해 직후일수록 지급정지 가능성이 높아요.
               </p>
             </div>
             <a
-              href="tel:1332"
+              href="tel:1394"
               style={{
                 flexShrink: 0,
                 height: 56,
@@ -1653,7 +1653,7 @@ function ResultsScreen({
                 whiteSpace: 'nowrap',
               }}
             >
-              1332 전화하기
+              1394 통합 신고·상담
             </a>
           </div>
         )}
