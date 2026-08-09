@@ -456,3 +456,99 @@ def test_runtime_loader_rejects_whitespace_required_list_items(tmp_path, field) 
 
     assert chunks == []
     assert "invalid_chunk_fields" in {issue.code for issue in issues}
+
+
+@pytest.mark.parametrize("field", ("document_id", "title", "institution", "source_url", "verified_at"))
+def test_runtime_loader_rejects_non_string_required_document_fields(tmp_path, field) -> None:
+    source = {
+        "document_id": "strict_document",
+        "title": "엄격 검증 문서",
+        "institution": "공식기관",
+        "source_url": "https://official.example/strict-document",
+        "verified_at": "2026-08-09",
+        "guidance_chunks": [],
+    }
+    source[field] = 123 if field != "title" else {"not": "text"}
+    (tmp_path / "non_string_document.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+    chunks, issues = load_knowledge_catalog(tmp_path)
+
+    assert chunks == []
+    assert "invalid_document_fields" in {issue.code for issue in issues}
+
+
+@pytest.mark.parametrize("field", ("chunk_id", "summary", "content"))
+def test_runtime_loader_rejects_non_string_required_chunk_fields(tmp_path, field) -> None:
+    source = {
+        "document_id": "strict_chunk",
+        "title": "엄격 검증 청크",
+        "institution": "공식기관",
+        "source_url": "https://official.example/strict-chunk",
+        "verified_at": "2026-08-09",
+        "guidance_chunks": [
+            {
+                "chunk_id": "valid_chunk",
+                "action_topics": ["general_stop"],
+                "situations": ["suspicious"],
+                "trigger_features": ["의심 연락"],
+                "summary": "유효한 요약",
+                "content": "공식 채널에서 확인한다.",
+                "steps": ["추가 입력을 중단한다."],
+            }
+        ],
+    }
+    source["guidance_chunks"][0][field] = 123 if field != "summary" else {"not": "text"}
+    (tmp_path / "non_string_chunk.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+    chunks, issues = load_knowledge_catalog(tmp_path)
+
+    assert chunks == []
+    assert "invalid_chunk_fields" in {issue.code for issue in issues}
+
+
+@pytest.mark.parametrize("field", ("verified_at", "published_at"))
+@pytest.mark.parametrize("value", ("20260809", "2026-8-09", "2026-02-30"))
+def test_runtime_loader_rejects_non_strict_dates(tmp_path, field, value) -> None:
+    source = {
+        "document_id": "strict_date",
+        "title": "엄격 날짜 문서",
+        "institution": "공식기관",
+        "source_url": "https://official.example/strict-date",
+        "published_at": "2026-01-01",
+        "verified_at": "2026-08-09",
+        "guidance_chunks": [],
+    }
+    source[field] = value
+    (tmp_path / "invalid_date.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+    chunks, issues = load_knowledge_catalog(tmp_path)
+
+    assert chunks == []
+    assert f"invalid_{field}" in {issue.code for issue in issues}
+
+
+@pytest.mark.parametrize("value", (None, 0, {"year": 2026}))
+def test_runtime_loader_rejects_non_string_published_at(tmp_path, value) -> None:
+    source = {
+        "document_id": "non_string_published",
+        "title": "게시일 타입 문서",
+        "institution": "공식기관",
+        "source_url": "https://official.example/non-string-published",
+        "published_at": value,
+        "verified_at": "2026-08-09",
+        "guidance_chunks": [],
+    }
+    (tmp_path / "non_string_published.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+    chunks, issues = load_knowledge_catalog(tmp_path)
+
+    assert chunks == []
+    assert "invalid_published_at" in {issue.code for issue in issues}

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -25,6 +26,7 @@ ALLOWED_GUIDANCE_TOPICS = frozenset(
     }
 )
 ALLOWED_SITUATIONS = frozenset({"suspicious", "victimized"})
+STRICT_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,17 @@ def _as_text(value: Any) -> str:
     return str(value).strip()
 
 
+def _strict_text(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
+def _optional_text(value: Any) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
 def _as_string_tuple(value: Any) -> tuple[str, ...]:
     if not isinstance(value, list):
         return ()
@@ -86,7 +99,9 @@ def _is_https_url(value: str) -> bool:
     return value.startswith("https://")
 
 
-def _is_iso_date(value: str) -> bool:
+def _is_iso_date(value: Any) -> bool:
+    if not isinstance(value, str) or not STRICT_DATE_PATTERN.fullmatch(value):
+        return False
     try:
         date.fromisoformat(value)
     except ValueError:
@@ -103,17 +118,32 @@ def _load_atomic_document(
     issues: list[CatalogIssue] = []
 
     document_required = ("document_id", "title", "institution", "source_url", "verified_at")
-    missing_document = [key for key in document_required if not _as_text(source.get(key, ""))]
+    invalid_document = [
+        key for key in document_required if key in source and not isinstance(source[key], str)
+    ]
+    missing_document = [
+        key for key in document_required
+        if key not in source or (isinstance(source[key], str) and not source[key].strip())
+    ]
+    if invalid_document:
+        issues.append(_issue(path, "invalid_document_fields", ",".join(invalid_document)))
     if missing_document:
         issues.append(_issue(path, "missing_document_fields", ",".join(missing_document)))
+    if invalid_document or missing_document:
         return chunks, issues
 
-    document_id = _as_text(source.get("document_id", ""))
-    title = _as_text(source.get("title", ""))
-    institution = _as_text(source.get("institution", ""))
-    source_url = _as_text(source.get("source_url", ""))
-    published_at = _as_text(source.get("published_at", ""))
-    verified_at = _as_text(source.get("verified_at", ""))
+    document_id = _strict_text(source["document_id"])
+    title = _strict_text(source["title"])
+    institution = _strict_text(source["institution"])
+    source_url = _strict_text(source["source_url"])
+    published_at_raw = source.get("published_at", "")
+    published_at = _optional_text(published_at_raw)
+    verified_at = _strict_text(source["verified_at"])
+    assert document_id is not None
+    assert title is not None
+    assert institution is not None
+    assert source_url is not None
+    assert verified_at is not None
     include_in_similar_cases = bool(source.get("include_in_similar_cases", False))
 
     if not _is_https_url(source_url):
@@ -121,6 +151,9 @@ def _load_atomic_document(
         return chunks, issues
     if not _is_iso_date(verified_at):
         issues.append(_issue(path, "invalid_verified_at", verified_at))
+        return chunks, issues
+    if published_at_raw != "" and not _is_iso_date(published_at_raw):
+        issues.append(_issue(path, "invalid_published_at", str(published_at_raw)))
         return chunks, issues
 
     for index, item in enumerate(atomic_chunks):
@@ -137,18 +170,31 @@ def _load_atomic_document(
             "content",
             "steps",
         )
-        missing_chunk = [key for key in chunk_required if not item.get(key)]
+        invalid_chunk = [
+            key
+            for key in ("chunk_id", "summary", "content")
+            if key in item and not isinstance(item[key], str)
+        ]
+        missing_chunk = [
+            key for key in chunk_required
+            if key not in item
+            or not item[key]
+            or (isinstance(item[key], str) and not item[key].strip())
+        ]
+        if invalid_chunk:
+            issues.append(_issue(path, "invalid_chunk_fields", f"index={index}"))
+            continue
         if missing_chunk:
             issues.append(_issue(path, "missing_chunk_fields", ",".join(missing_chunk)))
             continue
 
-        local_chunk_id = _as_text(item.get("chunk_id", ""))
+        local_chunk_id = _strict_text(item["chunk_id"])
         action_topics = _as_string_tuple(item.get("action_topics"))
         situations = _as_string_tuple(item.get("situations"))
         trigger_features = _as_string_tuple(item.get("trigger_features"))
         steps = _as_string_tuple(item.get("steps"))
-        summary = _as_text(item.get("summary", ""))
-        content = _as_text(item.get("content", ""))
+        summary = _strict_text(item["summary"])
+        content = _strict_text(item["content"])
 
         if (
             not local_chunk_id
@@ -189,7 +235,7 @@ def _load_atomic_document(
                 situations=situations,
                 trigger_features=trigger_features,
                 steps=steps,
-                contact=_as_text(item.get("contact", "")),
+                contact=_optional_text(item.get("contact", "")),
                 include_in_similar_cases=include_in_similar_cases,
             )
         )
@@ -291,8 +337,8 @@ def validate_knowledge_catalog(
         if not isinstance(guidance_chunks, list):
             continue
 
-        document_id = _as_text(source.get("document_id", ""))
-        source_url = _as_text(source.get("source_url", ""))
+        document_id = _strict_text(source.get("document_id")) or ""
+        source_url = _strict_text(source.get("source_url")) or ""
 
         if document_id and document_id in document_paths:
             issues.append(CatalogIssue(str(path), "duplicate_document_id", document_id))
@@ -307,9 +353,12 @@ def validate_knowledge_catalog(
         if not _is_https_url(source_url):
             issues.append(CatalogIssue(str(path), "invalid_source_url", source_url))
 
-        verified_at = _as_text(source.get("verified_at", ""))
+        verified_at = source.get("verified_at")
         if not _is_iso_date(verified_at):
             issues.append(CatalogIssue(str(path), "invalid_verified_at", verified_at))
+        published_at = source.get("published_at", "")
+        if published_at != "" and not _is_iso_date(published_at):
+            issues.append(CatalogIssue(str(path), "invalid_published_at", str(published_at)))
 
         for item in guidance_chunks:
             if not isinstance(item, dict):
