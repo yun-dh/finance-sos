@@ -178,4 +178,3 @@ Expected: the commit contains only `docs/TEAM_HANDOFF.md`.
 - [ ] **Step 9: Request a read-only review**
 
 Review the design, this plan, and the implementation commit. The reviewer must verify current metrics, four P0 defects and acceptance criteria, module-reuse rules, contact roles, command accuracy, and absence of stale claims. Fix Critical and Important documentation findings before integration.
-
