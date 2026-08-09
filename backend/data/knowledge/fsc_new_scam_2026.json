@@ -1,0 +1,14 @@
+{
+  "document_id": "fsc_new_scam_2026",
+  "source_url": "https://www.fsc.go.kr/po010105/86544",
+  "institution": "금융위원회",
+  "title": "신종 금융사기 대응 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {"chunk_id":"new_scam_bank_report","action_topics":["transfer_stop"],"situations":["victimized"],"trigger_features":["신종 사기","송금","금융회사 신고","지급정지"],"summary":"신종 금융사기로 송금했다면 금융회사 신고와 지급정지를 확인한다.","content":"금융위원회 신종 금융사기 안내는 피해 발생 시 거래 금융회사에 신속히 신고하고 지급정지 등 후속 조치를 확인하도록 안내한다.","steps":["송금에 사용한 금융회사에 피해를 신고한다.","지급정지와 추가 피해 방지 조치를 확인한다."]},
+    {"chunk_id":"investment_scam_hold","action_topics":["investment_crypto"],"situations":["suspicious","victimized"],"trigger_features":["투자 사기","가상자산","고수익 보장","추가 입금"],"summary":"고수익 보장과 추가 입금을 요구하는 투자 제안은 중단하고 확인한다.","content":"금융위원회 안내는 투자·가상자산 신종 사기의 고수익 보장과 추가 입금 요구를 주의하고 의심 시 거래를 중단하도록 안내한다.","steps":["추가 입금과 수수료 요구를 중단한다.","사업자와 상품 정보를 공식 채널에서 확인한다."]},
+    {"chunk_id":"new_scam_account_check","action_topics":["general_stop"],"situations":["suspicious","victimized"],"trigger_features":["신종 수법","명의도용","계좌 확인","추가 피해"],"summary":"신종 사기가 의심되면 본인 명의 계좌와 거래 이상 여부를 확인한다.","content":"금융위원회 안내는 알려진 유형과 다르더라도 금융회사와 공식 신고 채널을 통해 계좌·거래 이상 여부를 확인하도록 안내한다.","steps":["본인 명의 계좌와 최근 거래를 확인한다.","이상이 있으면 금융회사 공식 고객센터에 문의한다."]}
+  ]
+}

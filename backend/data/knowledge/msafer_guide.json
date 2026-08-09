@@ -1,0 +1,35 @@
+{
+  "document_id": "msafer_guide",
+  "source_url": "https://msafer.or.kr/protection_use/guide.do",
+  "institution": "엠세이퍼",
+  "title": "엠세이퍼 이용 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "line_status_check",
+      "action_topics": ["identity_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["가입사실현황조회", "명의 휴대전화", "회선 조회", "엠세이퍼"],
+      "summary": "엠세이퍼의 가입사실현황조회로 내 명의 휴대전화 개통 내역을 먼저 확인한다.",
+      "content": "엠세이퍼 이용 안내는 가입사실현황조회 서비스를 통해 본인 명의로 개통된 휴대전화 회선 현황을 확인할 수 있다고 설명한다.",
+      "steps": [
+        "엠세이퍼에 접속해 가입사실현황조회를 진행한다.",
+        "본인이 모르는 회선이 있는지 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "new_line_block",
+      "action_topics": ["identity_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["가입제한서비스", "신규 개통 차단", "명의도용", "엠세이퍼"],
+      "summary": "명의도용 개통이 걱정되면 가입제한서비스로 신규 회선 개통 제한을 확인한다.",
+      "content": "엠세이퍼 이용 안내는 가입제한서비스를 통해 본인 명의 신규 이동전화 개통 제한을 신청·확인할 수 있다고 안내한다.",
+      "steps": [
+        "가입제한서비스 메뉴를 확인한다.",
+        "필요하면 본인 명의 신규 개통 제한 절차를 진행한다."
+      ]
+    }
+  ]
+}

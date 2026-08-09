@@ -1,11 +1,35 @@
 {
+  "document_id": "police_malicious_app",
   "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20230831175858950",
   "institution": "경찰청",
   "title": "공문서 사칭과 악성 앱을 이용한 피해 사례",
   "published_at": "2023-08-31",
-  "case_summary": "가짜 우편·공문서로 수사기관을 사칭한 뒤 악성 앱 설치·원격제어·현금 전달을 요구하는 피해 사례입니다.",
-  "content": [
-    "경찰청이 소개한 사례에서는 가짜 우편·공문서로 연락한 뒤 수사기관을 사칭하고, 악성 앱 설치를 유도해 피해자의 금융정보와 기기를 노리는 흐름이 나타난다.",
-    "공문서·택배·수사기관을 사칭하면서 앱 설치, 원격제어, 현금·상품권·가상자산 전달을 함께 요구하는 경우에는 여러 위험 신호가 겹친 상황으로 보고 즉시 공식 기관에 확인해야 한다."
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": true,
+  "guidance_chunks": [
+    {
+      "chunk_id": "malicious_app_stop",
+      "action_topics": ["malicious_app"],
+      "situations": ["suspicious", "victimized"],
+      "trigger_features": ["공문서 사칭", "앱 설치", "원격제어", "택배 사칭"],
+      "summary": "공문서·택배·수사기관을 사칭하며 앱 설치를 요구하면 즉시 중단하고 공식 기관에 확인한다.",
+      "content": "공문서, 택배, 수사기관을 사칭하며 앱 설치를 요구하는 흐름은 악성 앱 피해 사례와 유사하므로 더 설치하지 말고 공식 기관에 사실 여부를 확인해야 한다.",
+      "steps": [
+        "상대의 앱 설치·링크 실행 요구를 중단한다.",
+        "기관 대표번호나 공식 채널로 실제 요청인지 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "remote_control_finance_pause",
+      "action_topics": ["malicious_app"],
+      "situations": ["victimized"],
+      "trigger_features": ["원격제어", "금융정보", "현금 전달", "기기 장악"],
+      "summary": "원격제어나 악성 앱 설치를 허용했다면 금융거래를 멈추고 기기·계정 점검을 우선한다.",
+      "content": "악성 앱 설치나 원격제어가 이뤄졌다면 금융정보와 기기가 함께 노출될 수 있으므로 추가 금융거래를 멈추고 기기 점검·공식 상담을 이어가야 한다.",
+      "steps": [
+        "휴대전화에서 추가 금융거래와 추가 인증을 멈춘다.",
+        "공식 상담 창구와 금융회사에 연락해 기기 노출 사실을 알린다."
+      ]
+    }
   ]
 }

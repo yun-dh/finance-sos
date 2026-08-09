@@ -1,0 +1,13 @@
+{
+  "document_id": "fsc_new_scam_tf_2026",
+  "source_url": "https://www.fsc.go.kr/po010101/86991",
+  "institution": "금융위원회",
+  "title": "보이스피싱 대응 정보공유·신종 수법 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {"chunk_id":"scam_account_temporary_hold","action_topics":["transfer_stop"],"situations":["victimized"],"trigger_features":["사기 의심 계좌","계좌 지급정지","보이스피싱","이체"],"summary":"보이스피싱 피해가 의심되면 금융회사 신고와 지급정지를 확인한다.","content":"금융위원회 보이스피싱 대응 안내는 사기 의심 거래에 대해 금융회사 신고와 지급정지 등 신속한 대응을 확인하도록 안내한다.","steps":["이체에 사용한 금융회사에 피해를 신고한다.","사기 의심 계좌의 지급정지 가능 여부를 확인한다."]},
+    {"chunk_id":"investment_romance_warning","action_topics":["investment_crypto"],"situations":["suspicious","victimized"],"trigger_features":["로맨스 스캠","투자 권유","가상자산","송금 요구"],"summary":"온라인 친분을 이용한 투자·가상자산 송금 요구는 공식 경로로 확인한다.","content":"금융위원회 자료는 관계 형성이나 투자 권유를 결합한 신종 사기를 경고하고 금전 요구가 있으면 송금 전 확인하도록 안내한다.","steps":["투자 권유와 송금 요구에 응하지 않는다.","사업자·상품 정보를 공식 금융당국 경로에서 확인한다."]}
+  ]
+}

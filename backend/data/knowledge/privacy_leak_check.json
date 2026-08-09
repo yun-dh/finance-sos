@@ -1,0 +1,23 @@
+{
+  "document_id": "privacy_leak_check",
+  "source_url": "https://kidc.eprivacy.go.kr",
+  "institution": "개인정보보호위원회·한국인터넷진흥원",
+  "title": "털린 내 정보 찾기 서비스",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "breach_lookup",
+      "action_topics": ["credential_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["털린 내 정보 찾기", "아이디", "이메일", "비밀번호", "유출 조회"],
+      "summary": "계정정보 유출이 걱정되면 털린 내 정보 찾기에서 아이디·이메일과 비밀번호 유출 여부를 확인한다.",
+      "content": "털린 내 정보 찾기 서비스는 다크웹 등에서 내 계정정보가 유통되는지 조회하고, 유출 이력이 있으면 즉시 비밀번호 변경 등 후속 조치를 하도록 안내한다.",
+      "steps": [
+        "서비스에서 본인인증 후 아이디·이메일과 비밀번호 유출 여부를 조회한다.",
+        "유출 이력이 확인되면 해당 계정 비밀번호를 즉시 변경한다."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "document_id": "rrncc_change",
+  "source_url": "https://www.rrncc.go.kr",
+  "institution": "주민등록번호변경위원회",
+  "title": "주민등록번호 변경 신청 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "resident_number_change",
+      "action_topics": ["identity_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["주민등록번호 변경", "입증자료", "주민센터", "정부24"],
+      "summary": "주민등록번호 유출 피해가 있거나 우려가 크면 변경 신청 대상과 절차를 확인한다.",
+      "content": "주민등록번호변경위원회는 주민등록번호 유출로 생명·신체·재산 피해가 있거나 우려가 인정되면 신청서와 입증자료를 준비해 주민센터 방문 또는 정부24 온라인 신청 절차를 진행할 수 있다고 안내한다.",
+      "steps": [
+        "신청 대상과 입증자료 요건을 확인한다.",
+        "주민센터 방문 신청 또는 정부24 온라인 신청 절차를 진행한다."
+      ]
+    }
+  ]
+}

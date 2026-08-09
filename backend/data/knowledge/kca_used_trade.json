@@ -1,0 +1,13 @@
+{
+  "document_id": "kca_used_trade",
+  "source_url": "https://www.kca.go.kr/smartconsumer/sub.do?menukey=7101&mode=view&no=1003195530",
+  "institution": "한국소비자원",
+  "title": "중고거래 소비자 피해 예방·구제 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {"chunk_id":"safe_payment","action_topics":["online_trade"],"situations":["suspicious"],"trigger_features":["중고거래","안전결제","직거래","선입금"],"summary":"중고거래에서는 상대방을 확인하고 안전결제를 우선한다.","content":"한국소비자원 중고거래 안내는 거래 상대방과 물품 정보를 확인하고 플랫폼의 안전결제 등 안전한 방법을 이용하도록 안내한다.","steps":["거래 상대방과 물품 정보를 확인한다.","가능하면 플랫폼 안전결제를 이용하고 외부 송금을 피한다."]},
+    {"chunk_id":"victim_evidence","action_topics":["online_trade"],"situations":["victimized"],"trigger_features":["중고거래 피해","판매자 정보","거래 대화","입금 내역"],"summary":"중고거래 피해가 발생하면 게시글·대화·송금 자료를 보관한다.","content":"한국소비자원 안내는 거래 게시글, 상대방 정보, 대화 내용과 결제·송금 내역 등 거래 증빙을 확보하도록 안내한다.","steps":["게시글과 상대방 정보를 캡처한다.","대화 내용과 결제·송금 내역을 보관한다."]}
+  ]
+}

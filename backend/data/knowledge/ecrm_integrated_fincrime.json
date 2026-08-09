@@ -1,0 +1,72 @@
+{
+  "document_id": "ecrm_integrated_fincrime",
+  "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/minwon_notice_detail/12",
+  "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
+  "title": "사이버금융범죄 피해 통합안내",
+  "published_at": "2024-01-16",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "personal_exposure_register",
+      "action_topics": ["identity_exposure", "credential_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["개인정보 노출자 사고예방시스템", "신분증 사진", "계정정보", "1332"],
+      "summary": "신분증·계정정보 노출이 걱정되면 개인정보노출자 사고예방시스템 등록과 상담을 확인한다.",
+      "content": "ECRM 통합안내는 개인정보 노출이 범죄에 악용될 우려가 있으면 개인정보노출자 사고예방시스템 등록·해제 신청을 확인하고, 신분증이나 카드 사진이 노출된 경우 재발급을 서두르라고 안내한다.",
+      "steps": [
+        "개인정보노출자 사고예방시스템 등록 가능 여부를 확인한다.",
+        "신분증·카드 사진이 노출됐다면 해당 수단의 재발급 절차도 함께 확인한다."
+      ],
+      "contact": "1332"
+    },
+    {
+      "chunk_id": "card_reissue",
+      "action_topics": ["card_payment"],
+      "situations": ["victimized"],
+      "trigger_features": ["카드 사진", "카드정보 노출", "재발급", "부정사용"],
+      "summary": "카드 정보나 카드 사진이 노출됐다면 카드사에 재발급·차단 절차를 확인한다.",
+      "content": "용의자에게 신용카드 사진 등이 노출된 경우 즉시 재발급을 받아야 한다는 것이 ECRM 통합안내의 핵심이다.",
+      "steps": [
+        "카드사 공식 고객센터로 연락한다.",
+        "카드 재발급과 기존 카드 사용 차단 필요 여부를 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "msafer_check",
+      "action_topics": ["identity_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["엠세이퍼", "가입사실현황조회", "명의 휴대전화", "가입제한서비스"],
+      "summary": "명의 도용 휴대전화 개설이 걱정되면 엠세이퍼에서 가입사실현황조회와 가입제한서비스를 확인한다.",
+      "content": "ECRM 통합안내는 명의 도용 휴대전화 개설 여부를 확인하려면 엠세이퍼의 가입사실현황조회와 가입제한서비스를 이용하라고 안내한다.",
+      "steps": [
+        "엠세이퍼에서 가입사실현황조회를 확인한다.",
+        "필요하면 가입제한서비스로 신규 개통 제한 여부를 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "payinfo_check",
+      "action_topics": ["identity_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["계좌정보통합관리서비스", "계좌통합조회", "대출정보 조회", "카드정보 조회"],
+      "summary": "모르는 계좌·대출 개설이 걱정되면 계좌정보통합관리서비스에서 계좌·대출·카드정보를 확인한다.",
+      "content": "ECRM 통합안내는 노출된 개인정보 악용 우려가 있을 때 계좌정보통합관리서비스에서 계좌통합조회, 대출정보 조회, 카드정보 조회를 확인하라고 안내한다.",
+      "steps": [
+        "계좌정보통합관리서비스에서 본인 계좌 현황을 조회한다.",
+        "대출정보와 카드정보도 함께 확인해 모르는 개설 내역이 있는지 점검한다."
+      ]
+    },
+    {
+      "chunk_id": "malware_scan",
+      "action_topics": ["malicious_app"],
+      "situations": ["victimized"],
+      "trigger_features": ["악성앱", "안드로이드", "탐지 프로그램", "삭제"],
+      "summary": "악성 앱이 걱정되면 안드로이드 탐지 프로그램으로 보안검사를 하고 발견 시 삭제한다.",
+      "content": "ECRM 통합안내는 휴대전화 악성앱 여부 확인을 위해 안드로이드 악성코드 탐지 프로그램 설치 후 보안검사를 하고, 발견되면 삭제하라고 안내한다.",
+      "steps": [
+        "휴대전화에서 보안검사를 실행한다.",
+        "악성 앱이 발견되면 삭제 절차를 진행한다."
+      ]
+    }
+  ]
+}

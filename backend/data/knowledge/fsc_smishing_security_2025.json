@@ -1,0 +1,59 @@
+{
+  "document_id": "fsc_smishing_security_2025",
+  "source_url": "https://www.fsc.go.kr/po010101/85338",
+  "institution": "금융위원회",
+  "title": "스미싱 보안 주의 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "link_stop",
+      "action_topics": ["smishing_quishing"],
+      "situations": ["suspicious"],
+      "trigger_features": ["문자 링크", "URL", "클릭 금지", "스미싱"],
+      "summary": "출처가 불분명한 URL은 누르지 말고 문자 안에서 인증·설치를 진행하지 않는다.",
+      "content": "금융위 스미싱 안내는 출처가 불분명한 링크나 URL을 클릭하지 말고 문자·메신저 안에서 인증과 설치를 진행하지 말라고 강조한다.",
+      "steps": [
+        "문자·메신저의 URL을 추가로 누르지 않는다.",
+        "필요한 서비스는 공식 앱이나 직접 입력한 공식 주소로 다시 접속한다."
+      ]
+    },
+    {
+      "chunk_id": "malicious_app_cleanup",
+      "action_topics": ["malicious_app"],
+      "situations": ["suspicious", "victimized"],
+      "trigger_features": ["악성 앱", "보안점검", "앱 삭제", "원격조종"],
+      "summary": "악성 앱이 의심되면 더 설치하지 말고 기기 보안점검과 삭제 절차를 우선한다.",
+      "content": "스미싱으로 악성 앱 설치가 의심되면 추가 설치를 멈추고 기기 보안점검과 앱 삭제 같은 정리 절차를 우선해야 한다.",
+      "steps": [
+        "추가 설치·권한 허용을 멈춘다.",
+        "휴대전화 보안점검을 하고 의심 앱 삭제 여부를 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "personal_exposure_prevention",
+      "action_topics": ["identity_exposure"],
+      "situations": ["suspicious", "victimized"],
+      "trigger_features": ["개인정보", "연락처", "노출", "2차 피해"],
+      "summary": "링크 클릭 뒤 개인정보 노출이 걱정되면 2차 피해 방지를 위한 계정·본인정보 점검을 이어간다.",
+      "content": "스미싱 링크 클릭으로 개인정보가 노출됐을 수 있으면 2차 피해 방지를 위해 본인정보와 계정 상태를 점검해야 한다.",
+      "steps": [
+        "노출된 정보가 있었는지 정리한다.",
+        "본인 명의 정보와 계정 이상 여부를 공식 서비스에서 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "transfer_stop",
+      "action_topics": ["transfer_stop"],
+      "situations": ["victimized"],
+      "trigger_features": ["피해 발생", "송금", "신고", "지급정지"],
+      "summary": "스미싱 이후 금융피해가 발생했다면 신속한 신고와 지급정지 가능 여부 확인이 필요하다.",
+      "content": "스미싱으로 금융피해가 발생한 경우에는 신속한 신고와 거래 금융회사 지급정지 가능 여부 확인이 필요하다고 안내한다.",
+      "steps": [
+        "거래 금융회사에 피해 사실을 알린다.",
+        "신고와 함께 지급정지 가능 여부를 확인한다."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "document_id": "fsc_smishing_response_2021",
+  "source_url": "https://www.fsc.go.kr/po010101/77296",
+  "institution": "금융위원회",
+  "title": "스미싱 대응 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "smishing_consult_118",
+      "action_topics": ["smishing_quishing"],
+      "situations": ["suspicious", "victimized"],
+      "trigger_features": ["스미싱 상담", "118", "의심 문자", "보호나라"],
+      "summary": "스미싱이 의심되면 118 상담과 보호나라 확인 절차를 먼저 이용한다.",
+      "content": "금융위 스미싱 대응 안내는 의심 문자·링크 상황에서 118 상담과 보호나라 확인 절차를 이용하도록 안내한다.",
+      "steps": [
+        "문자 링크를 추가로 열지 않는다.",
+        "118 또는 보호나라 경로로 의심 문자 여부를 상담한다."
+      ],
+      "contact": "118"
+    },
+    {
+      "chunk_id": "transfer_report",
+      "action_topics": ["transfer_stop"],
+      "situations": ["victimized"],
+      "trigger_features": ["피해 송금", "지급정지", "신고", "금융회사"],
+      "summary": "스미싱 뒤 금전 피해가 발생했다면 신고와 함께 금융회사 긴급 조치를 확인한다.",
+      "content": "스미싱으로 송금 피해가 생겼다면 거래 금융회사에 연락해 가능한 긴급 조치를 확인하고 공식 신고 절차를 이어가야 한다.",
+      "steps": [
+        "거래 금융회사에 피해 사실을 알린다.",
+        "공식 신고·상담 창구로 후속 절차를 확인한다."
+      ]
+    }
+  ]
+}

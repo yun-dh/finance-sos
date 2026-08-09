@@ -1,5 +1,17 @@
 export type SituationType = "suspicious" | "victimized";
 
+export interface GuidanceSource {
+  document_id: string;
+  chunk_id: string;
+  action_topics: string[];
+  title: string;
+  description: string;
+  source_url: string;
+  institution: string;
+  published_at?: string;
+  similarity?: number;
+}
+
 export interface AnalysisResult {
   risk_level: "urgent" | "caution" | "unclear";
   summary: string;
@@ -20,6 +32,9 @@ export interface AnalysisResult {
     title: string;
     description: string;
     priority: "now" | "next" | "check";
+    contact?: string | null;
+    steps?: string[];
+    sources?: GuidanceSource[];
   }>;
   disclaimer: string;
   ocr_text?: string;

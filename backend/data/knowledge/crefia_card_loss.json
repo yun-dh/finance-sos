@@ -1,0 +1,35 @@
+{
+  "document_id": "crefia_card_loss",
+  "source_url": "https://customer.crefia.or.kr/common/forward.xx?url=%2Fcustomer%2Fguard%2FguardCreditcardLoss",
+  "institution": "여신금융협회",
+  "title": "카드 분실일괄신고서비스",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "card_bulk_report",
+      "action_topics": ["card_payment"],
+      "situations": ["victimized"],
+      "trigger_features": ["카드 분실", "일괄신고", "타사 카드", "분실신고센터"],
+      "summary": "여러 카드를 함께 분실했으면 한 금융회사 분실신고센터에서 타사 카드까지 일괄 신고할 수 있다.",
+      "content": "여신금융협회 카드 분실일괄신고서비스는 분실한 카드사 중 한 곳에 신고해 다른 금융회사의 분실 카드도 함께 신고할 수 있다고 안내한다.",
+      "steps": [
+        "분실한 카드사 중 한 곳의 분실신고센터에 연락한다.",
+        "다른 카드사 카드도 함께 일괄 신고해 달라고 요청한다."
+      ]
+    },
+    {
+      "chunk_id": "card_report_confirmation",
+      "action_topics": ["card_payment"],
+      "situations": ["victimized"],
+      "trigger_features": ["접수 확인 문자", "분실 신고 확인", "문자 미수신", "카드사 확인"],
+      "summary": "일괄신고 뒤에는 카드사 접수 확인 문자를 확인하고 미수신 시 각 카드사에 다시 확인한다.",
+      "content": "카드 분실 일괄신고 후에는 수신 카드사가 정상 접수를 문자로 알리므로, 확인 문자를 받지 못하면 각 카드사에 직접 접수 여부를 다시 확인해야 한다.",
+      "steps": [
+        "분실 신고 접수 확인 문자를 확인한다.",
+        "문자를 받지 못했으면 해당 카드사에 직접 접수 여부를 다시 확인한다."
+      ]
+    }
+  ]
+}

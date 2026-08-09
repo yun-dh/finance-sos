@@ -1,5 +1,10 @@
-from app.schemas import AnalyzeRequest, AnalyzeResponse, Action, SimilarCase, Signal
-from app.services.retrieval import CaseRetriever
+from app.schemas import AnalyzeRequest, AnalyzeResponse, Action, GuidanceSource, SimilarCase, Signal
+from app.services.retrieval import (
+    CaseRetriever,
+    KnowledgeRetriever,
+    build_guidance_query,
+    guidance_topics_for,
+)
 
 
 DISCLAIMER = (
@@ -56,6 +61,7 @@ OCR_IMPERSONATION_TERMS = (
 )
 
 case_retriever = CaseRetriever()
+knowledge_retriever = KnowledgeRetriever(include_for_guidance=True)
 
 
 def answer_values(request: AnalyzeRequest, key: str) -> list[str]:
@@ -133,6 +139,46 @@ def similar_cases_for(request: AnalyzeRequest) -> list[SimilarCase]:
     ]
 
 
+def action_topics_for(
+    request: AnalyzeRequest,
+    *,
+    allowed: tuple[str, ...],
+    fallback: tuple[str, ...],
+) -> tuple[str, ...]:
+    selected = tuple(
+        topic for topic in guidance_topics_for(request) if topic in allowed
+    )
+    return selected or fallback
+
+
+def official_sources_for(
+    request: AnalyzeRequest,
+    *terms: str,
+    topics: tuple[str, ...],
+) -> list[GuidanceSource]:
+    query = f"{build_guidance_query(request)}\n{' '.join(terms)}"
+    results = knowledge_retriever.search(
+        query,
+        top_k=2,
+        topics=topics,
+        situation=request.situation,
+    )
+    return [
+        GuidanceSource(
+            document_id=result.document_id,
+            chunk_id=result.chunk_id,
+            action_topics=list(result.action_topics),
+            title=result.title,
+            description=result.description,
+            source_url=result.source_url,
+            institution=result.institution,
+            published_at=result.published_at,
+            similarity=result.similarity,
+        )
+        for result in results
+    ]
+
+
 def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
     extracted_signals = ocr_signals(request)
     ocr_financial_loss = ocr_contains(request, OCR_FINANCIAL_LOSS_TERMS)
@@ -151,15 +197,40 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
             for value in answer_values(request, "exposed_info")
         ) or request.answers.get("personal_info") == "네, 입력했어요"
 
-        if transferred or info_leaked:
-            return AnalyzeResponse(
-                risk_level="urgent",
-                summary="즉시 확인이 필요한 상황이에요",
-                signals=extracted_signals + [
+        device_compromised = has_answer(
+            request,
+            "app_action",
+            "permission_allowed",
+            "remote_control",
+            "security_app_deleted",
+        ) or has_answer(
+            request,
+            "device_status",
+            "app_still_present",
+            "phone_abnormal",
+        )
+
+        if transferred or info_leaked or device_compromised:
+            victim_signals = list(extracted_signals)
+            if transferred or info_leaked:
+                victim_signals.append(
                     Signal(
                         title="금전 또는 금융정보가 노출되었어요",
                         description="송금이나 금융정보 입력이 있었다면 지체하지 말고 공식 기관에 확인하세요.",
-                    ),
+                    )
+                )
+            if device_compromised:
+                victim_signals.append(
+                    Signal(
+                        title="휴대폰 또는 금융앱 접근 위험이 있어요",
+                        description="앱 권한이나 원격제어가 허용되었다면 금융앱과 계좌 상태를 공식 금융회사에 즉시 확인하세요.",
+                    )
+                )
+
+            return AnalyzeResponse(
+                risk_level="urgent",
+                summary="즉시 확인이 필요한 상황이에요",
+                signals=victim_signals + [
                     Signal(
                         title="피해 직후 대응이 중요해요",
                         description="추가 연락과 추가 송금을 중단하고 거래 내역을 보관하세요.",
@@ -174,18 +245,71 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
                 actions=[
                     Action(
                         title="거래 금융회사에 즉시 연락하기",
-                        description="지급정지 가능 여부와 피해 접수 절차를 먼저 확인하세요.",
+                        description="거래한 금융회사의 공식 고객센터에 연락해 피해 사실을 알리고 지급정지·계좌 보호 가능 여부를 확인하세요.",
                         priority="now",
+                        contact="전기통신금융사기 통합대응단 1394",
+                        steps=[
+                            "은행 앱이나 문자에 적힌 번호가 아닌 공식 홈페이지·카드 뒷면의 대표번호를 사용하세요.",
+                            "이체·결제 시각, 금액, 상대 계좌 또는 승인번호를 메모하세요.",
+                            "상담 접수번호와 상담 시각을 기록하세요.",
+                        ],
+                        sources=official_sources_for(
+                            request,
+                            "금융회사",
+                            "공식 대표번호",
+                            "보이스피싱 예방",
+                            topics=action_topics_for(
+                                request,
+                                allowed=("transfer_stop", "card_payment", "malicious_app", "cash_voucher"),
+                                fallback=("transfer_stop",),
+                            ),
+                        ),
                     ),
                     Action(
                         title="경찰 신고 안내 확인하기",
-                        description="이체 내역, 메시지, 통화 기록을 삭제하지 말고 보관하세요.",
+                        description="피해 사실을 설명할 자료를 정리해 경찰청 사이버범죄 신고 절차를 확인하세요.",
                         priority="next",
+                        contact="긴급신고 112",
+                        steps=[
+                            "신분증, 이체내역서, 메신저 대화내역, 통화기록을 삭제하지 말고 보관하세요.",
+                            "피해 시점, 피해 금액, 상대방 정보, 상대방이 요구한 내용을 시간순으로 적으세요.",
+                            "온라인 신고 후 경찰서 방문이나 추가 진술이 필요할 수 있음을 확인하세요.",
+                        ],
+                        sources=official_sources_for(
+                            request,
+                            "신고",
+                            "증빙자료",
+                            "이체내역서",
+                            "메신저 대화",
+                            topics=action_topics_for(
+                                request,
+                                allowed=("police_evidence",),
+                                fallback=("police_evidence",),
+                            ),
+                        ),
                     ),
                     Action(
                         title="비밀번호와 인증수단 점검하기",
-                        description="노출된 정보가 있다면 공식 앱이나 금융회사 안내에 따라 변경하세요.",
+                        description="금융앱 로그인 정보나 인증수단이 노출되었다면 공식 앱·금융회사 안내에 따라 즉시 변경하세요.",
                         priority="check",
+                        contact="금융감독원 1332",
+                        steps=[
+                            "같은 비밀번호를 사용하는 다른 서비스도 함께 변경하세요.",
+                            "인증번호·OTP·보안카드가 노출되었다면 금융회사에 재발급 또는 이용정지를 문의하세요.",
+                            "악성 앱이나 원격제어가 의심되면 해당 기기에서 금융 업무를 계속하지 마세요.",
+                        ],
+                        sources=official_sources_for(
+                            request,
+                            "비밀번호",
+                            "인증번호",
+                            "악성 앱",
+                            "원격제어",
+                            topics=action_topics_for(
+                                request,
+                                allowed=("credential_exposure", "identity_exposure", "malicious_app"),
+                                fallback=("credential_exposure",),
+                            ),
+                        ),
                     ),
                 ],
                 disclaimer=DISCLAIMER,
@@ -210,13 +334,58 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
             actions=[
                 Action(
                     title="추가 연락과 입력을 멈추기",
-                    description="상대방이 안내한 링크나 앱을 더 사용하지 마세요.",
+                    description="상대방과의 대화를 이어가거나 추가 정보를 입력하지 말고, 공식 채널에서 사실을 확인하세요.",
                     priority="now",
+                    steps=[
+                        "상대방이 보낸 링크·QR코드·앱을 더 열지 마세요.",
+                        "추가 송금, 인증번호 전달, 화면공유 요청에 응하지 마세요.",
+                        "대화·전화번호·URL·화면을 삭제하지 말고 보관하세요.",
+                    ],
+                    sources=official_sources_for(
+                        request,
+                        "링크",
+                        "QR코드",
+                        "앱 설치",
+                        "추가 송금",
+                        topics=action_topics_for(
+                            request,
+                            allowed=(
+                                "transfer_stop",
+                                "credential_exposure",
+                                "identity_exposure",
+                                "malicious_app",
+                                "smishing_quishing",
+                                "impersonation_verification",
+                                "online_trade",
+                                "loan_fee",
+                                "investment_crypto",
+                                "cash_voucher",
+                            ),
+                            fallback=("general_stop",),
+                        ),
+                    ),
                 ),
                 Action(
                     title="거래 내역 확인하기",
-                    description="은행 앱에서 출금·이체 내역을 직접 확인하세요.",
+                    description="은행·카드사 공식 앱이나 홈페이지에서 본인이 직접 최근 거래 내역을 확인하세요.",
                     priority="next",
+                    steps=[
+                        "상대방이 알려준 링크가 아닌 금융회사 공식 앱을 직접 여세요.",
+                        "최근 이체·카드 승인·출금 내역과 모르는 거래가 있는지 확인하세요.",
+                        "이상이 있으면 거래 금융회사에 지급정지 가능 여부를 즉시 문의하세요.",
+                    ],
+                    sources=official_sources_for(
+                        request,
+                        "거래내역",
+                        "이체",
+                        "카드 결제",
+                        "금융회사",
+                        topics=action_topics_for(
+                            request,
+                            allowed=("transfer_stop", "card_payment", "identity_exposure"),
+                            fallback=("transfer_stop",),
+                        ),
+                    ),
                 ),
             ],
             disclaimer=DISCLAIMER,
@@ -370,13 +539,55 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
         actions=[
             Action(
                 title="링크와 앱 사용을 멈추기",
-                description="상대방이 보낸 링크 대신 공식 홈페이지나 앱을 직접 이용하세요.",
+                description="상대방이 보낸 링크·QR·앱을 더 실행하지 말고, 공식 홈페이지나 앱을 직접 이용하세요.",
                 priority="now",
+                steps=[
+                    "링크를 더 누르거나 QR코드를 다시 스캔하지 말고, 출처가 불분명한 앱은 설치하지 마세요.",
+                    "이미 실행했다면 추가 입력·권한 허용·화면공유를 중단하고 메시지와 URL을 보관하세요.",
+                    "스미싱·큐싱이 의심되면 국번 없이 118 또는 보호나라 카카오톡 채널로 상담하세요.",
+                ],
+                sources=official_sources_for(
+                    request,
+                    "링크",
+                    "QR코드",
+                    "앱 설치",
+                    "스미싱",
+                    "큐싱",
+                    topics=action_topics_for(
+                        request,
+                        allowed=("smishing_quishing", "malicious_app"),
+                        fallback=("smishing_quishing",),
+                    ),
+                ),
             ),
             Action(
                 title="공식 기관에 직접 확인하기",
-                description="메시지에 적힌 연락처가 아닌 공식 채널을 이용하세요.",
+                description="메시지에 적힌 연락처나 링크가 아닌 기관 공식 홈페이지의 대표번호로 사실을 확인하세요.",
                 priority="next",
+                contact="금융감독원 1332",
+                steps=[
+                    "메시지 속 번호를 누르지 말고 기관명을 직접 검색해 공식 홈페이지를 여세요.",
+                    "공식 홈페이지에 있는 대표번호로 상대방의 주장과 요청 내용을 확인하세요.",
+                    "확인 전에는 개인정보, 인증번호, 계좌정보를 입력하거나 전달하지 마세요.",
+                ],
+                sources=official_sources_for(
+                    request,
+                    "공식 대표번호",
+                    "기관 사칭",
+                    "보이스피싱 예방",
+                    topics=action_topics_for(
+                        request,
+                        allowed=(
+                            "impersonation_verification",
+                            "online_trade",
+                            "loan_fee",
+                            "investment_crypto",
+                            "cash_voucher",
+                            "general_stop",
+                        ),
+                        fallback=("general_stop",),
+                    ),
+                ),
             ),
         ],
         disclaimer=DISCLAIMER,

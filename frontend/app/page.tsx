@@ -202,15 +202,32 @@ function hasSensitiveInfoExposure(answers: Answers): boolean {
   )
 }
 
-function getQuestions(channels: IntakeChannel[], answers: Answers): Question[] {
+function hasDeviceCompromise(answers: Answers): boolean {
+  return hasAnswer(
+    answers,
+    'app_action',
+    'permission_allowed',
+    'remote_control',
+    'security_app_deleted',
+  ) || hasAnswer(
+    answers,
+    'device_status',
+    'app_still_present',
+    'phone_abnormal',
+  )
+}
+
+function getQuestions(situation: SituationType, channels: IntakeChannel[], answers: Answers): Question[] {
   const questions = [...COMMON_QUESTIONS]
   const hasDigitalChannel = channels.some(channel => ['message', 'email', 'web_qr'].includes(channel))
   const hasContactChannel = channels.some(channel => channel !== 'other')
 
-  if (hasDigitalChannel) questions.push(DIGITAL_QUESTION)
-  if (hasContactChannel) questions.push(PHONE_QUESTION)
-  if (channels.includes('app')) questions.push(APP_QUESTION)
-  if (channels.includes('social_trade')) questions.push(TRADE_QUESTION)
+  if (situation === 'suspicious') {
+    if (hasDigitalChannel) questions.push(DIGITAL_QUESTION)
+    if (hasContactChannel) questions.push(PHONE_QUESTION)
+    if (channels.includes('app')) questions.push(APP_QUESTION)
+    if (channels.includes('social_trade')) questions.push(TRADE_QUESTION)
+  }
 
   const hasFinancialLoss = hasAnswer(answers, 'financial_loss', 'transfer', 'payment', 'cash_or_asset')
   const hasSensitiveExposure = hasSensitiveInfoExposure(answers)
@@ -224,6 +241,11 @@ function getQuestions(channels: IntakeChannel[], answers: Answers): Question[] {
   ) || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
   const hasRiskyRequest = hasMeaningfulSelection(answers, 'requested_action')
 
+  // 피해 흐름은 연락 경로를 다시 묻지 않고, 앱·원격제어를 선택한 경우에만
+  // 기기 관련 질문을 추가해 질문 수를 최소화한다.
+  if (situation === 'victimized' && hasAnswer(answers, 'requested_action', 'app_or_remote')) {
+    questions.push(APP_QUESTION)
+  }
   if (hasFinancialLoss) questions.push(CONDITIONAL_QUESTIONS.transactionTiming)
   if (hasSensitiveExposure) questions.push(CONDITIONAL_QUESTIONS.infoDelivery)
   if (hasRiskyDigitalAction) questions.push(CONDITIONAL_QUESTIONS.deviceStatus)
@@ -244,12 +266,13 @@ function deriveResult(situation: SituationType, answers: Answers): 'urgent' | 'c
     'app_downloaded',
   ) || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
   const hasRiskyRequest = hasMeaningfulSelection(answers, 'requested_action')
+  const hasVictimizedDeviceCompromise = hasDeviceCompromise(answers)
   const hasLegacyVictim = answers['transfer'] === '네, 보냈어요' || answers['personal_info'] === '네, 입력했어요'
   const hasLegacySuspicion = answers['link'] === '네, 했어요'
     || answers['personal_info'] === '네, 요구했어요'
     || answers['impersonation'] === '네, 그런 것 같아요'
 
-  if (hasFinancialLoss || hasSensitiveExposure || (situation === 'victimized' && hasLegacyVictim)) return 'urgent'
+  if (hasFinancialLoss || hasSensitiveExposure || (situation === 'victimized' && (hasVictimizedDeviceCompromise || hasLegacyVictim))) return 'urgent'
   if ([hasRiskyDigitalAction, hasRiskyRequest, hasLegacySuspicion].filter(Boolean).length >= 2) return 'caution'
   return 'unclear'
 }
@@ -1227,12 +1250,14 @@ function ResultsScreen({
   situation,
   answers,
   analysis,
+  analysisError,
   onRestart,
   onHome,
 }: {
   situation: SituationType
   answers: Answers
   analysis: AnalysisResult | null
+  analysisError: boolean
   onRestart: () => void
   onHome: () => void
 }) {
@@ -1262,6 +1287,9 @@ function ResultsScreen({
     hasAnswer(answers, 'digital_action', 'link_clicked', 'qr_scanned', 'attachment_opened', 'app_downloaded')
       || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
       ? '링크·QR·앱 관련 행동이 있었어요'
+      : '',
+    hasDeviceCompromise(answers)
+      ? '휴대폰 또는 금융앱 접근 위험이 있어요'
       : '',
     hasMeaningfulSelection(answers, 'requested_action')
       ? '상대방이 금융 행동을 요구했어요'
@@ -1294,35 +1322,45 @@ function ResultsScreen({
     priority: index + 1,
     label: action.title,
     desc: action.description,
-    contact: null,
+    contact: action.contact ?? null,
+    steps: action.steps ?? [],
+    sources: action.sources ?? [],
     urgent: action.priority === 'now' && level === 'urgent',
   })) ?? [
     {
       priority: 1,
       label: '금융회사에 연락하기',
       desc: '거래한 은행 고객센터에 상황을 알리고 계좌 보호를 요청하세요.',
-      contact: '금융감독원 1332',
+      contact: '전기통신금융사기 통합대응단 1394',
+      steps: [],
+      sources: [],
       urgent: level === 'urgent',
     },
     {
       priority: 2,
-      label: '지급정지 가능 여부 확인하기',
-      desc: '송금 직후라면 지급정지를 신청할 수 있어요. 빠를수록 좋아요.',
-      contact: null,
+      label: '긴급하면 경찰에 신고하기',
+      desc: '현금 전달, 협박, 대면 유도처럼 즉시 위험한 상황이면 경찰에 신고하세요.',
+      contact: '경찰 긴급신고 112',
+      steps: [],
+      sources: [],
       urgent: false,
     },
     {
       priority: 3,
-      label: '경찰 신고 안내 확인하기',
-      desc: '피해가 발생한 경우 경찰청 사이버범죄신고시스템에 신고할 수 있어요.',
-      contact: '경찰청 182',
+      label: '금융감독원에 상담하기',
+      desc: '금융거래와 피해구제 절차가 궁금하면 금융감독원에 상담을 요청하세요.',
+      contact: '금융감독원 금융상담 1332',
+      steps: [],
+      sources: [],
       urgent: false,
     },
     {
       priority: 4,
-      label: '관련 상담기관 확인하기',
-      desc: '금융감독원, 소비자원에서 무료 상담을 받을 수 있어요.',
-      contact: '소비자원 1372',
+      label: '스미싱·인터넷 보안 상담하기',
+      desc: '의심 문자, 악성 링크, 앱 설치가 관련되었다면 KISA에 상담을 요청하세요.',
+      contact: 'KISA 스미싱·인터넷 보안 상담 118',
+      steps: [],
+      sources: [],
       urgent: false,
     },
   ]
@@ -1385,6 +1423,24 @@ function ResultsScreen({
             </h2>
           </div>
         </div>
+
+        {analysisError && (
+          <div
+            role="alert"
+            style={{
+              margin: '-24px 0 40px',
+              padding: '14px 18px',
+              backgroundColor: '#FFFBEB',
+              border: '1px solid #FDE68A',
+              borderRadius: 10,
+              color: '#78350F',
+              fontSize: 14,
+              lineHeight: 1.6,
+            }}
+          >
+            자동 분석 서버에 연결되지 않아 입력하신 내용으로 기본 안내를 보여드리고 있어요. 중요한 피해 상황은 금융회사와 공식 기관에 직접 확인해주세요.
+          </div>
+        )}
 
         {/* Section 1: Signals */}
         {signals.length > 0 && (
@@ -1572,14 +1628,14 @@ function ResultsScreen({
                 지금 즉시
               </p>
               <p style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#FFFFFF' }}>
-                금융감독원 · 은행에 연락하세요
+                전기통신금융사기 통합대응단 · 금융회사에 연락하세요
               </p>
               <p style={{ margin: '6px 0 0', fontSize: 15, color: 'rgba(255,255,255,0.85)' }}>
                 금전 피해 직후일수록 지급정지 가능성이 높아요.
               </p>
             </div>
             <a
-              href="tel:1332"
+              href="tel:1394"
               style={{
                 flexShrink: 0,
                 height: 56,
@@ -1597,7 +1653,7 @@ function ResultsScreen({
                 whiteSpace: 'nowrap',
               }}
             >
-              1332 전화하기
+              1394 통합 신고·상담
             </a>
           </div>
         )}
@@ -1652,6 +1708,52 @@ function ResultsScreen({
                       color: '#1B4FD8',
                     }}>
                       📞 {action.contact}
+                    </div>
+                  )}
+                  {action.steps.length > 0 && (
+                    <div style={{
+                      marginTop: 14,
+                      paddingTop: 14,
+                      borderTop: '1px solid #E2E8F0',
+                    }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>
+                        구체적으로 할 일
+                      </div>
+                      <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {action.steps.map(step => (
+                          <li key={step} style={{ fontSize: 14, color: '#475569', lineHeight: 1.55 }}>
+                            {step}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                  {action.sources.length > 0 && (
+                    <div style={{
+                      marginTop: 14,
+                      paddingTop: 14,
+                      borderTop: '1px solid #E2E8F0',
+                    }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>
+                        공식 근거
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {action.sources.map(source => (
+                          <div key={`${source.institution}-${source.title}-${source.source_url}`}>
+                            <a
+                              href={source.source_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{ color: '#1B4FD8', fontSize: 13, lineHeight: 1.5, textDecoration: 'none' }}
+                            >
+                              {source.institution} · {source.title}
+                            </a>
+                            <div style={{ marginTop: 2, color: '#64748B', fontSize: 12, lineHeight: 1.45 }}>
+                              {source.description}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1770,8 +1872,10 @@ export default function App() {
   })
   const [analysisStep, setAnalysisStep] = useState(0)
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
+  const [analysisPending, setAnalysisPending] = useState(false)
+  const [analysisError, setAnalysisError] = useState(false)
 
-  const questions = getQuestions(intakeData.channels, answers)
+  const questions = getQuestions(situation, intakeData.channels, answers)
 
   const goHome = () => {
     setScreen('home')
@@ -1781,6 +1885,8 @@ export default function App() {
     setIntakeData({ channels: [], additionalInfo: {}, hasAttachment: false, attachmentCount: 0, files: [] })
     setAnalysisStep(0)
     setAnalysis(null)
+    setAnalysisPending(false)
+    setAnalysisError(false)
   }
 
   const handleSituationSelect = (type: SituationType) => {
@@ -1800,20 +1906,29 @@ export default function App() {
     setQuestionIndex(0)
     setAnswers({})
     setAnalysis(null)
+    setAnalysisPending(false)
+    setAnalysisError(false)
     setScreen('questions')
   }
 
   const handleAnswer = (answer: AnswerValue) => {
     const q = questions[questionIndex]
     const newAnswers = { ...answers, [q.id]: answer }
-    const nextQuestions = getQuestions(intakeData.channels, newAnswers)
+    const nextQuestions = getQuestions(situation, intakeData.channels, newAnswers)
     setAnswers(newAnswers)
     if (questionIndex < nextQuestions.length - 1) {
       setQuestionIndex(questionIndex + 1)
     } else {
       setScreen('analyzing')
       setAnalysisStep(0)
-      void requestAnalysis(situation, newAnswers, intakeData).then(setAnalysis)
+      setAnalysis(null)
+      setAnalysisPending(true)
+      setAnalysisError(false)
+      void requestAnalysis(situation, newAnswers, intakeData).then(result => {
+        setAnalysis(result)
+        setAnalysisError(result === null)
+        setAnalysisPending(false)
+      })
     }
   }
 
@@ -1832,17 +1947,17 @@ export default function App() {
   useEffect(() => {
     if (screen !== 'analyzing') return
     setAnalysisStep(0)
-    let current = 0
     const id = setInterval(() => {
-      current += 1
-      setAnalysisStep(current)
-      if (current >= ANALYSIS_STEPS.length) {
-        clearInterval(id)
-        setTimeout(() => setScreen('results'), 600)
-      }
+      setAnalysisStep(current => Math.min(current + 1, ANALYSIS_STEPS.length))
     }, 900)
     return () => clearInterval(id)
   }, [screen])
+
+  useEffect(() => {
+    if (screen !== 'analyzing' || analysisPending || analysisStep < ANALYSIS_STEPS.length) return
+    const id = setTimeout(() => setScreen('results'), 300)
+    return () => clearTimeout(id)
+  }, [analysisPending, analysisStep, screen])
 
   if (screen === 'home') return <HomeScreen onSelect={handleSituationSelect} />
   if (screen === 'upload') return (
@@ -1871,6 +1986,7 @@ export default function App() {
       situation={situation}
       answers={answers}
       analysis={analysis}
+      analysisError={analysisError}
       onRestart={goHome}
       onHome={goHome}
     />

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -9,12 +10,18 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from app.schemas import AnalyzeRequest
+from app.services.knowledge_catalog import (
+    ALLOWED_GUIDANCE_TOPICS,
+    KnowledgeChunk,
+    load_knowledge_catalog,
+)
 from app.services.ocr import mask_sensitive_data
 
 
 DEFAULT_KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "data" / "knowledge"
 DEFAULT_CASES_DIR = Path(__file__).resolve().parents[2] / "data" / "cases"
 MIN_CASE_SCORE = 0.2
+logger = logging.getLogger(__name__)
 
 CHANNEL_LABELS = {
     "message": "문자·메신저",
@@ -75,26 +82,97 @@ VALUE_LABELS = {
     "seller_disappeared": "판매자 연락 두절",
 }
 
+GUIDANCE_TOPIC_ORDER = (
+    "transfer_stop",
+    "card_payment",
+    "credential_exposure",
+    "identity_exposure",
+    "malicious_app",
+    "smishing_quishing",
+    "impersonation_verification",
+    "online_trade",
+    "loan_fee",
+    "investment_crypto",
+    "cash_voucher",
+    "police_evidence",
+    "general_stop",
+)
 
-@dataclass(frozen=True)
-class KnowledgeChunk:
-    chunk_id: str
-    title: str
-    content: str
-    case_summary: str
-    source_url: str
-    institution: str
-    published_at: str
+GUIDANCE_ANSWER_TOPICS: dict[tuple[str, str], tuple[str, ...]] = {
+    ("financial_loss", "transfer"): ("transfer_stop",),
+    ("financial_loss", "payment"): ("card_payment",),
+    ("financial_loss", "cash_or_asset"): ("cash_voucher",),
+    ("exposed_info", "card_details"): ("card_payment",),
+    ("exposed_info", "credentials"): ("credential_exposure",),
+    ("exposed_info", "verification_code"): ("credential_exposure",),
+    ("exposed_info", "identity_document"): ("identity_exposure",),
+    ("exposed_info", "account_number"): ("identity_exposure",),
+    ("app_action", "installed"): ("malicious_app",),
+    ("app_action", "permission_allowed"): ("malicious_app",),
+    ("app_action", "remote_control"): ("malicious_app",),
+    ("app_action", "security_app_deleted"): ("malicious_app",),
+    ("digital_action", "link_clicked"): ("smishing_quishing",),
+    ("digital_action", "qr_scanned"): ("smishing_quishing",),
+    ("digital_action", "attachment_opened"): ("smishing_quishing",),
+    ("digital_action", "app_downloaded"): ("smishing_quishing", "malicious_app"),
+    ("requested_action", "transfer_or_withdrawal"): ("transfer_stop",),
+    ("requested_action", "info_or_code"): ("credential_exposure", "identity_exposure"),
+    ("requested_action", "app_or_remote"): ("malicious_app",),
+    ("requested_action", "secrecy_or_isolation"): ("impersonation_verification",),
+    ("requested_action", "loan_repayment"): ("loan_fee",),
+    ("requested_action", "upfront_fee"): ("loan_fee",),
+    ("trade_status", "payment_sent"): ("online_trade",),
+    ("trade_status", "seller_off_platform"): ("online_trade",),
+    ("trade_status", "delivery_missing"): ("online_trade",),
+    ("trade_status", "seller_disappeared"): ("online_trade",),
+}
+
+GUIDANCE_CALLER_CLAIM_TOPICS: dict[str, tuple[str, ...]] = {
+    "financial_institution": ("impersonation_verification",),
+    "law_enforcement": ("impersonation_verification",),
+    "delivery_or_public": ("impersonation_verification",),
+    "family_or_friend": ("impersonation_verification",),
+    "loan_or_investment": ("impersonation_verification",),
+    "trade_seller": ("online_trade",),
+}
+
+GUIDANCE_DEVICE_COMPROMISE_VALUES = frozenset({"app_still_present", "phone_abnormal"})
+
+GUIDANCE_KEYWORD_TOPICS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (("투자", "리딩방", "원금보장", "가상자산", "코인", "손실복구"), ("investment_crypto",)),
+    (("상품권", "핀번호", "현금 전달"), ("cash_voucher",)),
+    (("QR", "큐알", "링크", "앱 설치", "원격제어"), ("smishing_quishing", "malicious_app")),
+    (("송금", "이체"), ("transfer_stop",)),
+    (("카드", "CVC"), ("card_payment",)),
+    (("OTP", "인증번호", "비밀번호"), ("credential_exposure",)),
+    (
+        (
+            "신분증",
+            "주민등록번호",
+            "명의도용",
+            "내 명의 휴대폰",
+            "휴대폰 개통",
+            "모르는 계좌",
+            "계좌 개설",
+            "대출 개설",
+        ),
+        ("identity_exposure",),
+    ),
+    (("중고거래", "미배송", "판매자 연락두절"), ("online_trade",)),
+    (("대출", "보증금", "수수료", "선입금"), ("loan_fee",)),
+)
 
 
 @dataclass(frozen=True)
 class KnowledgeResult:
+    document_id: str
     chunk_id: str
     title: str
     description: str
     source_url: str
     institution: str
     published_at: str
+    action_topics: tuple[str, ...]
     similarity: float
 
 
@@ -149,6 +227,78 @@ def build_retrieval_query(request: AnalyzeRequest) -> str:
         parts.append(f"OCR 자료: {mask_sensitive_data(request.ocr_text)}")
 
     return "\n".join(parts)[:12000]
+
+
+def build_guidance_query(request: AnalyzeRequest) -> str:
+    """Build a query for official response procedures, not similar scam cases."""
+    parts = [build_retrieval_query(request), "공식 대응 절차 상담 신고 증빙자료"]
+    answer_values = {
+        key: value if isinstance(value, list) else [value]
+        for key, value in request.answers.items()
+    }
+
+    if any(value in {"transfer", "payment", "cash_or_asset"} for value in answer_values.get("financial_loss", [])):
+        parts.append("금융회사 지급정지 이체내역서 결제내역 피해 금액")
+    if any(value in {"identity_document", "card_details", "account_number", "credentials", "verification_code"} for value in answer_values.get("exposed_info", [])):
+        parts.append("비밀번호 인증수단 개인정보 노출 변경")
+    if any(value in {"installed", "permission_allowed", "remote_control", "security_app_deleted"} for value in answer_values.get("app_action", [])):
+        parts.append("악성 앱 원격제어 금융앱 휴대폰 이상")
+    if any(value in {"app_still_present", "phone_abnormal"} for value in answer_values.get("device_status", [])):
+        parts.append("악성 앱 원격제어 기기 점검")
+    if any(value in {"payment_sent", "seller_off_platform", "delivery_missing", "seller_disappeared"} for value in answer_values.get("trade_status", [])):
+        parts.append("온라인 거래 피해 신고 증빙자료")
+
+    return "\n".join(parts)[:12000]
+
+
+def guidance_topics_for(request: AnalyzeRequest) -> tuple[str, ...]:
+    topics: set[str] = set()
+    answer_values = {
+        key: value if isinstance(value, list) else [value]
+        for key, value in request.answers.items()
+    }
+
+    for key, values in answer_values.items():
+        for value in values:
+            topics.update(GUIDANCE_ANSWER_TOPICS.get((key, str(value)), ()))
+
+    for value in answer_values.get("caller_claim", []):
+        topics.update(GUIDANCE_CALLER_CLAIM_TOPICS.get(str(value), ()))
+
+    for value in answer_values.get("device_status", []):
+        if str(value) in GUIDANCE_DEVICE_COMPROMISE_VALUES:
+            topics.add("malicious_app")
+
+    if request.answers.get("transfer") == "네, 보냈어요":
+        topics.add("transfer_stop")
+    if request.answers.get("personal_info") == "네, 입력했어요":
+        topics.update(("credential_exposure", "identity_exposure"))
+
+    free_text_parts = [
+        mask_sensitive_data(value)
+        for value in request.additional_info.values()
+        if mask_sensitive_data(value).strip()
+    ]
+    masked_ocr_text = mask_sensitive_data(request.ocr_text)
+    if masked_ocr_text.strip():
+        free_text_parts.append(masked_ocr_text)
+
+    normalized_text = "\n".join(free_text_parts).casefold()
+    for terms, mapped_topics in GUIDANCE_KEYWORD_TOPICS:
+        if any(term.casefold() in normalized_text for term in terms):
+            topics.update(mapped_topics)
+
+    if request.situation == "victimized":
+        topics.add("police_evidence")
+
+    if not topics:
+        return ("general_stop",)
+
+    return tuple(
+        topic
+        for topic in GUIDANCE_TOPIC_ORDER
+        if topic in topics and topic in ALLOWED_GUIDANCE_TOPICS
+    )
 
 
 CASE_FEATURE_LABELS: dict[tuple[str, str], str] = {
@@ -369,8 +519,14 @@ class CaseRetriever:
 class KnowledgeRetriever:
     """Small local retriever for curated, official knowledge documents."""
 
-    def __init__(self, knowledge_dir: str | Path = DEFAULT_KNOWLEDGE_DIR) -> None:
+    def __init__(
+        self,
+        knowledge_dir: str | Path = DEFAULT_KNOWLEDGE_DIR,
+        *,
+        include_for_guidance: bool = False,
+    ) -> None:
         self.knowledge_dir = Path(knowledge_dir)
+        self.include_for_guidance = include_for_guidance
         self._chunks: list[KnowledgeChunk] = []
         self._vectorizer: TfidfVectorizer | None = None
         self._matrix = None
@@ -388,15 +544,31 @@ class KnowledgeRetriever:
             ngram_range=(2, 5),
             sublinear_tf=True,
         )
-        corpus = [f"{chunk.title}\n{chunk.content}" for chunk in self._chunks]
+        corpus = [
+            f"{chunk.title}\n{chunk.summary}\n{chunk.content}\n{' '.join(chunk.trigger_features)}"
+            for chunk in self._chunks
+        ]
         self._matrix = self._vectorizer.fit_transform(corpus)
 
-    def search(self, query: str, top_k: int = 3) -> list[KnowledgeResult]:
+    def search(
+        self,
+        query: str,
+        top_k: int = 3,
+        *,
+        topics: tuple[str, ...] = (),
+        situation: str | None = None,
+    ) -> list[KnowledgeResult]:
         if not query.strip() or self._vectorizer is None or self._matrix is None:
             return []
 
         query_vector = self._vectorizer.transform([query])
         scores = cosine_similarity(query_vector, self._matrix).ravel()
+        if not topics and not situation:
+            return self._search_legacy(scores, top_k)
+
+        return self._search_guidance(scores, top_k, topics=topics, situation=situation)
+
+    def _search_legacy(self, scores: Any, top_k: int) -> list[KnowledgeResult]:
         ranked_indices = sorted(
             range(len(self._chunks)),
             key=lambda index: scores[index],
@@ -414,51 +586,97 @@ class KnowledgeRetriever:
             if source_key in seen_sources:
                 continue
             seen_sources.add(source_key)
-            results.append(
-                KnowledgeResult(
-                    chunk_id=chunk.chunk_id,
-                    title=chunk.title,
-                    description=chunk.case_summary or chunk.content,
-                    source_url=chunk.source_url,
-                    institution=chunk.institution,
-                    published_at=chunk.published_at,
-                    similarity=round(score, 4),
-                )
-            )
+            results.append(self._build_result(chunk, score))
             if len(results) >= top_k:
                 break
         return results
 
+    def _search_guidance(
+        self,
+        lexical_scores: Any,
+        top_k: int,
+        *,
+        topics: tuple[str, ...],
+        situation: str | None,
+    ) -> list[KnowledgeResult]:
+        candidate_indices = self._candidate_indices(topics=topics, situation=situation)
+        effective_topics = topics
+        if not candidate_indices and situation and topics:
+            effective_topics = ("general_stop",)
+            candidate_indices = self._candidate_indices(
+                topics=effective_topics,
+                situation=situation,
+            )
+
+        ranked_candidates: list[tuple[float, int]] = []
+        effective_topic_set = set(effective_topics)
+        for index in candidate_indices:
+            chunk = self._chunks[index]
+            topic_overlap = effective_topic_set.intersection(chunk.action_topics)
+            topic_score = (
+                len(topic_overlap) / len(chunk.action_topics)
+                if chunk.action_topics
+                else 0.0
+            )
+            lexical_score = float(lexical_scores[index])
+            combined_score = (0.75 * lexical_score) + (0.25 * topic_score)
+            ranked_candidates.append((combined_score, index))
+
+        ranked_candidates.sort(key=lambda item: item[0], reverse=True)
+
+        results: list[KnowledgeResult] = []
+        seen_sources: set[str] = set()
+        for score, index in ranked_candidates:
+            chunk = self._chunks[index]
+            source_key = chunk.source_url or f"{chunk.institution}:{chunk.title}"
+            if source_key in seen_sources:
+                continue
+            seen_sources.add(source_key)
+            results.append(self._build_result(chunk, score))
+            if len(results) >= top_k:
+                break
+        return results
+
+    def _candidate_indices(
+        self,
+        *,
+        topics: tuple[str, ...],
+        situation: str | None,
+    ) -> list[int]:
+        topic_set = set(topics)
+        candidate_indices: list[int] = []
+        for index, chunk in enumerate(self._chunks):
+            if situation and situation not in chunk.situations:
+                continue
+            if topic_set and not topic_set.intersection(chunk.action_topics):
+                continue
+            candidate_indices.append(index)
+        return candidate_indices
+
+    def _build_result(self, chunk: KnowledgeChunk, score: float) -> KnowledgeResult:
+        return KnowledgeResult(
+            document_id=chunk.document_id,
+            chunk_id=chunk.chunk_id,
+            title=chunk.title,
+            description=chunk.summary or chunk.content,
+            source_url=chunk.source_url,
+            institution=chunk.institution,
+            published_at=chunk.published_at,
+            action_topics=chunk.action_topics,
+            similarity=round(score, 4),
+        )
+
     def _load_chunks(self) -> list[KnowledgeChunk]:
         if not self.knowledge_dir.exists():
             return []
-
-        chunks: list[KnowledgeChunk] = []
-        for path in sorted(self.knowledge_dir.glob("*.json")):
-            try:
-                source = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-
-            if not source.get("include_in_similar_cases", True):
-                continue
-
-            content = source.get("content", [])
-            paragraphs = content if isinstance(content, list) else str(content).split("\n\n")
-            case_summary = str(source.get("case_summary", "")).strip()
-            for index, paragraph in enumerate(paragraphs):
-                cleaned = str(paragraph).strip()
-                if not cleaned:
-                    continue
-                chunks.append(
-                    KnowledgeChunk(
-                        chunk_id=f"{path.stem}-{index}",
-                        title=str(source.get("title", path.stem)),
-                        content=cleaned,
-                        case_summary=case_summary,
-                        source_url=str(source.get("source_url", "")),
-                        institution=str(source.get("institution", "")),
-                        published_at=str(source.get("published_at", "")),
-                    )
-                )
-        return chunks
+        chunks, issues = load_knowledge_catalog(self.knowledge_dir)
+        for issue in issues:
+            logger.warning(
+                "knowledge catalog issue path=%s code=%s message=%s",
+                issue.path,
+                issue.code,
+                issue.message,
+            )
+        if self.include_for_guidance:
+            return chunks
+        return [chunk for chunk in chunks if chunk.include_in_similar_cases]

@@ -1,13 +1,47 @@
 {
+  "document_id": "police_ecrm_evidence",
   "source_url": "https://ecrm.police.go.kr/minwon/main",
   "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
   "title": "사이버범죄 신고와 증빙자료",
   "published_at": "",
+  "verified_at": "2026-08-09",
   "include_in_similar_cases": false,
-  "case_summary": "온라인 사기 피해가 발생한 뒤 이체내역서·메신저 대화 등 피해 사실을 확인할 자료를 정리하는 상황입니다.",
-  "content": [
-    "사이버사기 피해 신고를 준비할 때는 신분증, 이체내역서, 메신저 대화내역 등 피해 사실을 확인할 수 있는 증빙자료를 함께 준비해야 한다.",
-    "온라인 신고를 먼저 하더라도 사건 진행을 위해 경찰서 방문과 진술이 필요할 수 있으므로, 서비스는 온라인 신고만으로 사건이 종결된다고 안내해서는 안 된다.",
-    "신고서에는 상대방 정보, 피해 시점, 피해 장소, 피해 금액과 피해 과정을 가능한 한 구체적으로 정리해야 한다."
+  "guidance_chunks": [
+    {
+      "chunk_id": "evidence_bundle",
+      "action_topics": ["police_evidence"],
+      "situations": ["victimized"],
+      "trigger_features": ["이체내역서", "대화내역", "신분증", "증빙자료"],
+      "summary": "신고 전에는 신분증, 이체내역서, 메신저 대화처럼 피해를 보여주는 자료를 함께 준비한다.",
+      "content": "사이버사기 피해 신고를 준비할 때는 신분증, 이체내역서, 메신저 대화내역 등 피해 사실을 확인할 수 있는 자료를 함께 정리해야 한다.",
+      "steps": [
+        "신분증과 거래·대화 증빙자료를 모은다.",
+        "피해 시점, 금액, 상대방 정보를 함께 정리한다."
+      ]
+    },
+    {
+      "chunk_id": "online_report",
+      "action_topics": ["police_evidence"],
+      "situations": ["victimized"],
+      "trigger_features": ["온라인 신고", "ECRM", "신고서", "피해 경위"],
+      "summary": "온라인 신고서에는 피해 시점·장소·금액·과정을 구체적으로 적는다.",
+      "content": "온라인 신고를 할 때는 상대방 정보, 피해 시점, 피해 장소, 피해 금액과 과정을 가능한 한 구체적으로 작성해야 한다.",
+      "steps": [
+        "상대방 정보와 피해 경위를 시간순으로 정리한다.",
+        "온라인 신고서에 금액·시점·장소를 빠짐없이 입력한다."
+      ]
+    },
+    {
+      "chunk_id": "police_visit",
+      "action_topics": ["police_evidence"],
+      "situations": ["victimized"],
+      "trigger_features": ["경찰서 방문", "진술", "사건 진행"],
+      "summary": "온라인 신고만으로 끝나는 것이 아니라 경찰서 방문과 진술이 추가로 필요할 수 있다.",
+      "content": "ECRM 온라인 신고를 먼저 하더라도 사건 진행을 위해 경찰서 방문과 진술이 추가로 필요할 수 있다.",
+      "steps": [
+        "온라인 신고 후 사건 진행 안내를 확인한다.",
+        "요청이 있으면 경찰서 방문과 진술 준비를 이어간다."
+      ]
+    }
   ]
 }
