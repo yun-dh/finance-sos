@@ -61,6 +61,8 @@
 | 경찰 신고·증거자료 | 3 | 6 |
 | 합계 | 29 | 54 |
 
+공식 자료 검증일인 2026-08-09 기준으로 전기통신금융사기 통합 신고·상담 대표번호는 `1394`다. 결과 화면은 `1394`를 피싱·스미싱 통합 신고·상담의 기본 연락처로 표시하고, 긴급 범죄 신고 `112`, 금융감독원 상담 `1332`, KISA 인터넷·스미싱 상담 `118`의 역할을 구분한다. 연락처는 공식 원문과 함께 회귀 테스트로 관리한다.
+
 ## 6. 대응 주제 분류
 
 `action_topics`는 다음 제어 목록만 사용한다.
@@ -121,7 +123,7 @@
 
 ## 8. 주제 추출
 
-`guidance_topics_for(request: AnalyzeRequest) -> tuple[str, ...]`를 `backend/app/services/retrieval.py`에 추가한다. LLM을 사용하지 않고 기존 답변 값과 마스킹된 OCR 키워드를 결정적으로 매핑한다.
+`guidance_topics_for(request: AnalyzeRequest) -> tuple[str, ...]`를 `backend/app/services/retrieval.py`에 추가한다. LLM을 사용하지 않고 기존 답변 값과 마스킹된 OCR·추가 설명 키워드를 결정적으로 매핑한다. 하나의 입력이 복수 주제에 해당하면 모두 반환하되, 반환 순서는 제어 목록 순서로 고정한다.
 
 예시는 다음과 같다.
 
@@ -130,15 +132,21 @@
 - `exposed_info=credentials|verification_code` → `credential_exposure`
 - `exposed_info=identity_document|account_number` → `identity_exposure`
 - `app_action=installed|permission_allowed|remote_control|security_app_deleted` → `malicious_app`
-- `digital_action=link_clicked|qr_scanned|attachment_opened|app_downloaded` → `smishing_quishing`
-- `caller_claim`의 기관·금융회사·가족 값 → `impersonation_verification`
+- `digital_action=link_clicked|qr_scanned|attachment_opened` → `smishing_quishing`
+- `digital_action=app_downloaded` → `smishing_quishing`, `malicious_app`
+- `caller_claim=financial_institution|law_enforcement|delivery_or_public|family_or_friend|loan_or_investment` → `impersonation_verification`
+- `caller_claim=trade_seller` → `online_trade`
 - `trade_status` 값 → `online_trade`
+- `requested_action=transfer_or_withdrawal` → `transfer_stop`
+- `requested_action=info_or_code` → `credential_exposure`, `identity_exposure`
+- `requested_action=app_or_remote` → `malicious_app`
+- `requested_action=secrecy_or_isolation` → `impersonation_verification`
 - `requested_action=loan_repayment|upfront_fee` → `loan_fee`
 - 투자·가상자산·리딩방 OCR 키워드 → `investment_crypto`
 - 현금·상품권·핀번호 OCR 또는 답변 값 → `cash_voucher`
 - 피해 상황 또는 신고·증빙자료 행동 검색 → `police_evidence`
 
-민감한 원문 입력은 저장하거나 로그에 출력하지 않는다. 현재 `mask_sensitive_data()`를 거친 검색 문자열만 사용한다.
+민감한 원문 입력은 저장하거나 로그에 출력하지 않는다. OCR과 `additional_info`는 현재 `mask_sensitive_data()`를 거친 검색 문자열로 합쳐서만 사용한다.
 
 ## 9. 검색 알고리즘
 
@@ -148,7 +156,7 @@
 
 1. `situation`이 주어지면 해당 상황을 포함하거나 상황 제한이 없는 지식만 남긴다.
 2. `topics`가 하나 이상이면 `action_topics`가 하나 이상 겹치는 지식만 후보로 남긴다.
-3. 특정 주제 후보가 하나도 없을 때만 `general_stop` 지식으로 fallback한다.
+3. 특정 주제 후보가 하나도 없을 때만 `general_stop` 지식으로 fallback하고, 이 재검색의 유효 주제도 `general_stop`으로 바꿔 안전 안내가 0점으로 제거되지 않게 한다.
 4. 후보 텍스트는 제목, 요약, 본문, 트리거 특징을 결합한다.
 5. 기존 문자 단위 TF-IDF n-gram 코사인 유사도를 계산한다.
 6. 주제 점수는 `일치한 지식 주제 수 / 해당 지식의 전체 주제 수`로 계산한다.
@@ -163,7 +171,7 @@
 - 특정 주제 후보가 없으면 `general_stop` 문서를 검색한다.
 - fallback에도 적절한 문서가 없으면 `sources=[]`를 반환하고 기존 규칙 기반 행동은 유지한다.
 - 검색 결과가 없다는 사실을 `사기가 아니다` 또는 `안전하다`로 해석하지 않는다.
-- 결과 화면은 공식 근거를 찾지 못했음을 알리고, 추가 송금·정보 입력 중단과 거래 금융회사·1332·112·118 등 상황에 맞는 공식 상담 경로를 유지한다.
+- 결과 화면은 공식 근거를 찾지 못했음을 알리고, 추가 송금·정보 입력 중단과 거래 금융회사·통합 신고·상담 1394·긴급신고 112·금융감독원 1332·KISA 118 등 상황에 맞는 공식 상담 경로를 유지한다.
 - JSON 파싱 실패, 필수 필드 누락, 허용되지 않은 주제, 중복 ID가 있는 문서는 런타임 인덱스에서 제외하고 경고를 기록한다.
 - 한 문서 오류로 전체 검색 인덱스 생성을 실패시키지 않는다.
 - 검증 명령과 테스트에서는 오류 문서가 하나라도 있으면 실패시켜 배포 전에 수정하게 한다.
@@ -243,4 +251,5 @@
 - 공식 근거가 없는 상황의 안전 fallback이 동작한다.
 - 기존 5개 문서와 기존 API 호출이 깨지지 않는다.
 - 위험도와 행동 순서는 계속 규칙 기반으로 결정된다.
+- 통합 신고·상담 `1394`, 긴급신고 `112`, 금융감독원 `1332`, KISA `118`의 역할이 화면과 테스트에 반영된다.
 - README와 팀 인수인계 문서에 새 카탈로그 형식과 갱신 절차가 반영된다.
