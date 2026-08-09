@@ -233,7 +233,7 @@ JPG·PNG 파일을 받아 파일별 마스킹 OCR 텍스트와 `combined_text`�
 
 `backend/data/knowledge/`에는 공식 자료 하나당 JSON 파일 하나를 둔다. 문서의 필수 필드는 `document_id`, `title`, `institution`, `source_url`, `verified_at`, `guidance_chunks`다. `published_at`은 선택할 수 있지만 제공하면 ISO 날짜여야 한다.
 
-각 `guidance_chunks` 원소는 `chunk_id`, `action_topics`, `situations`, `trigger_features`, `summary`, `content`, `steps`를 필수로 가진다. 필요하면 `contact`와 `include_in_similar_cases`를 둔다. `action_topics`는 다음 13개 통제 주제 중 하나 이상이어야 한다.
+각 `guidance_chunks` 원소는 `chunk_id`, `action_topics`, `situations`, `trigger_features`, `summary`, `content`, `steps`를 필수로 가지며 필요하면 `contact`를 둔다. 유사 사례 노출 여부를 제어하는 `include_in_similar_cases`는 청크가 아니라 문서 최상위에 둔다. `action_topics`는 다음 13개 통제 주제 중 하나 이상이어야 한다.
 
 ```text
 transfer_stop, card_payment, credential_exposure, identity_exposure,
