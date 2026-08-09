@@ -1,0 +1,13 @@
+{
+  "document_id": "fsc_loan_voice_webtoon",
+  "source_url": "https://www.fsc.go.kr/no040104?cnId=590",
+  "institution": "금융위원회",
+  "title": "대출 빙자 보이스피싱 예방 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {"chunk_id":"loan_advance_fee","action_topics":["loan_fee"],"situations":["suspicious","victimized"],"trigger_features":["대출","선입금","보증료","수수료","저금리"],"summary":"대출을 빙자해 보증료·수수료 선입금을 요구하면 사기를 의심한다.","content":"금융위원회 대출 빙자 보이스피싱 안내는 저금리 대출 등을 미끼로 보증료·수수료 선입금을 요구하는 수법을 주의하도록 안내한다.","steps":["대출 실행 전 수수료·보증료 송금을 중단한다.","대출기관 공식 대표번호로 상품과 담당자를 확인한다."]},
+    {"chunk_id":"loan_transfer_stop","action_topics":["transfer_stop"],"situations":["victimized"],"trigger_features":["대출 사기","송금 완료","보이스피싱","지급정지"],"summary":"대출 빙자 사기로 송금했다면 금융회사 신고와 지급정지를 확인한다.","content":"금융위원회 안내는 피해가 발생하면 거래 금융회사에 신속히 신고하고 지급정지 등 피해 구제 절차를 확인하도록 안내한다.","steps":["송금한 금융회사에 피해를 신고한다.","지급정지와 피해 구제 절차를 확인한다."]}
+  ]
+}

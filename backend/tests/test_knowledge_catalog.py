@@ -209,6 +209,95 @@ def test_official_guidance_catalog_meets_final_scope() -> None:
         assert stats.chunks_by_topic[topic] >= 1
 
 
+def test_specialized_guidance_uses_exact_appendix_a_slots() -> None:
+    expected = {
+        "ecrm_process.json": {
+            "document_id": "ecrm_process",
+            "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/process",
+            "chunks": {
+                "report_sequence": "police_evidence",
+                "representative_report_limit": "police_evidence",
+            },
+        },
+        "ecrm_qna.json": {
+            "document_id": "ecrm_qna",
+            "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/qna",
+            "chunks": {
+                "direct_trade_evidence": "police_evidence",
+                "account_chat_evidence": "police_evidence",
+                "recovery_options": "police_evidence",
+            },
+        },
+        "ecrm_victim_relief.json": {
+            "document_id": "ecrm_victim_relief",
+            "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/vichelp",
+            "chunks": {
+                "compensation_order": "police_evidence",
+                "civil_recovery": "police_evidence",
+            },
+        },
+        "kca_used_trade.json": {
+            "document_id": "kca_used_trade",
+            "source_url": "https://www.kca.go.kr/smartconsumer/sub.do?menukey=7101&mode=view&no=1003195530",
+            "chunks": {
+                "safe_payment": "online_trade",
+                "victim_evidence": "online_trade",
+            },
+        },
+        "consumer24_used_trade.json": {
+            "document_id": "consumer24_used_trade",
+            "source_url": "https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/740/selectInfoCDMGCSLCDetail.do?cntntsId=00000347&infoId=A1078576",
+            "chunks": {"trade_platform_dispute": "online_trade"},
+        },
+        "fsc_new_scam_2026.json": {
+            "document_id": "fsc_new_scam_2026",
+            "source_url": "https://www.fsc.go.kr/po010105/86544",
+            "chunks": {
+                "new_scam_bank_report": "transfer_stop",
+                "investment_scam_hold": "investment_crypto",
+                "new_scam_account_check": "general_stop",
+            },
+        },
+        "fsc_new_scam_tf_2026.json": {
+            "document_id": "fsc_new_scam_tf_2026",
+            "source_url": "https://www.fsc.go.kr/po010101/86991",
+            "chunks": {
+                "scam_account_temporary_hold": "transfer_stop",
+                "investment_romance_warning": "investment_crypto",
+            },
+        },
+        "fsc_loan_voice_webtoon.json": {
+            "document_id": "fsc_loan_voice_webtoon",
+            "source_url": "https://www.fsc.go.kr/no040104?cnId=590",
+            "chunks": {
+                "loan_advance_fee": "loan_fee",
+                "loan_transfer_stop": "transfer_stop",
+            },
+        },
+        "police_voice_reconstruction.json": {
+            "document_id": "police_voice_reconstruction",
+            "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1002&q_bbscttSn=1B000001120299000",
+            "chunks": {
+                "institution_verify": "impersonation_verification",
+                "loan_repayment_scam": "loan_fee",
+                "cash_delivery_warning": "cash_voucher",
+            },
+        },
+    }
+
+    for filename, source_expectation in expected.items():
+        source = json.loads((KNOWLEDGE_DIR / filename).read_text(encoding="utf-8"))
+        assert source["document_id"] == source_expectation["document_id"]
+        assert source["source_url"] == source_expectation["source_url"]
+        assert {
+            chunk["chunk_id"]: chunk["action_topics"]
+            for chunk in source["guidance_chunks"]
+        } == {
+            chunk_id: [topic]
+            for chunk_id, topic in source_expectation["chunks"].items()
+        }
+
+
 def test_integrated_1394_contact_is_limited_to_supported_police_source() -> None:
     legacy_fsc_sources = (
         "fsc_smishing_response_2021.json",

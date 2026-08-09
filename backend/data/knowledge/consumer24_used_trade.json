@@ -1,0 +1,12 @@
+{
+  "document_id": "consumer24_used_trade",
+  "source_url": "https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/740/selectInfoCDMGCSLCDetail.do?cntntsId=00000347&infoId=A1078576",
+  "institution": "소비자24·공정거래위원회",
+  "title": "중고거래 분쟁 대응 정보",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {"chunk_id":"trade_platform_dispute","action_topics":["online_trade"],"situations":["victimized"],"trigger_features":["중고거래 플랫폼","미배송","환불 분쟁","소비자 피해구제"],"summary":"온라인 중고거래 분쟁은 플랫폼과 소비자 분쟁·피해구제 경로를 확인한다.","content":"소비자24 중고거래 안내는 미배송·환불 등 플랫폼 거래 분쟁에서 거래 자료를 준비하고 상담·피해구제 경로를 이용할 수 있음을 안내한다.","steps":["플랫폼 내 신고·분쟁 접수 절차를 확인한다.","해결되지 않으면 소비자24 상담·피해구제 신청을 확인한다."]}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "document_id": "police_voice_reconstruction",
+  "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1002&q_bbscttSn=1B000001120299000",
+  "institution": "경찰청",
+  "title": "기관 사칭·대출 사기 예방 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {"chunk_id":"institution_verify","action_topics":["impersonation_verification"],"situations":["suspicious"],"trigger_features":["기관 사칭","경찰","검찰","금융기관","본인 확인"],"summary":"기관 사칭 연락은 상대가 알려준 번호가 아닌 공식 대표번호로 확인한다.","content":"경찰청 기관 사칭 보이스피싱 안내는 기관을 사칭해 개인정보나 금전을 요구하는 연락을 주의하고 공식 경로로 사실을 확인하도록 안내한다.","steps":["통화 중 개인정보·인증번호·금전을 제공하지 않는다.","통화를 끊고 기관 공식 대표번호로 직접 확인한다."]},
+    {"chunk_id":"loan_repayment_scam","action_topics":["loan_fee"],"situations":["suspicious","victimized"],"trigger_features":["대출 상환","저금리 대환","상환금 송금","대출 사칭"],"summary":"대출 상환·대환을 이유로 특정 계좌 송금을 요구하면 공식 금융회사에 확인한다.","content":"경찰청 안내는 대출 상환이나 저금리 대환을 빙자해 금전을 송금하게 하는 보이스피싱 수법을 주의하도록 안내한다.","steps":["상대방이 안내한 계좌로 상환금을 송금하지 않는다.","기존 금융회사 공식 채널에서 상환 방법을 확인한다."]},
+    {"chunk_id":"cash_delivery_warning","action_topics":["cash_voucher"],"situations":["suspicious","victimized"],"trigger_features":["현금 전달","현금 수거책","안전계좌","보관","대리 전달"],"summary":"현금 전달이나 안전계좌 이체 요구는 중단하고 신고한다.","content":"경찰청 보이스피싱 예방 안내는 수사기관·금융기관을 사칭해 현금 전달이나 안전계좌 이체를 요구하는 수법을 경고한다.","steps":["현금 전달과 안전계좌 이체 요구에 응하지 않는다.","피해가 의심되면 경찰과 금융회사에 신고한다."]}
+  ]
+}
