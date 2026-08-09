@@ -9,7 +9,11 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from app.schemas import AnalyzeRequest
-from app.services.knowledge_catalog import KnowledgeChunk, load_knowledge_catalog
+from app.services.knowledge_catalog import (
+    ALLOWED_GUIDANCE_TOPICS,
+    KnowledgeChunk,
+    load_knowledge_catalog,
+)
 from app.services.ocr import mask_sensitive_data
 
 
@@ -75,6 +79,86 @@ VALUE_LABELS = {
     "delivery_missing": "상품 미배송",
     "seller_disappeared": "판매자 연락 두절",
 }
+
+GUIDANCE_TOPIC_ORDER = (
+    "transfer_stop",
+    "card_payment",
+    "credential_exposure",
+    "identity_exposure",
+    "malicious_app",
+    "smishing_quishing",
+    "impersonation_verification",
+    "online_trade",
+    "loan_fee",
+    "investment_crypto",
+    "cash_voucher",
+    "police_evidence",
+    "general_stop",
+)
+
+GUIDANCE_ANSWER_TOPICS: dict[tuple[str, str], tuple[str, ...]] = {
+    ("financial_loss", "transfer"): ("transfer_stop",),
+    ("financial_loss", "payment"): ("card_payment",),
+    ("financial_loss", "cash_or_asset"): ("cash_voucher",),
+    ("exposed_info", "card_details"): ("card_payment",),
+    ("exposed_info", "credentials"): ("credential_exposure",),
+    ("exposed_info", "verification_code"): ("credential_exposure",),
+    ("exposed_info", "identity_document"): ("identity_exposure",),
+    ("exposed_info", "account_number"): ("identity_exposure",),
+    ("app_action", "installed"): ("malicious_app",),
+    ("app_action", "permission_allowed"): ("malicious_app",),
+    ("app_action", "remote_control"): ("malicious_app",),
+    ("app_action", "security_app_deleted"): ("malicious_app",),
+    ("digital_action", "link_clicked"): ("smishing_quishing",),
+    ("digital_action", "qr_scanned"): ("smishing_quishing",),
+    ("digital_action", "attachment_opened"): ("smishing_quishing",),
+    ("digital_action", "app_downloaded"): ("smishing_quishing", "malicious_app"),
+    ("requested_action", "transfer_or_withdrawal"): ("transfer_stop",),
+    ("requested_action", "info_or_code"): ("credential_exposure", "identity_exposure"),
+    ("requested_action", "app_or_remote"): ("malicious_app",),
+    ("requested_action", "secrecy_or_isolation"): ("impersonation_verification",),
+    ("requested_action", "loan_repayment"): ("loan_fee",),
+    ("requested_action", "upfront_fee"): ("loan_fee",),
+    ("trade_status", "payment_sent"): ("online_trade",),
+    ("trade_status", "seller_off_platform"): ("online_trade",),
+    ("trade_status", "delivery_missing"): ("online_trade",),
+    ("trade_status", "seller_disappeared"): ("online_trade",),
+}
+
+GUIDANCE_CALLER_CLAIM_TOPICS: dict[str, tuple[str, ...]] = {
+    "financial_institution": ("impersonation_verification",),
+    "law_enforcement": ("impersonation_verification",),
+    "delivery_or_public": ("impersonation_verification",),
+    "family_or_friend": ("impersonation_verification",),
+    "loan_or_investment": ("impersonation_verification",),
+    "trade_seller": ("online_trade",),
+}
+
+GUIDANCE_DEVICE_COMPROMISE_VALUES = frozenset({"app_still_present", "phone_abnormal"})
+
+GUIDANCE_KEYWORD_TOPICS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (("투자", "리딩방", "원금보장", "가상자산", "코인", "손실복구"), ("investment_crypto",)),
+    (("상품권", "핀번호", "현금 전달"), ("cash_voucher",)),
+    (("QR", "큐알", "링크", "앱 설치", "원격제어"), ("smishing_quishing", "malicious_app")),
+    (("송금", "이체"), ("transfer_stop",)),
+    (("카드", "CVC"), ("card_payment",)),
+    (("OTP", "인증번호", "비밀번호"), ("credential_exposure",)),
+    (
+        (
+            "신분증",
+            "주민등록번호",
+            "명의도용",
+            "내 명의 휴대폰",
+            "휴대폰 개통",
+            "모르는 계좌",
+            "계좌 개설",
+            "대출 개설",
+        ),
+        ("identity_exposure",),
+    ),
+    (("중고거래", "미배송", "판매자 연락두절"), ("online_trade",)),
+    (("대출", "보증금", "수수료", "선입금"), ("loan_fee",)),
+)
 
 
 @dataclass(frozen=True)
@@ -161,6 +245,56 @@ def build_guidance_query(request: AnalyzeRequest) -> str:
         parts.append("온라인 거래 피해 신고 증빙자료")
 
     return "\n".join(parts)[:12000]
+
+
+def guidance_topics_for(request: AnalyzeRequest) -> tuple[str, ...]:
+    topics: set[str] = set()
+    answer_values = {
+        key: value if isinstance(value, list) else [value]
+        for key, value in request.answers.items()
+    }
+
+    for key, values in answer_values.items():
+        for value in values:
+            topics.update(GUIDANCE_ANSWER_TOPICS.get((key, str(value)), ()))
+
+    for value in answer_values.get("caller_claim", []):
+        topics.update(GUIDANCE_CALLER_CLAIM_TOPICS.get(str(value), ()))
+
+    for value in answer_values.get("device_status", []):
+        if str(value) in GUIDANCE_DEVICE_COMPROMISE_VALUES:
+            topics.add("malicious_app")
+
+    if request.answers.get("transfer") == "네, 보냈어요":
+        topics.add("transfer_stop")
+    if request.answers.get("personal_info") == "네, 입력했어요":
+        topics.update(("credential_exposure", "identity_exposure"))
+
+    free_text_parts = [
+        mask_sensitive_data(value)
+        for value in request.additional_info.values()
+        if mask_sensitive_data(value).strip()
+    ]
+    masked_ocr_text = mask_sensitive_data(request.ocr_text)
+    if masked_ocr_text.strip():
+        free_text_parts.append(masked_ocr_text)
+
+    normalized_text = "\n".join(free_text_parts).casefold()
+    for terms, mapped_topics in GUIDANCE_KEYWORD_TOPICS:
+        if any(term.casefold() in normalized_text for term in terms):
+            topics.update(mapped_topics)
+
+    if request.situation == "victimized":
+        topics.add("police_evidence")
+
+    if not topics:
+        return ("general_stop",)
+
+    return tuple(
+        topic
+        for topic in GUIDANCE_TOPIC_ORDER
+        if topic in topics and topic in ALLOWED_GUIDANCE_TOPICS
+    )
 
 
 CASE_FEATURE_LABELS: dict[tuple[str, str], str] = {

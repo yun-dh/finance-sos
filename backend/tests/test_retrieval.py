@@ -2,7 +2,12 @@ import json
 
 from app.schemas import AnalyzeRequest
 from app.services import retrieval as retrieval_module
-from app.services.retrieval import KnowledgeRetriever, build_guidance_query, build_retrieval_query
+from app.services.retrieval import (
+    KnowledgeRetriever,
+    build_guidance_query,
+    build_retrieval_query,
+    guidance_topics_for,
+)
 
 
 def write_case_fixture(tmp_path, case_id: str, features: list[str]) -> None:
@@ -174,6 +179,106 @@ def test_guidance_query_adds_concrete_victim_response_terms() -> None:
     assert "이체내역서" in query
     assert "비밀번호" in query
     assert "원격제어" in query
+
+
+def test_guidance_topics_cover_combined_victim_actions() -> None:
+    topics = guidance_topics_for(
+        AnalyzeRequest(
+            situation="victimized",
+            answers={
+                "financial_loss": "transfer",
+                "exposed_info": ["verification_code", "identity_document"],
+                "app_action": ["remote_control"],
+            },
+        )
+    )
+
+    assert topics == (
+        "transfer_stop",
+        "credential_exposure",
+        "identity_exposure",
+        "malicious_app",
+        "police_evidence",
+    )
+
+
+def test_guidance_topics_use_ocr_for_investment_and_voucher_signals() -> None:
+    topics = guidance_topics_for(
+        AnalyzeRequest(
+            situation="suspicious",
+            ocr_text="투자리딩방에서 원금 보장을 약속하며 상품권 핀번호를 요구했습니다.",
+        )
+    )
+
+    assert "investment_crypto" in topics
+    assert "cash_voucher" in topics
+
+
+def test_guidance_topics_cover_multi_topic_requested_actions() -> None:
+    topics = guidance_topics_for(
+        AnalyzeRequest(
+            situation="suspicious",
+            answers={
+                "requested_action": [
+                    "transfer_or_withdrawal",
+                    "info_or_code",
+                    "app_or_remote",
+                    "secrecy_or_isolation",
+                ],
+                "digital_action": ["app_downloaded"],
+            },
+        )
+    )
+
+    assert topics == (
+        "transfer_stop",
+        "credential_exposure",
+        "identity_exposure",
+        "malicious_app",
+        "smishing_quishing",
+        "impersonation_verification",
+    )
+
+
+def test_guidance_topics_use_masked_additional_description() -> None:
+    topics = guidance_topics_for(
+        AnalyzeRequest(
+            situation="victimized",
+            additional_info={"description": "내 명의로 모르는 계좌와 휴대폰이 개통됐어요."},
+        )
+    )
+
+    assert "identity_exposure" in topics
+    assert "police_evidence" in topics
+
+
+def test_guidance_topics_preserve_legacy_prototype_answers() -> None:
+    topics = guidance_topics_for(
+        AnalyzeRequest(
+            situation="suspicious",
+            answers={
+                "transfer": "네, 보냈어요",
+                "personal_info": "네, 입력했어요",
+            },
+        )
+    )
+
+    assert topics == (
+        "transfer_stop",
+        "credential_exposure",
+        "identity_exposure",
+    )
+
+
+def test_guidance_topics_fall_back_to_general_stop() -> None:
+    topics = guidance_topics_for(
+        AnalyzeRequest(
+            situation="suspicious",
+            answers={},
+        )
+    )
+
+    assert topics == ("general_stop",)
 
 
 def test_case_fixture_contains_structured_flow_and_features() -> None:
