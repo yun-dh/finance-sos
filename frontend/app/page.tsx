@@ -202,15 +202,32 @@ function hasSensitiveInfoExposure(answers: Answers): boolean {
   )
 }
 
-function getQuestions(channels: IntakeChannel[], answers: Answers): Question[] {
+function hasDeviceCompromise(answers: Answers): boolean {
+  return hasAnswer(
+    answers,
+    'app_action',
+    'permission_allowed',
+    'remote_control',
+    'security_app_deleted',
+  ) || hasAnswer(
+    answers,
+    'device_status',
+    'app_still_present',
+    'phone_abnormal',
+  )
+}
+
+function getQuestions(situation: SituationType, channels: IntakeChannel[], answers: Answers): Question[] {
   const questions = [...COMMON_QUESTIONS]
   const hasDigitalChannel = channels.some(channel => ['message', 'email', 'web_qr'].includes(channel))
   const hasContactChannel = channels.some(channel => channel !== 'other')
 
-  if (hasDigitalChannel) questions.push(DIGITAL_QUESTION)
-  if (hasContactChannel) questions.push(PHONE_QUESTION)
-  if (channels.includes('app')) questions.push(APP_QUESTION)
-  if (channels.includes('social_trade')) questions.push(TRADE_QUESTION)
+  if (situation === 'suspicious') {
+    if (hasDigitalChannel) questions.push(DIGITAL_QUESTION)
+    if (hasContactChannel) questions.push(PHONE_QUESTION)
+    if (channels.includes('app')) questions.push(APP_QUESTION)
+    if (channels.includes('social_trade')) questions.push(TRADE_QUESTION)
+  }
 
   const hasFinancialLoss = hasAnswer(answers, 'financial_loss', 'transfer', 'payment', 'cash_or_asset')
   const hasSensitiveExposure = hasSensitiveInfoExposure(answers)
@@ -224,6 +241,11 @@ function getQuestions(channels: IntakeChannel[], answers: Answers): Question[] {
   ) || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
   const hasRiskyRequest = hasMeaningfulSelection(answers, 'requested_action')
 
+  // 피해 흐름은 연락 경로를 다시 묻지 않고, 앱·원격제어를 선택한 경우에만
+  // 기기 관련 질문을 추가해 질문 수를 최소화한다.
+  if (situation === 'victimized' && hasAnswer(answers, 'requested_action', 'app_or_remote')) {
+    questions.push(APP_QUESTION)
+  }
   if (hasFinancialLoss) questions.push(CONDITIONAL_QUESTIONS.transactionTiming)
   if (hasSensitiveExposure) questions.push(CONDITIONAL_QUESTIONS.infoDelivery)
   if (hasRiskyDigitalAction) questions.push(CONDITIONAL_QUESTIONS.deviceStatus)
@@ -244,12 +266,13 @@ function deriveResult(situation: SituationType, answers: Answers): 'urgent' | 'c
     'app_downloaded',
   ) || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
   const hasRiskyRequest = hasMeaningfulSelection(answers, 'requested_action')
+  const hasVictimizedDeviceCompromise = hasDeviceCompromise(answers)
   const hasLegacyVictim = answers['transfer'] === '네, 보냈어요' || answers['personal_info'] === '네, 입력했어요'
   const hasLegacySuspicion = answers['link'] === '네, 했어요'
     || answers['personal_info'] === '네, 요구했어요'
     || answers['impersonation'] === '네, 그런 것 같아요'
 
-  if (hasFinancialLoss || hasSensitiveExposure || (situation === 'victimized' && hasLegacyVictim)) return 'urgent'
+  if (hasFinancialLoss || hasSensitiveExposure || (situation === 'victimized' && (hasVictimizedDeviceCompromise || hasLegacyVictim))) return 'urgent'
   if ([hasRiskyDigitalAction, hasRiskyRequest, hasLegacySuspicion].filter(Boolean).length >= 2) return 'caution'
   return 'unclear'
 }
@@ -1227,12 +1250,14 @@ function ResultsScreen({
   situation,
   answers,
   analysis,
+  analysisError,
   onRestart,
   onHome,
 }: {
   situation: SituationType
   answers: Answers
   analysis: AnalysisResult | null
+  analysisError: boolean
   onRestart: () => void
   onHome: () => void
 }) {
@@ -1262,6 +1287,9 @@ function ResultsScreen({
     hasAnswer(answers, 'digital_action', 'link_clicked', 'qr_scanned', 'attachment_opened', 'app_downloaded')
       || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
       ? '링크·QR·앱 관련 행동이 있었어요'
+      : '',
+    hasDeviceCompromise(answers)
+      ? '휴대폰 또는 금융앱 접근 위험이 있어요'
       : '',
     hasMeaningfulSelection(answers, 'requested_action')
       ? '상대방이 금융 행동을 요구했어요'
@@ -1385,6 +1413,24 @@ function ResultsScreen({
             </h2>
           </div>
         </div>
+
+        {analysisError && (
+          <div
+            role="alert"
+            style={{
+              margin: '-24px 0 40px',
+              padding: '14px 18px',
+              backgroundColor: '#FFFBEB',
+              border: '1px solid #FDE68A',
+              borderRadius: 10,
+              color: '#78350F',
+              fontSize: 14,
+              lineHeight: 1.6,
+            }}
+          >
+            자동 분석 서버에 연결되지 않아 입력하신 내용으로 기본 안내를 보여드리고 있어요. 중요한 피해 상황은 금융회사와 공식 기관에 직접 확인해주세요.
+          </div>
+        )}
 
         {/* Section 1: Signals */}
         {signals.length > 0 && (
@@ -1770,8 +1816,10 @@ export default function App() {
   })
   const [analysisStep, setAnalysisStep] = useState(0)
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
+  const [analysisPending, setAnalysisPending] = useState(false)
+  const [analysisError, setAnalysisError] = useState(false)
 
-  const questions = getQuestions(intakeData.channels, answers)
+  const questions = getQuestions(situation, intakeData.channels, answers)
 
   const goHome = () => {
     setScreen('home')
@@ -1781,6 +1829,8 @@ export default function App() {
     setIntakeData({ channels: [], additionalInfo: {}, hasAttachment: false, attachmentCount: 0, files: [] })
     setAnalysisStep(0)
     setAnalysis(null)
+    setAnalysisPending(false)
+    setAnalysisError(false)
   }
 
   const handleSituationSelect = (type: SituationType) => {
@@ -1800,20 +1850,29 @@ export default function App() {
     setQuestionIndex(0)
     setAnswers({})
     setAnalysis(null)
+    setAnalysisPending(false)
+    setAnalysisError(false)
     setScreen('questions')
   }
 
   const handleAnswer = (answer: AnswerValue) => {
     const q = questions[questionIndex]
     const newAnswers = { ...answers, [q.id]: answer }
-    const nextQuestions = getQuestions(intakeData.channels, newAnswers)
+    const nextQuestions = getQuestions(situation, intakeData.channels, newAnswers)
     setAnswers(newAnswers)
     if (questionIndex < nextQuestions.length - 1) {
       setQuestionIndex(questionIndex + 1)
     } else {
       setScreen('analyzing')
       setAnalysisStep(0)
-      void requestAnalysis(situation, newAnswers, intakeData).then(setAnalysis)
+      setAnalysis(null)
+      setAnalysisPending(true)
+      setAnalysisError(false)
+      void requestAnalysis(situation, newAnswers, intakeData).then(result => {
+        setAnalysis(result)
+        setAnalysisError(result === null)
+        setAnalysisPending(false)
+      })
     }
   }
 
@@ -1832,17 +1891,17 @@ export default function App() {
   useEffect(() => {
     if (screen !== 'analyzing') return
     setAnalysisStep(0)
-    let current = 0
     const id = setInterval(() => {
-      current += 1
-      setAnalysisStep(current)
-      if (current >= ANALYSIS_STEPS.length) {
-        clearInterval(id)
-        setTimeout(() => setScreen('results'), 600)
-      }
+      setAnalysisStep(current => Math.min(current + 1, ANALYSIS_STEPS.length))
     }, 900)
     return () => clearInterval(id)
   }, [screen])
+
+  useEffect(() => {
+    if (screen !== 'analyzing' || analysisPending || analysisStep < ANALYSIS_STEPS.length) return
+    const id = setTimeout(() => setScreen('results'), 300)
+    return () => clearTimeout(id)
+  }, [analysisPending, analysisStep, screen])
 
   if (screen === 'home') return <HomeScreen onSelect={handleSituationSelect} />
   if (screen === 'upload') return (
@@ -1871,6 +1930,7 @@ export default function App() {
       situation={situation}
       answers={answers}
       analysis={analysis}
+      analysisError={analysisError}
       onRestart={goHome}
       onHome={goHome}
     />

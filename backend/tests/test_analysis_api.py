@@ -36,6 +36,39 @@ def test_analyze_returns_structured_guidance_for_transfer() -> None:
     assert body["disclaimer"]
 
 
+def test_victimized_remote_control_is_urgent() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {
+                "app_action": ["installed", "permission_allowed", "remote_control"],
+                "device_status": "phone_abnormal",
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "urgent"
+    assert any("접근" in signal["title"] for signal in body["signals"])
+
+
+def test_victimized_remote_control_prioritizes_financial_company_contact() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {
+                "app_action": ["permission_allowed", "remote_control"],
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["actions"][0]["title"] == "거래 금융회사에 즉시 연락하기"
+
+
 def test_analyze_rejects_unknown_situation() -> None:
     response = client.post(
         "/api/analyze",

@@ -151,15 +151,40 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
             for value in answer_values(request, "exposed_info")
         ) or request.answers.get("personal_info") == "네, 입력했어요"
 
-        if transferred or info_leaked:
-            return AnalyzeResponse(
-                risk_level="urgent",
-                summary="즉시 확인이 필요한 상황이에요",
-                signals=extracted_signals + [
+        device_compromised = has_answer(
+            request,
+            "app_action",
+            "permission_allowed",
+            "remote_control",
+            "security_app_deleted",
+        ) or has_answer(
+            request,
+            "device_status",
+            "app_still_present",
+            "phone_abnormal",
+        )
+
+        if transferred or info_leaked or device_compromised:
+            victim_signals = list(extracted_signals)
+            if transferred or info_leaked:
+                victim_signals.append(
                     Signal(
                         title="금전 또는 금융정보가 노출되었어요",
                         description="송금이나 금융정보 입력이 있었다면 지체하지 말고 공식 기관에 확인하세요.",
-                    ),
+                    )
+                )
+            if device_compromised:
+                victim_signals.append(
+                    Signal(
+                        title="휴대폰 또는 금융앱 접근 위험이 있어요",
+                        description="앱 권한이나 원격제어가 허용되었다면 금융앱과 계좌 상태를 공식 금융회사에 즉시 확인하세요.",
+                    )
+                )
+
+            return AnalyzeResponse(
+                risk_level="urgent",
+                summary="즉시 확인이 필요한 상황이에요",
+                signals=victim_signals + [
                     Signal(
                         title="피해 직후 대응이 중요해요",
                         description="추가 연락과 추가 송금을 중단하고 거래 내역을 보관하세요.",
