@@ -1,6 +1,13 @@
 import json
 
-from app.services.knowledge_catalog import ALLOWED_GUIDANCE_TOPICS, load_knowledge_catalog
+import pytest
+
+from app.services.knowledge_catalog import (
+    ALLOWED_GUIDANCE_TOPICS,
+    CatalogValidationError,
+    load_knowledge_catalog,
+    validate_knowledge_catalog,
+)
 
 
 def test_loads_atomic_guidance_chunks(tmp_path) -> None:
@@ -155,3 +162,92 @@ def test_legacy_branch_does_not_apply_new_schema_validation(tmp_path) -> None:
 def test_exports_allowed_guidance_topics() -> None:
     assert "transfer_stop" in ALLOWED_GUIDANCE_TOPICS
     assert "general_stop" in ALLOWED_GUIDANCE_TOPICS
+
+
+def test_validation_rejects_duplicate_document_ids(tmp_path) -> None:
+    for name in ("first", "second"):
+        source = {
+            "document_id": "duplicate",
+            "title": name,
+            "institution": "공식기관",
+            "source_url": f"https://official.example/{name}",
+            "verified_at": "2026-08-09",
+            "guidance_chunks": [
+                {
+                    "chunk_id": "step",
+                    "action_topics": ["general_stop"],
+                    "situations": ["suspicious"],
+                    "trigger_features": ["의심 연락"],
+                    "summary": "추가 행동 중단",
+                    "content": "공식 채널에서 확인한다.",
+                    "steps": ["추가 입력을 중단한다."],
+                }
+            ],
+        }
+        (tmp_path / f"{name}.json").write_text(
+            json.dumps(source, ensure_ascii=False), encoding="utf-8"
+        )
+
+    with pytest.raises(CatalogValidationError, match="duplicate_document_id"):
+        validate_knowledge_catalog(tmp_path, min_documents=1, min_chunks=1)
+
+
+def test_validation_rejects_unknown_topics_and_insecure_urls(tmp_path) -> None:
+    source = {
+        "document_id": "invalid",
+        "title": "잘못된 문서",
+        "institution": "공식기관",
+        "source_url": "http://official.example/invalid",
+        "verified_at": "2026/08/09",
+        "guidance_chunks": [
+            {
+                "chunk_id": "invalid",
+                "action_topics": ["unknown_topic"],
+                "situations": ["unknown"],
+                "trigger_features": ["잘못된 특징"],
+                "summary": "잘못된 주제를 가진 안내",
+                "content": "검증에서 거부되어야 하는 안내",
+                "steps": ["검증에서 거부한다."],
+            }
+        ],
+    }
+    (tmp_path / "invalid.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+    with pytest.raises(CatalogValidationError) as error:
+        validate_knowledge_catalog(tmp_path, min_documents=1, min_chunks=1)
+
+    message = str(error.value)
+    assert "invalid_source_url" in message
+    assert "invalid_verified_at" in message
+    assert "unknown_topic" in message
+
+
+def test_runtime_loader_excludes_invalid_new_schema_chunks(tmp_path) -> None:
+    source = {
+        "document_id": "invalid_runtime",
+        "title": "잘못된 문서",
+        "institution": "공식기관",
+        "source_url": "https://official.example/invalid-runtime",
+        "verified_at": "2026-08-09",
+        "guidance_chunks": [
+            {
+                "chunk_id": "invalid",
+                "action_topics": ["unknown_topic"],
+                "situations": ["suspicious"],
+                "trigger_features": ["잘못된 특징"],
+                "summary": "새 형식이지만 허용되지 않은 주제",
+                "content": "런타임 인덱스에서 제외되어야 한다.",
+                "steps": ["제외한다."],
+            }
+        ],
+    }
+    (tmp_path / "invalid_runtime.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+    chunks, issues = load_knowledge_catalog(tmp_path)
+
+    assert chunks == []
+    assert "unknown_topic" in {issue.code for issue in issues}

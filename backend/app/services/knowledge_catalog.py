@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +53,19 @@ class KnowledgeChunk:
     include_in_similar_cases: bool
 
 
+@dataclass(frozen=True)
+class CatalogStats:
+    document_count: int
+    chunk_count: int
+    chunks_by_topic: dict[str, int]
+
+
+class CatalogValidationError(ValueError):
+    def __init__(self, issues: list[CatalogIssue]) -> None:
+        self.issues = issues
+        super().__init__("; ".join(f"{issue.code}: {issue.message}" for issue in issues))
+
+
 def _as_text(value: Any) -> str:
     return str(value).strip()
 
@@ -64,6 +78,18 @@ def _as_string_tuple(value: Any) -> tuple[str, ...]:
 
 def _issue(path: Path, code: str, message: str) -> CatalogIssue:
     return CatalogIssue(str(path), code, message)
+
+
+def _is_https_url(value: str) -> bool:
+    return value.startswith("https://")
+
+
+def _is_iso_date(value: str) -> bool:
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _load_atomic_document(
@@ -87,6 +113,13 @@ def _load_atomic_document(
     published_at = _as_text(source.get("published_at", ""))
     verified_at = _as_text(source.get("verified_at", ""))
     include_in_similar_cases = bool(source.get("include_in_similar_cases", False))
+
+    if not _is_https_url(source_url):
+        issues.append(_issue(path, "invalid_source_url", source_url))
+        return chunks, issues
+    if not _is_iso_date(verified_at):
+        issues.append(_issue(path, "invalid_verified_at", verified_at))
+        return chunks, issues
 
     for index, item in enumerate(atomic_chunks):
         if not isinstance(item, dict):
@@ -125,6 +158,18 @@ def _load_atomic_document(
             or not content
         ):
             issues.append(_issue(path, "invalid_chunk_fields", f"index={index}"))
+            continue
+
+        unknown_topics = [topic for topic in action_topics if topic not in ALLOWED_GUIDANCE_TOPICS]
+        if unknown_topics:
+            issues.append(_issue(path, "unknown_topic", ",".join(unknown_topics)))
+            continue
+
+        unknown_situations = [
+            situation for situation in situations if situation not in ALLOWED_SITUATIONS
+        ]
+        if unknown_situations:
+            issues.append(_issue(path, "unknown_situation", ",".join(unknown_situations)))
             continue
 
         chunks.append(
@@ -214,3 +259,93 @@ def load_knowledge_catalog(
         chunks.extend(_load_legacy_document(path, source))
 
     return chunks, issues
+
+
+def validate_knowledge_catalog(
+    knowledge_dir: str | Path,
+    *,
+    min_documents: int = 25,
+    min_chunks: int = 50,
+) -> CatalogStats:
+    base = Path(knowledge_dir)
+    chunks, issues = load_knowledge_catalog(base)
+    document_paths: dict[str, str] = {}
+    source_paths: dict[str, str] = {}
+
+    for path in sorted(base.glob("*.json")):
+        try:
+            source = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+
+        if not isinstance(source, dict):
+            continue
+
+        if "guidance_chunks" not in source:
+            issues.append(CatalogIssue(str(path), "legacy_schema", "guidance_chunks required"))
+            continue
+
+        guidance_chunks = source.get("guidance_chunks")
+        if not isinstance(guidance_chunks, list):
+            continue
+
+        document_id = _as_text(source.get("document_id", ""))
+        source_url = _as_text(source.get("source_url", ""))
+
+        if document_id and document_id in document_paths:
+            issues.append(CatalogIssue(str(path), "duplicate_document_id", document_id))
+        if document_id:
+            document_paths[document_id] = str(path)
+
+        if source_url and source_url in source_paths:
+            issues.append(CatalogIssue(str(path), "duplicate_source_url", source_url))
+        if source_url:
+            source_paths[source_url] = str(path)
+
+        if not _is_https_url(source_url):
+            issues.append(CatalogIssue(str(path), "invalid_source_url", source_url))
+
+        verified_at = _as_text(source.get("verified_at", ""))
+        if not _is_iso_date(verified_at):
+            issues.append(CatalogIssue(str(path), "invalid_verified_at", verified_at))
+
+        for item in guidance_chunks:
+            if not isinstance(item, dict):
+                continue
+            for topic in _as_string_tuple(item.get("action_topics")):
+                if topic not in ALLOWED_GUIDANCE_TOPICS:
+                    issues.append(CatalogIssue(str(path), "unknown_topic", topic))
+            for situation in _as_string_tuple(item.get("situations")):
+                if situation not in ALLOWED_SITUATIONS:
+                    issues.append(CatalogIssue(str(path), "unknown_situation", situation))
+
+    seen_chunk_ids: set[str] = set()
+    chunks_by_topic = {topic: 0 for topic in ALLOWED_GUIDANCE_TOPICS}
+    for chunk in chunks:
+        if chunk.chunk_id in seen_chunk_ids:
+            issues.append(CatalogIssue(chunk.chunk_id, "duplicate_chunk_id", chunk.chunk_id))
+        seen_chunk_ids.add(chunk.chunk_id)
+
+        for topic in chunk.action_topics:
+            if topic not in ALLOWED_GUIDANCE_TOPICS:
+                issues.append(CatalogIssue(chunk.chunk_id, "unknown_topic", topic))
+            else:
+                chunks_by_topic[topic] += 1
+
+        for situation in chunk.situations:
+            if situation not in ALLOWED_SITUATIONS:
+                issues.append(CatalogIssue(chunk.chunk_id, "unknown_situation", situation))
+
+    if len(document_paths) < min_documents:
+        issues.append(CatalogIssue(str(base), "insufficient_documents", str(len(document_paths))))
+    if len(chunks) < min_chunks:
+        issues.append(CatalogIssue(str(base), "insufficient_chunks", str(len(chunks))))
+
+    if issues:
+        raise CatalogValidationError(issues)
+
+    return CatalogStats(
+        document_count=len(document_paths),
+        chunk_count=len(chunks),
+        chunks_by_topic=chunks_by_topic,
+    )
