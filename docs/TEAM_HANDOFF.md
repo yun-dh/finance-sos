@@ -2,7 +2,7 @@
 
 > 팀원이 Codex로 작업을 이어갈 때 먼저 읽는 문서
 >
-> 기준일: 2026-08-08
+> 기준일: 2026-08-09
 >
 > 현재 `main` 커밋: `539e9c2 feat: expand finance sos case analysis`
 
@@ -42,7 +42,7 @@
 - 규칙 기반 3단계 위험도 판정
 - 공식 자료 기반 로컬 검색
   - 구체적 사례 24개
-  - 공식 지식 문서 5개
+  - 공식 대응 지식 문서 30개, 청크 69개
 - 사례 검색 결과에 사건 흐름, 매칭 특징, 기관, 원문 URL 표시
 - 유사 사례를 가로 카드로 표시
 - 유사 사례 영역과 대응 방안 영역 분리
@@ -55,8 +55,10 @@
 ### 아직 프로토타입인 범위
 
 - LLM을 이용한 자연어 설명 생성은 아직 연결하지 않았다.
-- 실행 중 인터넷을 검색하지 않는다.
-- 벡터 데이터베이스나 임베딩 검색이 아니라 로컬 TF-IDF 문자 n-gram 검색이다.
+- 실행 중 인터넷을 검색하거나 자동 크롤링하지 않는다.
+- 임베딩 모델·벡터 데이터베이스가 아니라 로컬 TF-IDF 문자 n-gram과 주제 메타데이터 검색이다.
+- 공식 대응 검색은 13개 통제 주제와 `KnowledgeRetriever`를 사용한다.
+- 현재 LLM은 사용하지 않는다.
 - `CaseRetriever`는 유사 사기 수법·사례용, `KnowledgeRetriever`는 대응 행동의 공식 근거용으로 역할을 나눈다.
 - 실제 경찰 신고·지급정지 API를 직접 호출하지 않는다.
 - 사용자 계정, 분석 이력 저장, 원본 이미지 저장은 구현하지 않았다.
@@ -90,7 +92,40 @@
 
 이 흐름에서도 OCR과 사례 검색을 새로 만들지 말고 아래의 공통 모듈을 그대로 사용한다.
 
-## 4. 코드 구조와 재사용해야 할 모듈
+## 4. 공식 대응 지식 카탈로그 유지보수
+
+공식 기관 자료는 `backend/data/knowledge/`에 자료별 JSON 파일 하나로 관리한다. 한 문서에서 서로 다른 대응 근거가 있으면 같은 파일의 `guidance_chunks`를 여러 개 둔다. 현재 30개 문서·69개 청크이며 통제 주제는 다음 13개다.
+
+```text
+transfer_stop, card_payment, credential_exposure, identity_exposure,
+malicious_app, smishing_quishing, impersonation_verification, online_trade,
+loan_fee, investment_crypto, cash_voucher, police_evidence, general_stop
+```
+
+`KnowledgeRetriever`는 먼저 `action_topics`와 `situations`를 기준으로 후보를 좁힌 뒤, 문자 단위 TF-IDF 점수 75%와 주제 일치 점수 25%를 결합한다. 자료를 추가할 때는 이 카탈로그와 retriever를 확장하며, 별도의 RAG·retriever·임베딩·벡터 DB 모듈을 만들지 않는다.
+
+카탈로그 변경 후 실행할 명령:
+
+```bash
+cd backend
+PYTHONPATH=. python scripts/validate_knowledge_catalog.py
+python -m pytest -q
+```
+
+검색 회귀 평가는 30개 fixture를 사용한다. 통과 기준은 Top-1 80% 이상, Top-3 90% 이상, 안전 주제 불일치 0건이다.
+
+공식 연락처 역할은 반드시 구분한다.
+
+| 연락처 | 역할 |
+| --- | --- |
+| 1394 | 전기통신금융사기 통합 신고·상담 |
+| 112 | 긴급 출동·현재 진행 중인 위험 신고 |
+| 1332 | 금융감독원 금융 상담·민원 |
+| 118 | KISA 스미싱·큐싱·악성 링크 상담 |
+
+현재 서비스는 실시간 웹 검색·자동 크롤링·임베딩 모델·벡터 데이터베이스·LLM을 사용하지 않는다. 공식 지식 검색은 기존 `backend/app/services/retrieval.py`의 `KnowledgeRetriever`와 카탈로그를 재사용한다. OCR도 기존 `OCRService`를 재사용하며, 기능 추가 시 중복 모듈을 만들지 않는다.
+
+## 5. 코드 구조와 재사용해야 할 모듈
 
 ```text
 frontend/
@@ -123,7 +158,7 @@ backend/
 | API 계약 | `backend/app/schemas.py` | 새 응답을 만들기 전에 기존 `AnalyzeRequest`, `AnalyzeResponse`를 확장할지 검토한다. |
 | 프론트 API 호출 | `frontend/lib/api.ts`의 `requestAnalysis()` | 페이지에서 직접 fetch를 새로 작성하지 않는다. |
 
-## 5. 중복 구현 방지 규칙 — Codex 작업 필수
+## 6. 중복 구현 방지 규칙 — Codex 작업 필수
 
 새 작업을 시작하기 전에 반드시 기존 구현을 검색한다.
 
@@ -142,7 +177,7 @@ rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|analyze_c
 7. 기능 구현 전 `README.md`, `backend/README.md`, 이 문서를 읽고 현재 구조와 한계를 확인한다.
 8. 새 모듈이 정말 필요한 경우에는 기존 모듈로 처리할 수 없는 이유와 책임 범위를 PR 설명에 적는다.
 
-## 6. 백엔드 API 계약
+## 7. 백엔드 API 계약
 
 ### `GET /health`
 
@@ -197,7 +232,7 @@ JPG·PNG 파일을 받아 OCR 결과만 반환한다. 현재 원본 파일은 �
 
 현재 LLM을 추가하더라도 `risk_level`과 `actions`를 LLM이 임의로 결정하게 하지 않는다. 규칙 기반 결과와 공식 검색 결과를 우선 근거로 사용하고, LLM은 마스킹된 정보의 설명·요약을 보조하는 방향이 안전하다.
 
-## 7. OCR·검색·분석 데이터 흐름
+## 8. OCR·검색·분석 데이터 흐름
 
 ```text
 스크린샷
@@ -233,7 +268,7 @@ JPG·PNG 파일을 받아 OCR 결과만 반환한다. 현재 원본 파일은 �
 
 따라서 다음 단계에서 `RAG를 추가`할 때도 새로운 RAG 시스템을 만드는 것이 아니라, 기존 `retrieval.py`의 공식 문서 카탈로그와 검색어 확장을 개선하는 작업으로 정의한다.
 
-## 8. 앞으로 진행할 작업
+## 9. 앞으로 진행할 작업
 
 ### 우선순위 P0 — 서비스 핵심 완성
 
@@ -278,7 +313,7 @@ JPG·PNG 파일을 받아 OCR 결과만 반환한다. 현재 원본 파일은 �
 - [ ] 이미지와 OCR 결과가 저장되지 않는지 배포 환경에서도 확인한다.
 - [ ] 실제 서버에서 Backend 테스트와 Frontend build를 다시 실행한다.
 
-## 9. 추천 작업 분담
+## 10. 추천 작업 분담
 
 팀원이 3명이라면 다음처럼 나누되, 공통 모듈은 중복 구현하지 않는다.
 
@@ -303,7 +338,7 @@ JPG·PNG 파일을 받아 OCR 결과만 반환한다. 현재 원본 파일은 �
 - Docker와 배포 환경에서 OCR·API·CORS를 확인한다.
 - 공식 출처가 아닌 내용을 사례 데이터에 임의로 추가하지 않는다.
 
-## 10. 작업 시작 전 Codex 체크리스트
+## 11. 작업 시작 전 Codex 체크리스트
 
 ```text
 [ ] README.md 읽기

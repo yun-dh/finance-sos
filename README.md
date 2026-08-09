@@ -94,6 +94,27 @@ OCR에서 다음과 같은 표현을 위험 신호와 사례 검색에 활용한
 
 이 안내는 참고용이며, 최종 판단과 신고·지급정지 여부는 거래 금융회사와 경찰·금융감독원 등 공식기관에 확인해야 한다.
 
+### 8. 공식 대응 지식 카탈로그 유지보수
+
+`backend/data/knowledge/`에는 공식 기관 자료 하나당 JSON 파일 하나를 두고, 한 자료 안의 여러 대응 절차는 `guidance_chunks`로 나눈다. 현재 카탈로그는 공식 문서 30개, 청크 69개이며 다음 13개 통제 주제를 사용한다.
+
+```text
+transfer_stop, card_payment, credential_exposure, identity_exposure,
+malicious_app, smishing_quishing, impersonation_verification, online_trade,
+loan_fee, investment_crypto, cash_voucher, police_evidence, general_stop
+```
+
+검색은 먼저 `action_topics`와 `situation` 메타데이터로 후보를 제한한 뒤, 문자 단위 TF-IDF 유사도 75%와 주제 일치도 25%를 결합한다. 공식 자료를 추가하거나 수정할 때는 기존 `KnowledgeRetriever`와 카탈로그 형식을 재사용하고, 중복 RAG·retriever 모듈을 만들지 않는다.
+
+카탈로그 검증:
+
+```bash
+cd backend
+PYTHONPATH=. python scripts/validate_knowledge_catalog.py
+```
+
+검색 품질은 30개 평가 fixture로 관리하며, Top-1 80% 이상, Top-3 90% 이상, 안전 주제 불일치 0건을 통과 기준으로 삼는다.
+
 ## 프로젝트 구조
 
 ```text
@@ -126,16 +147,17 @@ npm run dev
 ## 현재 범위와 한계
 
 - 현재 유사 사례 데이터는 `backend/data/cases/`에 있는 24개의 공식 자료 기반 레코드다. 모든 금융사기 사례를 포함하는 데이터베이스는 아니다.
-- 유사 사례 검색은 서버에 저장된 공식 사례 카탈로그를 대상으로 하며, 실행 중에 인터넷을 실시간 검색하지 않는다.
-- 현재 설명 생성은 LLM이 아니라 OCR, 규칙 기반 분석, 사례 검색을 조합한다.
-- 대응 방안의 공식 출처도 서버에 저장된 공식 지식 문서를 대상으로 검색하며, 검색 결과가 법률·금융회사 조치를 자동 실행하는 것은 아니다.
-- 새 공식 자료를 반영하려면 사례 레코드를 추가한 뒤 서버를 재시작해 인덱스를 갱신해야 한다.
+- 대응 방안은 `backend/data/knowledge/`의 공식 문서 30개·청크 69개를 대상으로 검색한다. 실행 중 실시간 웹 검색이나 자동 크롤링은 하지 않는다.
+- 현재 검색은 임베딩 모델이나 벡터 데이터베이스가 아닌 로컬 TF-IDF·주제 메타데이터 방식이다.
+- 현재 설명 생성에는 LLM을 사용하지 않으며, OCR·규칙 기반 분석·기존 retriever를 조합한다.
+- 검색 결과가 법률 판단을 대신하거나 신고·지급정지·계좌 조치를 자동 실행하지 않는다.
+- 새 공식 자료를 반영할 때는 기존 JSON 파일을 수정하거나 공식 자료별 JSON과 청크를 추가하고, validator와 30개 평가를 실행한 뒤 서버를 재시작한다. 별도의 RAG/retriever 모듈은 만들지 않는다.
 
 ## 테스트
 
 ```bash
 cd backend
-pytest -q
+python -m pytest -q
 
 cd ../frontend
 npm run typecheck
