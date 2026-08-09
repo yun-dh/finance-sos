@@ -1,0 +1,35 @@
+{
+  "document_id": "kca_redress_requirements",
+  "source_url": "https://www.kca.go.kr/odr/link/pg/pr/osPgReqFormW.do",
+  "institution": "한국소비자원",
+  "title": "피해구제 요건 및 양식",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "business_consumer_scope",
+      "action_topics": ["online_trade"],
+      "situations": ["victimized"],
+      "trigger_features": ["개인간 거래", "사업자", "피해구제 대상 제외", "소비자와 사업자"],
+      "summary": "피해구제는 소비자와 사업자 사이 분쟁이 원칙이며 개인간 거래는 대상에서 제외될 수 있다.",
+      "content": "피해구제 요건 및 양식 안내는 개인간 거래 등 소비자와 사업자 사이 분쟁이 아닌 경우를 피해구제 대상 제외 예시로 든다.",
+      "steps": [
+        "거래 상대가 사업자인지 먼저 확인한다.",
+        "개인간 거래라면 같은 경로로 처리되지 않을 수 있음을 염두에 둔다."
+      ]
+    },
+    {
+      "chunk_id": "proof_required",
+      "action_topics": ["online_trade", "cash_voucher"],
+      "situations": ["victimized"],
+      "trigger_features": ["입증서류", "주장 입증", "제출서류", "접수불가"],
+      "summary": "피해구제는 주장과 거래를 입증할 서류가 있어야 접수·검토가 가능하다.",
+      "content": "한국소비자원 안내는 신청인의 주장을 입증할 수 없는 경우를 제외 사유로 들고, 신청서와 필수제출서류를 함께 제출해야 한다고 설명한다.",
+      "steps": [
+        "계약·결제·취소 요구 등 입증서류를 먼저 모은다.",
+        "신청서와 필수제출서류가 함께 준비됐는지 확인한다."
+      ]
+    }
+  ]
+}

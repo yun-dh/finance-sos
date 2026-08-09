@@ -184,6 +184,31 @@ def test_core_guidance_topics_have_required_coverage() -> None:
     assert stats.chunks_by_topic["general_stop"] >= 1
 
 
+def test_official_guidance_catalog_meets_final_scope() -> None:
+    stats = validate_knowledge_catalog(
+        KNOWLEDGE_DIR,
+        min_documents=30,
+        min_chunks=69,
+    )
+
+    for topic in {
+        "transfer_stop",
+        "card_payment",
+        "credential_exposure",
+        "identity_exposure",
+        "malicious_app",
+        "smishing_quishing",
+        "impersonation_verification",
+        "online_trade",
+        "loan_fee",
+        "investment_crypto",
+        "cash_voucher",
+        "police_evidence",
+        "general_stop",
+    }:
+        assert stats.chunks_by_topic[topic] >= 1
+
+
 def test_integrated_1394_contact_is_limited_to_supported_police_source() -> None:
     legacy_fsc_sources = (
         "fsc_smishing_response_2021.json",

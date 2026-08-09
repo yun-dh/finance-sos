@@ -1,0 +1,47 @@
+{
+  "document_id": "ecrm_case_process",
+  "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/process",
+  "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
+  "title": "사건처리절차 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "online_report_then_visit",
+      "action_topics": ["police_evidence"],
+      "situations": ["victimized"],
+      "trigger_features": ["온라인접수", "경찰서방문", "조사", "사이버범죄 신고"],
+      "summary": "ECRM 신고는 온라인 접수 뒤 경찰서 방문·조사 단계가 이어질 수 있다.",
+      "content": "ECRM 사건처리절차 안내는 온라인 접수 후 경찰서 방문, 조사, 종결 순으로 진행될 수 있다고 설명한다.",
+      "steps": [
+        "피해 경위와 자료를 정리해 온라인 접수를 진행한다.",
+        "안내를 받으면 경찰서 방문과 조사 절차를 이어간다."
+      ]
+    },
+    {
+      "chunk_id": "direct_victim_requirement",
+      "action_topics": ["police_evidence"],
+      "situations": ["victimized"],
+      "trigger_features": ["직접 피해자", "대리인", "국민신문고", "경찰서 방문"],
+      "summary": "ECRM 신고는 직접 피해자가 하는 것이 원칙이며 대리인은 별도 경로를 확인해야 한다.",
+      "content": "사건처리절차 안내는 신고는 직접 피해자만 가능하고, 가족 등 대리인은 경찰서 방문이나 대리인 신고가 가능한 국민신문고를 이용하라고 안내한다.",
+      "steps": [
+        "직접 피해자인지 먼저 확인한다.",
+        "대리 신고가 필요하면 경찰서 방문 또는 안내된 공식 대리 신고 경로를 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "civil_dispute_not_accepted",
+      "action_topics": ["online_trade"],
+      "situations": ["victimized"],
+      "trigger_features": ["환불", "배송지연", "개인간 다툼", "비접수 대상"],
+      "summary": "환불·배송지연·개인간 다툼처럼 민사 성격 안내는 ECRM 비접수 대상일 수 있다.",
+      "content": "ECRM 사건처리절차 안내는 환불, 배송지연, 개인간 다툼, 약관피해 등을 비접수 대상으로 예시한다.",
+      "steps": [
+        "사기 등 범죄 피해인지와 단순 환불·배송 분쟁인지를 구분한다.",
+        "비접수 대상에 가까우면 소비자 상담·피해구제 같은 공식 소비자 분쟁 경로를 확인한다."
+      ]
+    }
+  ]
+}

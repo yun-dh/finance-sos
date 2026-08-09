@@ -1,0 +1,36 @@
+{
+  "document_id": "kca_redress_process",
+  "source_url": "https://www.kca.go.kr/odr/pg/ma/pgProcssInfo.do",
+  "institution": "한국소비자원",
+  "title": "피해구제 절차 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "consultation_first",
+      "action_topics": ["online_trade", "cash_voucher"],
+      "situations": ["victimized"],
+      "trigger_features": ["소비자상담", "피해구제 신청 전", "1372", "문제 해결"],
+      "summary": "온라인 거래·상품권 분쟁은 피해구제 신청 전에 소비자상담을 먼저 받는다.",
+      "content": "한국소비자원 피해구제 절차 안내는 소비자피해가 생기면 먼저 소비자상담을 신청하고, 해결되지 않으면 피해구제를 신청하라고 설명한다.",
+      "steps": [
+        "거래 경위와 증빙을 정리해 소비자상담을 먼저 신청한다.",
+        "상담으로 해결되지 않으면 피해구제 신청 단계로 넘어간다."
+      ],
+      "contact": "1372"
+    },
+    {
+      "chunk_id": "odr_case_tracking",
+      "action_topics": ["online_trade", "cash_voucher"],
+      "situations": ["victimized"],
+      "trigger_features": ["온라인 피해구제", "진행상황 확인", "자료제출", "의견 교환"],
+      "summary": "온라인 피해구제에서는 진행상황 확인, 자료제출, 담당자와 의견 교환을 할 수 있다.",
+      "content": "피해구제 절차 안내는 온라인 피해구제에서 사건 진행상황 확인, 자료제출, 담당자와 의견 교환 등을 할 수 있다고 안내한다.",
+      "steps": [
+        "본인인증 후 온라인 피해구제 메뉴를 확인한다.",
+        "진행상황 확인과 자료 제출, 문의 등록 기능을 활용한다."
+      ]
+    }
+  ]
+}
