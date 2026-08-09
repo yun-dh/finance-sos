@@ -199,8 +199,13 @@ def load_knowledge_catalog(
             issues.append(_issue(path, "invalid_document_root", type(source).__name__))
             continue
 
-        atomic_chunks = source.get("guidance_chunks")
-        if isinstance(atomic_chunks, list):
+        if "guidance_chunks" in source:
+            atomic_chunks = source.get("guidance_chunks")
+            if not isinstance(atomic_chunks, list):
+                issues.append(
+                    _issue(path, "invalid_guidance_chunks", type(atomic_chunks).__name__)
+                )
+                continue
             loaded_chunks, loaded_issues = _load_atomic_document(path, source, atomic_chunks)
             chunks.extend(loaded_chunks)
             issues.extend(loaded_issues)

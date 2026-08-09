@@ -112,6 +112,27 @@ def test_invalid_new_schema_chunk_adds_issue_and_skips_only_bad_chunk(tmp_path) 
     assert issues[0].code == "missing_chunk_fields"
 
 
+def test_guidance_chunks_wrong_container_adds_issue_and_skips_file(tmp_path) -> None:
+    source = {
+        "document_id": "official_transfer",
+        "title": "송금 피해 대응",
+        "institution": "공식기관",
+        "source_url": "https://official.example/transfer",
+        "verified_at": "2026-08-09",
+        "guidance_chunks": {"chunk_id": "not-a-list"},
+        "content": ["이 레거시 문단으로 폴백하면 안 된다."],
+    }
+    (tmp_path / "wrong_container.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+    chunks, issues = load_knowledge_catalog(tmp_path)
+
+    assert chunks == []
+    assert len(issues) == 1
+    assert issues[0].code == "invalid_guidance_chunks"
+
+
 def test_legacy_branch_does_not_apply_new_schema_validation(tmp_path) -> None:
     source = {
         "document_id": "",
