@@ -1,0 +1,50 @@
+{
+  "document_id": "police_integrated_1394",
+  "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1002&q_bbscttSn=20260202072152883",
+  "institution": "경찰청",
+  "title": "통합대응단 대표번호 1394 운영 개시",
+  "published_at": "2026-02-02",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "integrated_contact",
+      "action_topics": ["general_stop"],
+      "situations": ["suspicious", "victimized"],
+      "trigger_features": ["1394", "통합대응단", "신고", "상담"],
+      "summary": "피싱 의심이나 피해가 있으면 전기통신금융사기 통합대응단 1394로 신고·상담을 시작할 수 있다.",
+      "content": "경찰청은 전기통신금융사기 통합대응단 대표번호 1394 운영을 안내하며, 의심 연락이나 피해 상황에서 신고·상담 창구로 활용할 수 있다고 설명한다.",
+      "steps": [
+        "추가 송금·설치·인증을 멈춘다.",
+        "전기통신금융사기 통합대응단 1394로 신고·상담을 요청한다."
+      ],
+      "contact": "1394"
+    },
+    {
+      "chunk_id": "recent_transfer_report",
+      "action_topics": ["transfer_stop"],
+      "situations": ["victimized"],
+      "trigger_features": ["최근 송금", "지급정지", "피해 신고", "1394"],
+      "summary": "최근 송금 피해가 의심되면 1394 신고·상담과 함께 금융회사 긴급조치를 바로 확인한다.",
+      "content": "최근 송금이 있었던 전기통신금융사기 피해는 통합대응단 신고·상담과 함께 금융회사 긴급 조치를 신속히 확인하는 흐름이 필요하다.",
+      "steps": [
+        "거래 금융회사에 피해 사실을 알리고 긴급 조치를 확인한다.",
+        "1394로 신고·상담해 다음 절차를 안내받는다."
+      ],
+      "contact": "1394"
+    },
+    {
+      "chunk_id": "suspicious_contact_report",
+      "action_topics": ["impersonation_verification"],
+      "situations": ["suspicious"],
+      "trigger_features": ["의심 전화", "의심 문자", "사칭", "1394"],
+      "summary": "사칭이 의심되는 전화·문자만 받은 경우에도 1394로 상담해 공식 확인 절차를 시작할 수 있다.",
+      "content": "피싱 등 범죄가 의심되는 전화·문자만 받은 상황이라도 통합대응단 1394를 통해 신고·상담을 시작할 수 있다.",
+      "steps": [
+        "상대 요구에 응답하거나 추가 정보를 보내지 않는다.",
+        "1394로 연락해 의심 연락 유형과 확인 절차를 상담한다."
+      ],
+      "contact": "1394"
+    }
+  ]
+}

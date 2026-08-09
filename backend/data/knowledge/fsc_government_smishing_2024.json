@@ -1,0 +1,35 @@
+{
+  "document_id": "fsc_government_smishing_2024",
+  "source_url": "https://www.fsc.go.kr/po010103/81462",
+  "institution": "금융위원회",
+  "title": "정부부처·유관기관 직원을 사칭한 스미싱 소비자 경보",
+  "published_at": "2024-01-12",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "ceremony_link_stop",
+      "action_topics": ["smishing_quishing"],
+      "situations": ["suspicious"],
+      "trigger_features": ["부고", "청첩장", "정부부처 사칭", "URL 클릭 금지"],
+      "summary": "부고·청첩장 등을 사칭한 URL은 정부부처 관련 연락처럼 보여도 클릭하지 않는다.",
+      "content": "금융위는 정부부처·유관기관 직원을 사칭한 부고·청첩장형 스미싱에서 출처가 의심스러운 URL을 절대 클릭하지 말라고 경고한다.",
+      "steps": [
+        "문자나 메신저의 URL을 누르지 않는다.",
+        "연락이 사실인지 다른 공식 연락처로 따로 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "account_check_after_exposure",
+      "action_topics": ["identity_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["개인정보 탈취", "연락처 유출", "2차 피해", "계정 점검"],
+      "summary": "링크 클릭 후 개인정보가 탈취됐을 수 있으면 본인 계정과 명의 정보 이상 여부를 점검한다.",
+      "content": "사칭 스미싱은 연락처와 개인정보 탈취 뒤 2차·3차 피해로 이어질 수 있어, 클릭 후에는 본인 계정과 명의 정보 이상 여부를 확인해야 한다.",
+      "steps": [
+        "노출됐을 수 있는 개인정보 범위를 정리한다.",
+        "본인 계정과 명의 상태를 공식 조회 서비스에서 확인한다."
+      ]
+    }
+  ]
+}

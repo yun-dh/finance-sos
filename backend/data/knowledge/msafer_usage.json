@@ -1,0 +1,23 @@
+{
+  "document_id": "msafer_usage",
+  "source_url": "https://msafer.or.kr/notice/detail.do?serial=1194",
+  "institution": "엠세이퍼",
+  "title": "엠세이퍼 서비스 이용 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "online_offline_apply",
+      "action_topics": ["identity_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["온라인 신청", "오프라인 신청", "이용 안내", "엠세이퍼"],
+      "summary": "엠세이퍼 서비스는 온라인 안내를 확인하고 필요시 오프라인 지원 경로도 함께 확인한다.",
+      "content": "엠세이퍼 공지 안내는 서비스 이용 시 온라인 절차를 우선 확인하되, 필요하면 오프라인 지원 경로를 함께 확인하도록 안내한다.",
+      "steps": [
+        "온라인 서비스 이용 절차를 먼저 확인한다.",
+        "처리가 어렵다면 안내된 오프라인 지원 경로를 확인한다."
+      ]
+    }
+  ]
+}

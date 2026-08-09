@@ -1,11 +1,35 @@
 {
+  "document_id": "police_ecrm_cyber_types",
   "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/cyber1",
   "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
   "title": "사이버사기 유형 분류",
   "published_at": "",
-  "case_summary": "물품·용역을 제공할 것처럼 속인 뒤 금품을 편취하는 직거래·쇼핑몰·게임 등 온라인 거래 사기 유형입니다.",
-  "content": [
-    "경찰청은 정보통신망을 이용해 물품·용역을 제공할 것처럼 속이고 금품을 편취하는 행위를 사이버사기로 분류하며, 직거래 사기·쇼핑몰 사기·게임 사기·기타 사이버사기 유형을 안내한다.",
-    "온라인 기망과 오프라인 거래가 결합된 경우에는 사이버범죄 신고 대상과 민사상 분쟁 여부가 달라질 수 있으므로, 서비스는 최종 법적 판단을 단정하지 않고 공식 상담을 안내해야 한다."
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": true,
+  "guidance_chunks": [
+    {
+      "chunk_id": "direct_trade_classification",
+      "action_topics": ["online_trade"],
+      "situations": ["suspicious", "victimized"],
+      "trigger_features": ["직거래", "중고거래", "판매자", "입금"],
+      "summary": "물품·용역 제공을 약속하고 돈을 받는 직거래형 온라인 사기는 ECRM의 사이버사기 분류 대상이다.",
+      "content": "직거래나 중고거래에서 물품 제공을 약속하고 돈을 받은 뒤 잠적하는 유형은 ECRM이 안내하는 사이버사기 분류에 해당한다.",
+      "steps": [
+        "거래 내역과 판매자 정보를 정리한다.",
+        "온라인 거래 사기 유형에 맞는 공식 신고·상담 경로를 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "shopping_mall_classification",
+      "action_topics": ["online_trade"],
+      "situations": ["suspicious", "victimized"],
+      "trigger_features": ["쇼핑몰", "미배송", "판매자 연락두절", "사기"],
+      "summary": "쇼핑몰·게임 등 정보통신망 기반 거래에서 대금만 편취하는 유형도 사이버사기 분류에 포함된다.",
+      "content": "쇼핑몰 사기, 게임 사기 등 정보통신망을 이용해 물품·서비스 제공 없이 금품을 편취하는 유형은 ECRM의 사이버사기 안내 범주에 포함된다.",
+      "steps": [
+        "주문내역·결제내역·판매자 연락 기록을 모은다.",
+        "공식 분류를 참고해 신고 유형을 선택하되 법적 판단을 단정하지 않는다."
+      ]
+    }
   ]
 }

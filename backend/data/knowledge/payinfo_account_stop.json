@@ -1,0 +1,35 @@
+{
+  "document_id": "payinfo_account_stop",
+  "source_url": "https://www.payinfo.or.kr/gateAcct.html",
+  "institution": "금융결제원",
+  "title": "어카운트인포 서비스",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "all_account_stop",
+      "action_topics": ["transfer_stop"],
+      "situations": ["victimized"],
+      "trigger_features": ["본인계좌일괄지급정지", "계좌 지급정지", "어카운트인포", "긴급 차단"],
+      "summary": "피해가 의심되면 어카운트인포의 본인계좌일괄지급정지 기능을 확인한다.",
+      "content": "어카운트인포는 본인계좌일괄지급정지 메뉴를 제공하므로, 피해가 의심되면 본인 계좌 긴급 차단 가능 여부를 확인할 수 있다.",
+      "steps": [
+        "어카운트인포에서 본인계좌일괄지급정지 메뉴를 확인한다.",
+        "필요한 인증 후 대상 계좌의 긴급 정지 가능 여부를 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "account_loan_check",
+      "action_topics": ["identity_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["계좌통합조회", "대출정보 조회", "카드정보 조회", "모르는 계좌"],
+      "summary": "모르는 계좌·대출이 걱정되면 어카운트인포에서 계좌·대출·카드 현황을 함께 조회한다.",
+      "content": "어카운트인포는 계좌통합조회와 함께 보험·카드·대출 정보 조회 기능을 제공하므로 명의 도용 여부 점검에 활용할 수 있다.",
+      "steps": [
+        "계좌통합조회로 본인 계좌 현황을 확인한다.",
+        "대출정보와 카드정보도 함께 조회해 이상 내역을 점검한다."
+      ]
+    }
+  ]
+}

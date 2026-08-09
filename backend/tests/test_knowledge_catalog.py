@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from pathlib import Path
 
 from app.services.knowledge_catalog import (
     ALLOWED_GUIDANCE_TOPICS,
@@ -8,6 +9,9 @@ from app.services.knowledge_catalog import (
     load_knowledge_catalog,
     validate_knowledge_catalog,
 )
+
+
+KNOWLEDGE_DIR = Path(__file__).resolve().parents[1] / "data" / "knowledge"
 
 
 def test_loads_atomic_guidance_chunks(tmp_path) -> None:
@@ -162,6 +166,22 @@ def test_legacy_branch_does_not_apply_new_schema_validation(tmp_path) -> None:
 def test_exports_allowed_guidance_topics() -> None:
     assert "transfer_stop" in ALLOWED_GUIDANCE_TOPICS
     assert "general_stop" in ALLOWED_GUIDANCE_TOPICS
+
+
+def test_core_guidance_topics_have_required_coverage() -> None:
+    stats = validate_knowledge_catalog(
+        KNOWLEDGE_DIR,
+        min_documents=21,
+        min_chunks=49,
+    )
+
+    assert stats.chunks_by_topic["transfer_stop"] >= 5
+    assert stats.chunks_by_topic["card_payment"] >= 4
+    assert stats.chunks_by_topic["identity_exposure"] >= 6
+    assert stats.chunks_by_topic["credential_exposure"] >= 2
+    assert stats.chunks_by_topic["malicious_app"] >= 5
+    assert stats.chunks_by_topic["smishing_quishing"] >= 6
+    assert stats.chunks_by_topic["general_stop"] >= 1
 
 
 def test_validation_rejects_duplicate_document_ids(tmp_path) -> None:

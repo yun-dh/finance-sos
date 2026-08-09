@@ -1,0 +1,24 @@
+{
+  "document_id": "eprivacy_cleanup",
+  "source_url": "https://www.eprivacy.go.kr",
+  "institution": "개인정보보호위원회·한국인터넷진흥원",
+  "title": "e프라이버시 클린서비스",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "signup_lookup_and_withdrawal",
+      "action_topics": ["identity_exposure"],
+      "situations": ["victimized"],
+      "trigger_features": ["본인확인 내역 조회", "웹사이트 회원 탈퇴", "e프라이버시", "1433-25"],
+      "summary": "명의가 도용됐을 수 있으면 e프라이버시에서 본인확인 내역과 웹사이트 가입·탈퇴 정리를 확인한다.",
+      "content": "e프라이버시 클린서비스는 본인확인 내역 조회와 웹사이트 회원 탈퇴 기능을 제공해, 명의 도용이 의심될 때 가입 흔적을 점검하고 정리할 수 있게 한다.",
+      "steps": [
+        "본인확인 후 본인확인 내역을 조회한다.",
+        "불필요하거나 의심되는 웹사이트 가입 내역이 있으면 회원 탈퇴 절차를 진행한다."
+      ],
+      "contact": "1433-25"
+    }
+  ]
+}

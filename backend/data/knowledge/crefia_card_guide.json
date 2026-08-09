@@ -1,0 +1,35 @@
+{
+  "document_id": "crefia_card_guide",
+  "source_url": "https://gongsi.crefia.or.kr/portal/financialProdInfo/cardProd",
+  "institution": "여신금융협회",
+  "title": "신용카드상품 공시 및 이용자 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "card_loss_prevention",
+      "action_topics": ["card_payment"],
+      "situations": ["suspicious"],
+      "trigger_features": ["카드 서명", "비밀번호 관리", "승인 SMS", "분실 예방"],
+      "summary": "카드 분실·도난 예방을 위해 서명, 비밀번호 관리, 승인 SMS 같은 기본 보호 조치를 점검한다.",
+      "content": "여신금융협회 카드 이용자 안내는 카드 서명, 비밀번호 관리, 승인내역 SMS 이용 등 기본적인 분실·도난 예방 수칙을 강조한다.",
+      "steps": [
+        "카드 서명과 비밀번호 관리 상태를 점검한다.",
+        "승인내역 SMS 등 즉시 확인 수단을 설정한다."
+      ]
+    },
+    {
+      "chunk_id": "card_unauthorized_use",
+      "action_topics": ["card_payment"],
+      "situations": ["victimized"],
+      "trigger_features": ["부정사용", "분실·도난 신고", "카드사 신고", "문자 알림"],
+      "summary": "부정사용이나 분실·도난을 알게 되면 즉시 카드사에 신고하고 승인내역을 확인한다.",
+      "content": "카드 이용자 안내는 카드 분실·도난이나 부정사용을 알게 되는 즉시 카드사에 신고하고, 승인내역을 빠르게 확인해 추가 피해를 줄이라고 안내한다.",
+      "steps": [
+        "해당 카드사에 즉시 분실·도난 또는 부정사용 사실을 신고한다.",
+        "최근 승인내역을 확인해 추가 피해 여부를 점검한다."
+      ]
+    }
+  ]
+}

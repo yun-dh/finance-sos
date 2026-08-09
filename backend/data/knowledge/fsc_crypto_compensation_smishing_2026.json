@@ -1,0 +1,35 @@
+{
+  "document_id": "fsc_crypto_compensation_smishing_2026",
+  "source_url": "https://www.fsc.go.kr/no010101/86271",
+  "institution": "금융위원회",
+  "title": "빗썸 오지급 보상 안내의 URL링크는 사기입니다",
+  "published_at": "2026-02-12",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "compensation_link_stop",
+      "action_topics": ["investment_crypto"],
+      "situations": ["suspicious"],
+      "trigger_features": ["가상자산", "오지급 보상", "보상 URL", "피해사실 조회"],
+      "summary": "가상자산 거래소 보상·조회 명목의 URL은 먼저 의심하고 클릭하지 않는다.",
+      "content": "금융위는 가상자산 거래소 오지급 보상이나 피해사실 조회를 내세운 URL 링크를 사기 가능성이 높은 스미싱으로 경고한다.",
+      "steps": [
+        "보상·조회 명목 URL을 클릭하지 않는다.",
+        "거래소 공지와 공식 앱에서만 고객 안내 여부를 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "crypto_message_report",
+      "action_topics": ["smishing_quishing"],
+      "situations": ["suspicious"],
+      "trigger_features": ["보호나라", "스미싱 신고", "가상자산 메시지", "신고"],
+      "summary": "가상자산 보상 사칭 문자를 받으면 보호나라 확인과 신속한 신고를 이어간다.",
+      "content": "금융위는 오지급 보상 사칭 스미싱이 의심되면 보호나라 서비스를 통해 확인하고 피해 발생 시 신속한 신고를 하라고 안내한다.",
+      "steps": [
+        "의심 문자 내용을 보존한다.",
+        "보호나라나 공식 신고 창구로 의심 메시지를 확인·신고한다."
+      ]
+    }
+  ]
+}

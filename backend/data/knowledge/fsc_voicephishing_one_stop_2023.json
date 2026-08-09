@@ -1,0 +1,36 @@
+{
+  "document_id": "fsc_voicephishing_one_stop_2023",
+  "source_url": "https://www.fsc.go.kr/po010101/80830",
+  "institution": "금융위원회",
+  "title": "보이스피싱 원스톱 대응 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "emergency_report",
+      "action_topics": ["transfer_stop"],
+      "situations": ["victimized"],
+      "trigger_features": ["원스톱", "긴급 신고", "송금 피해", "지급정지"],
+      "summary": "송금 피해가 발생했다면 원스톱 신고 체계를 통해 긴급 신고와 금융회사 조치를 빠르게 연결한다.",
+      "content": "금융위의 원스톱 대응 안내는 보이스피싱 송금 피해가 발생한 경우 긴급 신고와 금융회사 조치를 신속히 연결하는 흐름을 강조한다.",
+      "steps": [
+        "거래 금융회사에 먼저 피해 사실을 알린다.",
+        "공식 원스톱 신고·상담 창구 안내에 따라 후속 절차를 진행한다."
+      ],
+      "contact": "1394"
+    },
+    {
+      "chunk_id": "integrated_case_intake",
+      "action_topics": ["police_evidence"],
+      "situations": ["victimized"],
+      "trigger_features": ["사건 접수", "통합 안내", "피해 자료", "신고 절차"],
+      "summary": "원스톱 대응은 사건 접수에 필요한 피해 정보와 자료를 한 번에 정리해 두는 데 도움이 된다.",
+      "content": "원스톱 대응 절차를 이용할 때는 피해 사실, 거래 정보, 대화 기록 등 사건 접수에 필요한 자료를 함께 정리해 두는 것이 중요하다.",
+      "steps": [
+        "피해 금액·계좌·연락 기록을 한 번에 정리한다.",
+        "안내받은 공식 접수 경로에 맞춰 자료를 제출한다."
+      ]
+    }
+  ]
+}

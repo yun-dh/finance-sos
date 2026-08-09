@@ -1,0 +1,48 @@
+{
+  "document_id": "fsc_malicious_app_response",
+  "source_url": "https://www.fsc.go.kr/edu/news/83085",
+  "institution": "금융위원회",
+  "title": "악성앱 감염 대응 안내",
+  "published_at": "",
+  "verified_at": "2026-08-09",
+  "include_in_similar_cases": false,
+  "guidance_chunks": [
+    {
+      "chunk_id": "malicious_app_scan",
+      "action_topics": ["malicious_app"],
+      "situations": ["victimized"],
+      "trigger_features": ["악성앱", "보안검사", "탐지", "삭제"],
+      "summary": "악성 앱 감염이 의심되면 보안검사와 탐지 절차를 먼저 진행한다.",
+      "content": "금융위 악성앱 대응 안내는 기기 이상이 있을 때 보안검사나 탐지 절차를 통해 악성 앱 존재 여부를 먼저 확인하라고 설명한다.",
+      "steps": [
+        "휴대전화 보안검사 기능이나 신뢰 가능한 탐지 절차를 실행한다.",
+        "의심 앱이 확인되면 삭제 여부를 확인한다."
+      ]
+    },
+    {
+      "chunk_id": "phone_reset",
+      "action_topics": ["malicious_app"],
+      "situations": ["victimized"],
+      "trigger_features": ["초기화", "기기 이상", "휴대전화 재설정", "감염"],
+      "summary": "악성 앱 정리가 어렵거나 기기 이상이 계속되면 휴대전화 재설정·점검을 검토한다.",
+      "content": "악성 앱 감염 후 휴대전화 이상이 지속되면 초기화나 전문 점검 같은 더 강한 정리 절차가 필요할 수 있다.",
+      "steps": [
+        "중요 자료 백업 가능 여부를 먼저 확인한다.",
+        "공식 안내에 따라 초기화 또는 전문 점검 절차를 진행한다."
+      ]
+    },
+    {
+      "chunk_id": "account_payment_stop",
+      "action_topics": ["transfer_stop"],
+      "situations": ["victimized"],
+      "trigger_features": ["계좌 지급정지", "결제 차단", "금융피해", "악성앱"],
+      "summary": "악성 앱 이후 금융피해가 우려되면 계좌·결제 수단의 긴급 차단 여부를 함께 확인한다.",
+      "content": "악성 앱 감염으로 금융거래 정보가 노출됐을 수 있으면 거래 금융회사에 연락해 계좌·결제 수단의 긴급 조치를 함께 확인해야 한다.",
+      "steps": [
+        "거래 금융회사에 악성 앱 노출 사실을 알린다.",
+        "계좌·카드 등의 긴급 차단이나 점검 필요 여부를 확인한다."
+      ],
+      "contact": "1394"
+    }
+  ]
+}
