@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from app.services.ocr import mask_sensitive_data
 DEFAULT_KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "data" / "knowledge"
 DEFAULT_CASES_DIR = Path(__file__).resolve().parents[2] / "data" / "cases"
 MIN_CASE_SCORE = 0.2
+logger = logging.getLogger(__name__)
 
 CHANNEL_LABELS = {
     "message": "문자·메신저",
@@ -163,12 +165,14 @@ GUIDANCE_KEYWORD_TOPICS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
 
 @dataclass(frozen=True)
 class KnowledgeResult:
+    document_id: str
     chunk_id: str
     title: str
     description: str
     source_url: str
     institution: str
     published_at: str
+    action_topics: tuple[str, ...]
     similarity: float
 
 
@@ -540,15 +544,31 @@ class KnowledgeRetriever:
             ngram_range=(2, 5),
             sublinear_tf=True,
         )
-        corpus = [f"{chunk.title}\n{chunk.content}" for chunk in self._chunks]
+        corpus = [
+            f"{chunk.title}\n{chunk.summary}\n{chunk.content}\n{' '.join(chunk.trigger_features)}"
+            for chunk in self._chunks
+        ]
         self._matrix = self._vectorizer.fit_transform(corpus)
 
-    def search(self, query: str, top_k: int = 3) -> list[KnowledgeResult]:
+    def search(
+        self,
+        query: str,
+        top_k: int = 3,
+        *,
+        topics: tuple[str, ...] = (),
+        situation: str | None = None,
+    ) -> list[KnowledgeResult]:
         if not query.strip() or self._vectorizer is None or self._matrix is None:
             return []
 
         query_vector = self._vectorizer.transform([query])
         scores = cosine_similarity(query_vector, self._matrix).ravel()
+        if not topics and not situation:
+            return self._search_legacy(scores, top_k)
+
+        return self._search_guidance(scores, top_k, topics=topics, situation=situation)
+
+    def _search_legacy(self, scores: Any, top_k: int) -> list[KnowledgeResult]:
         ranked_indices = sorted(
             range(len(self._chunks)),
             key=lambda index: scores[index],
@@ -566,25 +586,97 @@ class KnowledgeRetriever:
             if source_key in seen_sources:
                 continue
             seen_sources.add(source_key)
-            results.append(
-                KnowledgeResult(
-                    chunk_id=chunk.chunk_id,
-                    title=chunk.title,
-                    description=chunk.summary or chunk.content,
-                    source_url=chunk.source_url,
-                    institution=chunk.institution,
-                    published_at=chunk.published_at,
-                    similarity=round(score, 4),
-                )
-            )
+            results.append(self._build_result(chunk, score))
             if len(results) >= top_k:
                 break
         return results
 
+    def _search_guidance(
+        self,
+        lexical_scores: Any,
+        top_k: int,
+        *,
+        topics: tuple[str, ...],
+        situation: str | None,
+    ) -> list[KnowledgeResult]:
+        candidate_indices = self._candidate_indices(topics=topics, situation=situation)
+        effective_topics = topics
+        if not candidate_indices and situation and topics:
+            effective_topics = ("general_stop",)
+            candidate_indices = self._candidate_indices(
+                topics=effective_topics,
+                situation=situation,
+            )
+
+        ranked_candidates: list[tuple[float, int]] = []
+        effective_topic_set = set(effective_topics)
+        for index in candidate_indices:
+            chunk = self._chunks[index]
+            topic_overlap = effective_topic_set.intersection(chunk.action_topics)
+            topic_score = (
+                len(topic_overlap) / len(chunk.action_topics)
+                if chunk.action_topics
+                else 0.0
+            )
+            lexical_score = float(lexical_scores[index])
+            combined_score = (0.75 * lexical_score) + (0.25 * topic_score)
+            ranked_candidates.append((combined_score, index))
+
+        ranked_candidates.sort(key=lambda item: item[0], reverse=True)
+
+        results: list[KnowledgeResult] = []
+        seen_sources: set[str] = set()
+        for score, index in ranked_candidates:
+            chunk = self._chunks[index]
+            source_key = chunk.source_url or f"{chunk.institution}:{chunk.title}"
+            if source_key in seen_sources:
+                continue
+            seen_sources.add(source_key)
+            results.append(self._build_result(chunk, score))
+            if len(results) >= top_k:
+                break
+        return results
+
+    def _candidate_indices(
+        self,
+        *,
+        topics: tuple[str, ...],
+        situation: str | None,
+    ) -> list[int]:
+        topic_set = set(topics)
+        candidate_indices: list[int] = []
+        for index, chunk in enumerate(self._chunks):
+            if situation and situation not in chunk.situations:
+                continue
+            if topic_set and not topic_set.intersection(chunk.action_topics):
+                continue
+            candidate_indices.append(index)
+        return candidate_indices
+
+    def _build_result(self, chunk: KnowledgeChunk, score: float) -> KnowledgeResult:
+        return KnowledgeResult(
+            document_id=chunk.document_id,
+            chunk_id=chunk.chunk_id,
+            title=chunk.title,
+            description=chunk.summary or chunk.content,
+            source_url=chunk.source_url,
+            institution=chunk.institution,
+            published_at=chunk.published_at,
+            action_topics=chunk.action_topics,
+            similarity=round(score, 4),
+        )
+
     def _load_chunks(self) -> list[KnowledgeChunk]:
         if not self.knowledge_dir.exists():
             return []
-        chunks, _issues = load_knowledge_catalog(self.knowledge_dir)
+        chunks, issues = load_knowledge_catalog(self.knowledge_dir)
+        for issue in issues:
+            logger.warning(
+                "knowledge catalog issue path=%s code=%s message=%s",
+                issue.path,
+                issue.code,
+                issue.message,
+            )
         if self.include_for_guidance:
             return chunks
         return [chunk for chunk in chunks if chunk.include_in_similar_cases]

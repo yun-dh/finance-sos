@@ -28,6 +28,37 @@ def write_case_fixture(tmp_path, case_id: str, features: list[str]) -> None:
     )
 
 
+def write_guidance_fixture(
+    tmp_path,
+    *,
+    document_id: str,
+    topic: str,
+    situations: list[str],
+    content: str,
+) -> None:
+    source = {
+        "document_id": document_id,
+        "title": f"{document_id} 안내",
+        "institution": "공식기관",
+        "source_url": f"https://official.example/{document_id}",
+        "verified_at": "2026-08-09",
+        "guidance_chunks": [
+            {
+                "chunk_id": "guidance",
+                "action_topics": [topic],
+                "situations": situations,
+                "trigger_features": content.split(),
+                "summary": content,
+                "content": content,
+                "steps": [content],
+            }
+        ],
+    }
+    (tmp_path / f"{document_id}.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+
 def test_retrieval_query_combines_answers_and_masked_ocr() -> None:
     request = AnalyzeRequest(
         situation="suspicious",
@@ -161,6 +192,72 @@ def test_guidance_retriever_can_include_documents_excluded_from_similar_cases(tm
 
     assert len(results) == 1
     assert results[0].source_url == "https://official.example/evidence"
+
+
+def test_guidance_search_filters_by_topic_and_situation(tmp_path) -> None:
+    write_guidance_fixture(
+        tmp_path,
+        document_id="transfer",
+        topic="transfer_stop",
+        situations=["victimized"],
+        content="송금 완료 후 지급정지를 요청한다.",
+    )
+    write_guidance_fixture(
+        tmp_path,
+        document_id="malware",
+        topic="malicious_app",
+        situations=["victimized"],
+        content="원격제어 악성 앱을 중단하고 기기를 점검한다.",
+    )
+
+    results = KnowledgeRetriever(tmp_path, include_for_guidance=True).search(
+        "송금 완료 원격제어",
+        top_k=3,
+        topics=("malicious_app",),
+        situation="victimized",
+    )
+
+    assert [result.document_id for result in results] == ["malware"]
+
+
+def test_guidance_search_uses_general_stop_only_when_specific_topic_is_missing(tmp_path) -> None:
+    write_guidance_fixture(
+        tmp_path,
+        document_id="general",
+        topic="general_stop",
+        situations=["suspicious", "victimized"],
+        content="추가 행동을 중단하고 공식 기관에 확인한다.",
+    )
+
+    results = KnowledgeRetriever(tmp_path, include_for_guidance=True).search(
+        "처음 보는 요청",
+        topics=("investment_crypto",),
+        situation="suspicious",
+    )
+
+    assert results[0].document_id == "general"
+
+
+def test_legacy_unfiltered_search_keeps_tfidf_similarity_semantics(tmp_path) -> None:
+    source = {
+        "source_url": "https://official.example/smishing",
+        "institution": "공식기관",
+        "title": "스미싱 대응 안내",
+        "published_at": "2026-01-01",
+        "content": [
+            "출처가 불분명한 링크와 악성 앱 설치를 요구하는 문자를 주의하세요.",
+            "피해가 의심되면 공식 상담 창구에 신고하세요.",
+        ],
+    }
+    (tmp_path / "smishing.json").write_text(
+        json.dumps(source, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    retriever = KnowledgeRetriever(tmp_path)
+    results = retriever.search("스미싱 링크", top_k=1)
+
+    assert results[0].similarity > 0
 
 
 def test_guidance_query_adds_concrete_victim_response_terms() -> None:
