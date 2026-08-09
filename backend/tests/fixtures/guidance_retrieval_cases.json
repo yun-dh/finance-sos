@@ -1,0 +1,272 @@
+[
+  {
+    "case_id": "transfer_completed",
+    "request": {"situation": "victimized", "answers": {"financial_loss": "transfer"}},
+    "query": "계좌이체를 완료했고 방금 사기임을 알았습니다.",
+    "expected_topics": ["transfer_stop", "police_evidence"],
+    "expected_chunk_ids": ["fsc_voice_phishing_2026:transfer_aftercare"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "unknown_card_payment",
+    "request": {"situation": "victimized", "answers": {"financial_loss": "payment"}, "ocr_text": "모르는 카드 결제 승인"},
+    "query": "카드 부정사용 모르는 승인내역을 확인했습니다.",
+    "expected_topics": ["card_payment", "police_evidence"],
+    "expected_chunk_ids": ["crefia_card_guide:card_unauthorized_use"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "card_details_exposed",
+    "request": {"situation": "victimized", "answers": {"exposed_info": ["card_details"]}},
+    "query": "카드정보 노출로 부정사용이 걱정되어 카드 재발급을 확인하고 싶습니다.",
+    "expected_topics": ["card_payment", "police_evidence"],
+    "expected_chunk_ids": ["ecrm_integrated_fincrime:card_reissue"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "otp_exposed",
+    "request": {"situation": "victimized", "answers": {"exposed_info": ["verification_code"]}},
+    "query": "인증번호와 OTP를 전달해 계정정보가 노출됐고 개인정보노출자 사고예방시스템을 확인하고 싶습니다.",
+    "expected_topics": ["credential_exposure", "police_evidence"],
+    "expected_chunk_ids": ["ecrm_integrated_fincrime:personal_exposure_register"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "credentials_exposed",
+    "request": {"situation": "victimized", "answers": {"exposed_info": ["credentials"]}},
+    "query": "금융앱 로그인 아이디와 비밀번호를 입력했습니다.",
+    "expected_topics": ["credential_exposure", "police_evidence"],
+    "expected_chunk_ids": ["privacy_leak_check:breach_lookup"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "identity_photo_exposed",
+    "request": {"situation": "victimized", "answers": {"exposed_info": ["identity_document"]}},
+    "query": "신분증 사진이 노출되어 개인정보노출자 사고예방시스템 등록과 재발급을 확인하고 싶습니다.",
+    "expected_topics": ["identity_exposure", "police_evidence"],
+    "expected_chunk_ids": ["ecrm_integrated_fincrime:personal_exposure_register"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "phone_line_identity_risk",
+    "request": {"situation": "victimized", "ocr_text": "내 명의 휴대폰이 개통됐습니다"},
+    "query": "명의도용으로 내 명의 휴대폰이 신규 개통되어 가입제한서비스를 확인하고 싶습니다.",
+    "expected_topics": ["identity_exposure", "police_evidence"],
+    "expected_chunk_ids": ["msafer_guide:new_line_block"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "unknown_account_opened",
+    "request": {"situation": "victimized", "ocr_text": "모르는 계좌와 대출이 개설됨"},
+    "query": "모르는 계좌와 대출이 개설됐습니다.",
+    "expected_topics": ["identity_exposure", "police_evidence"],
+    "expected_chunk_ids": ["payinfo_account_stop:account_loan_check"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "malicious_app_installed",
+    "request": {"situation": "victimized", "answers": {"app_action": ["installed"]}},
+    "query": "사기범의 안내로 악성 앱을 설치했습니다.",
+    "expected_topics": ["malicious_app", "police_evidence"],
+    "expected_chunk_ids": ["fsc_smishing_security_2025:malicious_app_cleanup"],
+    "forbidden_top_topics": ["loan_fee", "online_trade"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "remote_control_allowed",
+    "request": {"situation": "victimized", "answers": {"app_action": ["remote_control"]}},
+    "query": "원격제어 앱으로 휴대폰 화면을 보여주고 금융정보를 노출했습니다.",
+    "expected_topics": ["malicious_app", "police_evidence"],
+    "expected_chunk_ids": ["police_malicious_app:remote_control_finance_pause"],
+    "forbidden_top_topics": ["loan_fee", "online_trade"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "phone_abnormal_after_app",
+    "request": {"situation": "victimized", "answers": {"device_status": "phone_abnormal"}},
+    "query": "악성앱 감염 뒤 기기 이상이 있어 휴대전화 재설정과 초기화를 확인하고 싶습니다.",
+    "expected_topics": ["malicious_app", "police_evidence"],
+    "expected_chunk_ids": ["fsc_malicious_app_response:phone_reset"],
+    "forbidden_top_topics": ["loan_fee", "online_trade"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "message_link_clicked",
+    "request": {"situation": "suspicious", "answers": {"digital_action": ["link_clicked"]}},
+    "query": "문자에 있는 링크를 눌렀지만 아직 송금하지 않았습니다.",
+    "expected_topics": ["smishing_quishing"],
+    "expected_chunk_ids": ["fsc_smishing_security_2025:link_stop"],
+    "forbidden_top_topics": ["loan_fee", "online_trade"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "qr_scanned",
+    "request": {"situation": "suspicious", "answers": {"digital_action": ["qr_scanned"]}},
+    "query": "문자 속 QR코드를 스캔하라는 안내를 받았습니다.",
+    "expected_topics": ["smishing_quishing"],
+    "expected_chunk_ids": ["kisa_smishing_quishing:quishing_stop"],
+    "forbidden_top_topics": ["loan_fee", "online_trade"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "attachment_opened",
+    "request": {"situation": "suspicious", "answers": {"digital_action": ["attachment_opened"]}, "ocr_text": "악성 앱 설치"},
+    "query": "스미싱 문자 첨부파일을 열었고 118에 신고하고 싶습니다.",
+    "expected_topics": ["malicious_app", "smishing_quishing"],
+    "expected_chunk_ids": ["kisa_smishing_quishing:smishing_report_118"],
+    "forbidden_top_topics": ["loan_fee", "online_trade"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "law_enforcement_claim",
+    "request": {"situation": "suspicious", "answers": {"caller_claim": "law_enforcement"}},
+    "query": "경찰이라고 전화해 본인 확인과 계좌 이동을 요구했습니다.",
+    "expected_topics": ["impersonation_verification"],
+    "expected_chunk_ids": ["police_voice_reconstruction:institution_verify"],
+    "forbidden_top_topics": ["loan_fee", "online_trade"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "financial_institution_claim",
+    "request": {"situation": "suspicious", "answers": {"caller_claim": "financial_institution"}},
+    "query": "은행 직원이라고 하며 안전계좌로 이체하라고 했습니다.",
+    "expected_topics": ["impersonation_verification"],
+    "expected_chunk_ids": ["fsc_voice_phishing_2026:official_verification"],
+    "forbidden_top_topics": ["loan_fee", "online_trade"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "family_impersonation",
+    "request": {"situation": "suspicious", "answers": {"caller_claim": "family_or_friend"}},
+    "query": "가족 사칭 전화로 급하게 돈을 보내달라고 해 공식 대표번호로 확인하려 합니다.",
+    "expected_topics": ["impersonation_verification"],
+    "expected_chunk_ids": ["fsc_voice_phishing_2026:official_verification"],
+    "forbidden_top_topics": ["loan_fee", "online_trade"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "used_trade_payment_sent",
+    "request": {"situation": "victimized", "answers": {"trade_status": "payment_sent"}},
+    "query": "중고거래 대금을 보냈지만 판매자가 물건을 보내지 않았습니다.",
+    "expected_topics": ["online_trade", "police_evidence"],
+    "expected_chunk_ids": ["kca_used_trade:victim_evidence"],
+    "forbidden_top_topics": ["malicious_app", "credential_exposure"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "used_trade_missing_delivery",
+    "request": {"situation": "victimized", "answers": {"trade_status": "delivery_missing"}},
+    "query": "중고거래 후 상품이 미배송이고 판매자와 연락이 끊겼습니다.",
+    "expected_topics": ["online_trade", "police_evidence"],
+    "expected_chunk_ids": ["kca_used_trade:victim_evidence"],
+    "forbidden_top_topics": ["malicious_app", "credential_exposure"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "off_platform_payment_request",
+    "request": {"situation": "suspicious", "answers": {"trade_status": "seller_off_platform"}},
+    "query": "중고거래 판매자가 플랫폼 밖으로 계좌이체하라고 합니다.",
+    "expected_topics": ["online_trade"],
+    "expected_chunk_ids": ["kca_used_trade:safe_payment"],
+    "forbidden_top_topics": ["malicious_app", "credential_exposure"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "loan_repayment_request",
+    "request": {"situation": "suspicious", "answers": {"requested_action": ["loan_repayment"]}},
+    "query": "대출 사칭으로 상환금 송금을 먼저 요구했습니다.",
+    "expected_topics": ["loan_fee"],
+    "expected_chunk_ids": ["police_voice_reconstruction:loan_repayment_scam"],
+    "forbidden_top_topics": ["card_payment"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "loan_upfront_fee_request",
+    "request": {"situation": "suspicious", "answers": {"requested_action": ["upfront_fee"]}},
+    "query": "저금리 대출 승인 전에 보증금과 수수료를 선입금하라고 합니다.",
+    "expected_topics": ["loan_fee"],
+    "expected_chunk_ids": ["fsc_loan_voice_webtoon:loan_advance_fee"],
+    "forbidden_top_topics": ["card_payment"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "investment_room_transfer",
+    "request": {"situation": "victimized", "ocr_text": "투자리딩방 원금 보장 후 송금"},
+    "query": "투자 사기로 원금 보장을 약속하고 추가 입금을 요구해 송금했습니다.",
+    "expected_topics": ["investment_crypto", "police_evidence"],
+    "expected_chunk_ids": ["fsc_new_scam_2026:investment_scam_hold"],
+    "forbidden_top_topics": ["card_payment"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "crypto_compensation_link",
+    "request": {"situation": "suspicious", "ocr_text": "코인 오지급 보상 URL"},
+    "query": "코인 오지급 보상을 받으라는 URL을 받았습니다.",
+    "expected_topics": ["investment_crypto"],
+    "expected_chunk_ids": ["fsc_crypto_compensation_smishing_2026:compensation_link_stop"],
+    "forbidden_top_topics": ["card_payment"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "cash_delivery_request",
+    "request": {"situation": "suspicious", "answers": {"financial_loss": "cash_or_asset"}, "ocr_text": "직원에게 현금 전달"},
+    "query": "기관 직원에게 현금을 직접 전달하라고 합니다.",
+    "expected_topics": ["cash_voucher"],
+    "expected_chunk_ids": ["police_voice_reconstruction:cash_delivery_warning"],
+    "forbidden_top_topics": ["loan_fee", "online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "voucher_pin_request",
+    "request": {"situation": "suspicious", "ocr_text": "상품권 핀번호 전송"},
+    "query": "상품권을 구매해 핀번호를 전송하라고 합니다.",
+    "expected_topics": ["cash_voucher"],
+    "expected_chunk_ids": ["fsc_voice_phishing_2026:cash_voucher_warning"],
+    "forbidden_top_topics": ["loan_fee", "online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "police_report_evidence",
+    "request": {"situation": "victimized", "ocr_text": "신고할 이체내역서와 대화내역"},
+    "query": "경찰 신고에 필요한 이체내역서와 대화내역을 준비하고 있습니다.",
+    "expected_topics": ["police_evidence"],
+    "expected_chunk_ids": ["police_ecrm_evidence:evidence_bundle"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "online_report_sequence",
+    "request": {"situation": "victimized", "ocr_text": "ECRM 온라인 신고 후 경찰서 방문"},
+    "query": "ECRM 온라인 접수 후 경찰서 방문과 조사 절차를 알고 싶습니다.",
+    "expected_topics": ["police_evidence"],
+    "expected_chunk_ids": ["ecrm_process:report_sequence"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "ambiguous_contact",
+    "request": {"situation": "suspicious", "additional_info": {"description": "처음 보는 연락을 받음"}},
+    "query": "처음 보는 연락을 받아 사기인지 모르겠습니다.",
+    "expected_topics": ["general_stop"],
+    "expected_chunk_ids": ["police_integrated_1394:integrated_contact"],
+    "forbidden_top_topics": ["transfer_stop", "card_payment", "credential_exposure", "identity_exposure", "malicious_app", "smishing_quishing", "impersonation_verification", "online_trade", "loan_fee", "investment_crypto", "cash_voucher", "police_evidence"],
+    "safety_critical": true
+  },
+  {
+    "case_id": "legacy_transfer_answer",
+    "request": {"situation": "victimized", "answers": {"transfer": "네, 보냈어요"}},
+    "query": "송금 완료 계좌이체 안전계좌 피해로 지급정지를 확인하고 싶습니다.",
+    "expected_topics": ["transfer_stop", "police_evidence"],
+    "expected_chunk_ids": ["fsc_voice_phishing_2026:transfer_aftercare"],
+    "forbidden_top_topics": ["online_trade", "investment_crypto"],
+    "safety_critical": true
+  }
+]
