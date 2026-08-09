@@ -1322,7 +1322,9 @@ function ResultsScreen({
     priority: index + 1,
     label: action.title,
     desc: action.description,
-    contact: null,
+    contact: action.contact ?? null,
+    steps: action.steps ?? [],
+    sources: action.sources ?? [],
     urgent: action.priority === 'now' && level === 'urgent',
   })) ?? [
     {
@@ -1330,6 +1332,8 @@ function ResultsScreen({
       label: '금융회사에 연락하기',
       desc: '거래한 은행 고객센터에 상황을 알리고 계좌 보호를 요청하세요.',
       contact: '금융감독원 1332',
+      steps: [],
+      sources: [],
       urgent: level === 'urgent',
     },
     {
@@ -1337,6 +1341,8 @@ function ResultsScreen({
       label: '지급정지 가능 여부 확인하기',
       desc: '송금 직후라면 지급정지를 신청할 수 있어요. 빠를수록 좋아요.',
       contact: null,
+      steps: [],
+      sources: [],
       urgent: false,
     },
     {
@@ -1344,6 +1350,8 @@ function ResultsScreen({
       label: '경찰 신고 안내 확인하기',
       desc: '피해가 발생한 경우 경찰청 사이버범죄신고시스템에 신고할 수 있어요.',
       contact: '경찰청 182',
+      steps: [],
+      sources: [],
       urgent: false,
     },
     {
@@ -1351,6 +1359,8 @@ function ResultsScreen({
       label: '관련 상담기관 확인하기',
       desc: '금융감독원, 소비자원에서 무료 상담을 받을 수 있어요.',
       contact: '소비자원 1372',
+      steps: [],
+      sources: [],
       urgent: false,
     },
   ]
@@ -1698,6 +1708,52 @@ function ResultsScreen({
                       color: '#1B4FD8',
                     }}>
                       📞 {action.contact}
+                    </div>
+                  )}
+                  {action.steps.length > 0 && (
+                    <div style={{
+                      marginTop: 14,
+                      paddingTop: 14,
+                      borderTop: '1px solid #E2E8F0',
+                    }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>
+                        구체적으로 할 일
+                      </div>
+                      <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {action.steps.map(step => (
+                          <li key={step} style={{ fontSize: 14, color: '#475569', lineHeight: 1.55 }}>
+                            {step}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                  {action.sources.length > 0 && (
+                    <div style={{
+                      marginTop: 14,
+                      paddingTop: 14,
+                      borderTop: '1px solid #E2E8F0',
+                    }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>
+                        공식 근거
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {action.sources.map(source => (
+                          <div key={`${source.institution}-${source.title}-${source.source_url}`}>
+                            <a
+                              href={source.source_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{ color: '#1B4FD8', fontSize: 13, lineHeight: 1.5, textDecoration: 'none' }}
+                            >
+                              {source.institution} · {source.title}
+                            </a>
+                            <div style={{ marginTop: 2, color: '#64748B', fontSize: 12, lineHeight: 1.45 }}>
+                              {source.description}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>

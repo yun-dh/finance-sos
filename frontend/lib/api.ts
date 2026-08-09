@@ -20,6 +20,16 @@ export interface AnalysisResult {
     title: string;
     description: string;
     priority: "now" | "next" | "check";
+    contact?: string | null;
+    steps?: string[];
+    sources?: Array<{
+      title: string;
+      description: string;
+      source_url: string;
+      institution: string;
+      published_at?: string;
+      similarity?: number;
+    }>;
   }>;
   disclaimer: string;
   ocr_text?: string;

@@ -2,7 +2,7 @@ import json
 
 from app.schemas import AnalyzeRequest
 from app.services import retrieval as retrieval_module
-from app.services.retrieval import KnowledgeRetriever, build_retrieval_query
+from app.services.retrieval import KnowledgeRetriever, build_guidance_query, build_retrieval_query
 
 
 def write_case_fixture(tmp_path, case_id: str, features: list[str]) -> None:
@@ -133,6 +133,47 @@ def test_retriever_excludes_documents_not_marked_as_similar_cases(tmp_path) -> N
     results = retriever.search("이체내역서 메신저 대화내역 피해 신고", top_k=3)
 
     assert results == []
+
+
+def test_guidance_retriever_can_include_documents_excluded_from_similar_cases(tmp_path) -> None:
+    source = {
+        "source_url": "https://official.example/evidence",
+        "institution": "공식기관",
+        "title": "피해 신고 증빙자료 안내",
+        "include_in_similar_cases": False,
+        "case_summary": "이체내역서와 메신저 대화 등 신고 증빙자료를 준비하는 안내입니다.",
+        "content": [
+            "신분증, 이체내역서, 메신저 대화내역을 준비하세요.",
+        ],
+    }
+    (tmp_path / "evidence.json").write_text(
+        json.dumps(source, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    retriever = KnowledgeRetriever(tmp_path, include_for_guidance=True)
+    results = retriever.search("이체내역서 신고 증빙자료", top_k=1)
+
+    assert len(results) == 1
+    assert results[0].source_url == "https://official.example/evidence"
+
+
+def test_guidance_query_adds_concrete_victim_response_terms() -> None:
+    query = build_guidance_query(
+        AnalyzeRequest(
+            situation="victimized",
+            answers={
+                "financial_loss": "transfer",
+                "exposed_info": ["credentials"],
+                "app_action": ["remote_control"],
+            },
+        )
+    )
+
+    assert "지급정지" in query
+    assert "이체내역서" in query
+    assert "비밀번호" in query
+    assert "원격제어" in query
 
 
 def test_case_fixture_contains_structured_flow_and_features() -> None:

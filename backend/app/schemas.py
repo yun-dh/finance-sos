@@ -33,6 +33,15 @@ class Signal(BaseModel):
     description: str
 
 
+class GuidanceSource(BaseModel):
+    title: str
+    description: str
+    source_url: str
+    institution: str
+    published_at: str = ""
+    similarity: float = Field(default=0, ge=0, le=1)
+
+
 class SimilarCase(BaseModel):
     title: str
     description: str
@@ -50,6 +59,9 @@ class Action(BaseModel):
     title: str
     description: str
     priority: Literal["now", "next", "check"]
+    contact: str | None = None
+    steps: list[str] = Field(default_factory=list)
+    sources: list[GuidanceSource] = Field(default_factory=list)
 
 
 class AnalyzeResponse(BaseModel):

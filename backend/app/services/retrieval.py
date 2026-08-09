@@ -151,6 +151,28 @@ def build_retrieval_query(request: AnalyzeRequest) -> str:
     return "\n".join(parts)[:12000]
 
 
+def build_guidance_query(request: AnalyzeRequest) -> str:
+    """Build a query for official response procedures, not similar scam cases."""
+    parts = [build_retrieval_query(request), "공식 대응 절차 상담 신고 증빙자료"]
+    answer_values = {
+        key: value if isinstance(value, list) else [value]
+        for key, value in request.answers.items()
+    }
+
+    if any(value in {"transfer", "payment", "cash_or_asset"} for value in answer_values.get("financial_loss", [])):
+        parts.append("금융회사 지급정지 이체내역서 결제내역 피해 금액")
+    if any(value in {"identity_document", "card_details", "account_number", "credentials", "verification_code"} for value in answer_values.get("exposed_info", [])):
+        parts.append("비밀번호 인증수단 개인정보 노출 변경")
+    if any(value in {"installed", "permission_allowed", "remote_control", "security_app_deleted"} for value in answer_values.get("app_action", [])):
+        parts.append("악성 앱 원격제어 금융앱 휴대폰 이상")
+    if any(value in {"app_still_present", "phone_abnormal"} for value in answer_values.get("device_status", [])):
+        parts.append("악성 앱 원격제어 기기 점검")
+    if any(value in {"payment_sent", "seller_off_platform", "delivery_missing", "seller_disappeared"} for value in answer_values.get("trade_status", [])):
+        parts.append("온라인 거래 피해 신고 증빙자료")
+
+    return "\n".join(parts)[:12000]
+
+
 CASE_FEATURE_LABELS: dict[tuple[str, str], str] = {
     ("financial_loss", "transfer"): "송금",
     ("financial_loss", "payment"): "결제",
@@ -369,8 +391,14 @@ class CaseRetriever:
 class KnowledgeRetriever:
     """Small local retriever for curated, official knowledge documents."""
 
-    def __init__(self, knowledge_dir: str | Path = DEFAULT_KNOWLEDGE_DIR) -> None:
+    def __init__(
+        self,
+        knowledge_dir: str | Path = DEFAULT_KNOWLEDGE_DIR,
+        *,
+        include_for_guidance: bool = False,
+    ) -> None:
         self.knowledge_dir = Path(knowledge_dir)
+        self.include_for_guidance = include_for_guidance
         self._chunks: list[KnowledgeChunk] = []
         self._vectorizer: TfidfVectorizer | None = None
         self._matrix = None
@@ -440,7 +468,7 @@ class KnowledgeRetriever:
             except (OSError, json.JSONDecodeError):
                 continue
 
-            if not source.get("include_in_similar_cases", True):
+            if not self.include_for_guidance and not source.get("include_in_similar_cases", True):
                 continue
 
             content = source.get("content", [])

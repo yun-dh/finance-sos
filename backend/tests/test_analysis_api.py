@@ -69,6 +69,39 @@ def test_victimized_remote_control_prioritizes_financial_company_contact() -> No
     assert response.json()["actions"][0]["title"] == "거래 금융회사에 즉시 연락하기"
 
 
+def test_victimized_actions_include_steps_and_official_sources() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {"financial_loss": "transfer"},
+        },
+    )
+
+    assert response.status_code == 200
+    actions = response.json()["actions"]
+    assert actions[0]["steps"]
+    assert actions[0]["contact"] == "금융감독원 1332"
+    assert actions[0]["sources"]
+    assert actions[0]["sources"][0]["source_url"].startswith("https://")
+    assert any("이체" in step or "결제" in step for step in actions[0]["steps"])
+    assert any("이체내역서" in step for step in actions[1]["steps"])
+
+
+def test_victimized_financial_action_prioritizes_financial_guidance_source() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {"financial_loss": "transfer"},
+        },
+    )
+
+    assert response.status_code == 200
+    first_source = response.json()["actions"][0]["sources"][0]
+    assert first_source["title"] == "보이스피싱 피해예방 10계명"
+
+
 def test_analyze_rejects_unknown_situation() -> None:
     response = client.post(
         "/api/analyze",
@@ -159,6 +192,23 @@ def test_analyze_returns_official_sources_for_combined_ocr_and_answers() -> None
     similar_cases = response.json()["similar_cases"]
     assert similar_cases
     assert any(case["source_url"].startswith("https://") for case in similar_cases)
+
+
+def test_suspicious_actions_include_concrete_steps_and_official_sources() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["web_qr"],
+            "answers": {"digital_action": ["qr_scanned"]},
+        },
+    )
+
+    assert response.status_code == 200
+    actions = response.json()["actions"]
+    assert actions[0]["steps"]
+    assert actions[0]["sources"]
+    assert "118" in " ".join(actions[0]["steps"])
 
 
 def test_analyze_returns_case_flow_and_match_reasons() -> None:
