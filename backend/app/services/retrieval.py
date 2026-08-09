@@ -9,6 +9,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from app.schemas import AnalyzeRequest
+from app.services.knowledge_catalog import KnowledgeChunk, load_knowledge_catalog
 from app.services.ocr import mask_sensitive_data
 
 
@@ -74,17 +75,6 @@ VALUE_LABELS = {
     "delivery_missing": "상품 미배송",
     "seller_disappeared": "판매자 연락 두절",
 }
-
-
-@dataclass(frozen=True)
-class KnowledgeChunk:
-    chunk_id: str
-    title: str
-    content: str
-    case_summary: str
-    source_url: str
-    institution: str
-    published_at: str
 
 
 @dataclass(frozen=True)
@@ -446,7 +436,7 @@ class KnowledgeRetriever:
                 KnowledgeResult(
                     chunk_id=chunk.chunk_id,
                     title=chunk.title,
-                    description=chunk.case_summary or chunk.content,
+                    description=chunk.summary or chunk.content,
                     source_url=chunk.source_url,
                     institution=chunk.institution,
                     published_at=chunk.published_at,
@@ -460,33 +450,7 @@ class KnowledgeRetriever:
     def _load_chunks(self) -> list[KnowledgeChunk]:
         if not self.knowledge_dir.exists():
             return []
-
-        chunks: list[KnowledgeChunk] = []
-        for path in sorted(self.knowledge_dir.glob("*.json")):
-            try:
-                source = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-
-            if not self.include_for_guidance and not source.get("include_in_similar_cases", True):
-                continue
-
-            content = source.get("content", [])
-            paragraphs = content if isinstance(content, list) else str(content).split("\n\n")
-            case_summary = str(source.get("case_summary", "")).strip()
-            for index, paragraph in enumerate(paragraphs):
-                cleaned = str(paragraph).strip()
-                if not cleaned:
-                    continue
-                chunks.append(
-                    KnowledgeChunk(
-                        chunk_id=f"{path.stem}-{index}",
-                        title=str(source.get("title", path.stem)),
-                        content=cleaned,
-                        case_summary=case_summary,
-                        source_url=str(source.get("source_url", "")),
-                        institution=str(source.get("institution", "")),
-                        published_at=str(source.get("published_at", "")),
-                    )
-                )
-        return chunks
+        chunks, _issues = load_knowledge_catalog(self.knowledge_dir)
+        if self.include_for_guidance:
+            return chunks
+        return [chunk for chunk in chunks if chunk.include_in_similar_cases]
