@@ -184,6 +184,25 @@ def test_core_guidance_topics_have_required_coverage() -> None:
     assert stats.chunks_by_topic["general_stop"] >= 1
 
 
+def test_integrated_1394_contact_is_limited_to_supported_police_source() -> None:
+    legacy_fsc_sources = (
+        "fsc_smishing_response_2021.json",
+        "fsc_voicephishing_one_stop_2023.json",
+        "fsc_smishing_security_2025.json",
+    )
+
+    for filename in legacy_fsc_sources:
+        source = json.loads((KNOWLEDGE_DIR / filename).read_text(encoding="utf-8"))
+        assert all(chunk.get("contact") != "1394" for chunk in source["guidance_chunks"])
+
+    police_source = json.loads(
+        (KNOWLEDGE_DIR / "police_integrated_1394.json").read_text(encoding="utf-8")
+    )
+    assert any(
+        chunk.get("contact") == "1394" for chunk in police_source["guidance_chunks"]
+    )
+
+
 def test_validation_rejects_duplicate_document_ids(tmp_path) -> None:
     for name in ("first", "second"):
         source = {
