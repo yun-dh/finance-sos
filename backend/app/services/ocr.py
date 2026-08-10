@@ -24,7 +24,16 @@ PHONE_PATTERN = re.compile(
 RESIDENT_ID_PATTERN = re.compile(r"(?<!\d)\d{6}[- ]?[1-4]\d{6}(?!\d)")
 CARD_PATTERN = re.compile(r"(?<!\d)(?:\d{4}[- ]?){3}\d{4}(?!\d)")
 ACCOUNT_PATTERN = re.compile(r"(?<!\d)\d{2,4}[- ]\d{2,6}[- ]\d{2,8}(?!\d)")
+ACCOUNT_WITHOUT_SEPARATOR_PATTERN = re.compile(r"(?<!\d)\d{10,14}(?!\d)")
+ISO_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 EMAIL_PATTERN = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?![\w.-])")
+
+
+def _mask_account_number(match: re.Match[str]) -> str:
+    value = match.group(0)
+    if ISO_DATE_PATTERN.fullmatch(value):
+        return value
+    return "[계좌번호]"
 
 
 def mask_sensitive_data(text: str) -> str:
@@ -33,7 +42,8 @@ def mask_sensitive_data(text: str) -> str:
     masked = RESIDENT_ID_PATTERN.sub("[주민등록번호]", text)
     masked = CARD_PATTERN.sub("[카드번호]", masked)
     masked = PHONE_PATTERN.sub("[전화번호]", masked)
-    masked = ACCOUNT_PATTERN.sub("[계좌번호]", masked)
+    masked = ACCOUNT_PATTERN.sub(_mask_account_number, masked)
+    masked = ACCOUNT_WITHOUT_SEPARATOR_PATTERN.sub("[계좌번호]", masked)
     return EMAIL_PATTERN.sub("[이메일]", masked)
 
 

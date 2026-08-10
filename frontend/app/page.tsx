@@ -3,6 +3,16 @@
 import { useState, useEffect, useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { requestAnalysis, type AnalysisResult } from '../lib/api'
+import {
+  answerValues,
+  deriveRiskLevel,
+  hasAnswer,
+  hasDeviceCompromise,
+  hasMeaningfulSelection,
+  hasSensitiveInfoExposure,
+  pruneHiddenAnswers,
+  type AnalysisAnswers,
+} from '../lib/analysis-rules'
 
 type Screen = 'home' | 'upload' | 'questions' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
@@ -23,7 +33,7 @@ interface QuestionOption {
 }
 
 type AnswerValue = string | string[]
-type Answers = Record<string, AnswerValue>
+type Answers = AnalysisAnswers
 
 interface Question {
   id: string
@@ -177,46 +187,6 @@ const CONDITIONAL_QUESTIONS = {
   },
 } satisfies Record<string, Question>
 
-function answerValues(answers: Answers, key: string): string[] {
-  const value = answers[key]
-  return Array.isArray(value) ? value : value ? [value] : []
-}
-
-function hasAnswer(answers: Answers, key: string, ...expected: string[]): boolean {
-  return answerValues(answers, key).some(value => expected.includes(value))
-}
-
-function hasMeaningfulSelection(answers: Answers, key: string): boolean {
-  return answerValues(answers, key).some(value => !['none', 'unknown', 'no_payment', 'not_installed'].includes(value))
-}
-
-function hasSensitiveInfoExposure(answers: Answers): boolean {
-  return hasAnswer(
-    answers,
-    'exposed_info',
-    'identity_document',
-    'card_details',
-    'account_number',
-    'credentials',
-    'verification_code',
-  )
-}
-
-function hasDeviceCompromise(answers: Answers): boolean {
-  return hasAnswer(
-    answers,
-    'app_action',
-    'permission_allowed',
-    'remote_control',
-    'security_app_deleted',
-  ) || hasAnswer(
-    answers,
-    'device_status',
-    'app_still_present',
-    'phone_abnormal',
-  )
-}
-
 function getQuestions(situation: SituationType, channels: IntakeChannel[], answers: Answers): Question[] {
   const questions = [...COMMON_QUESTIONS]
   const hasDigitalChannel = channels.some(channel => ['message', 'email', 'web_qr'].includes(channel))
@@ -252,29 +222,6 @@ function getQuestions(situation: SituationType, channels: IntakeChannel[], answe
   if (hasFinancialLoss || hasRiskyRequest) questions.push(CONDITIONAL_QUESTIONS.additionalDemand)
 
   return questions
-}
-
-function deriveResult(situation: SituationType, answers: Answers): 'urgent' | 'caution' | 'unclear' {
-  const hasFinancialLoss = hasAnswer(answers, 'financial_loss', 'transfer', 'payment', 'cash_or_asset')
-  const hasSensitiveExposure = hasSensitiveInfoExposure(answers)
-  const hasRiskyDigitalAction = hasAnswer(
-    answers,
-    'digital_action',
-    'link_clicked',
-    'qr_scanned',
-    'attachment_opened',
-    'app_downloaded',
-  ) || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
-  const hasRiskyRequest = hasMeaningfulSelection(answers, 'requested_action')
-  const hasVictimizedDeviceCompromise = hasDeviceCompromise(answers)
-  const hasLegacyVictim = answers['transfer'] === '네, 보냈어요' || answers['personal_info'] === '네, 입력했어요'
-  const hasLegacySuspicion = answers['link'] === '네, 했어요'
-    || answers['personal_info'] === '네, 요구했어요'
-    || answers['impersonation'] === '네, 그런 것 같아요'
-
-  if (hasFinancialLoss || hasSensitiveExposure || (situation === 'victimized' && (hasVictimizedDeviceCompromise || hasLegacyVictim))) return 'urgent'
-  if ([hasRiskyDigitalAction, hasRiskyRequest, hasLegacySuspicion].filter(Boolean).length >= 2) return 'caution'
-  return 'unclear'
 }
 
 const ANALYSIS_STEPS = [
@@ -1261,7 +1208,7 @@ function ResultsScreen({
   onRestart: () => void
   onHome: () => void
 }) {
-  const level = analysis?.risk_level ?? deriveResult(situation, answers)
+  const level = analysis?.risk_level ?? deriveRiskLevel(situation, answers)
 
   const summaryMap = {
     urgent: '즉시 확인이 필요한 상황이에요',
@@ -1915,7 +1862,11 @@ export default function App() {
     const q = questions[questionIndex]
     const newAnswers = { ...answers, [q.id]: answer }
     const nextQuestions = getQuestions(situation, intakeData.channels, newAnswers)
-    setAnswers(newAnswers)
+    const visibleAnswers = pruneHiddenAnswers(
+      newAnswers,
+      nextQuestions.map(question => question.id),
+    )
+    setAnswers(visibleAnswers)
     if (questionIndex < nextQuestions.length - 1) {
       setQuestionIndex(questionIndex + 1)
     } else {
@@ -1924,11 +1875,12 @@ export default function App() {
       setAnalysis(null)
       setAnalysisPending(true)
       setAnalysisError(false)
-      void requestAnalysis(situation, newAnswers, intakeData).then(result => {
-        setAnalysis(result)
-        setAnalysisError(result === null)
-        setAnalysisPending(false)
-      })
+      void requestAnalysis(situation, visibleAnswers, intakeData)
+        .then(result => {
+          setAnalysis(result)
+          setAnalysisError(result === null)
+        })
+        .finally(() => setAnalysisPending(false))
     }
   }
 

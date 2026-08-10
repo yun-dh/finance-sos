@@ -179,9 +179,77 @@ def official_sources_for(
     ]
 
 
+def urgent_online_trade_actions_for(request: AnalyzeRequest) -> list[Action]:
+    victim_guidance_request = request.model_copy(update={"situation": "victimized"})
+    return [
+        Action(
+            title="거래 금융회사에 즉시 연락하기",
+            description="대금을 보냈거나 피해가 발생했다면 거래 금융회사의 공식 고객센터에 연락해 가능한 긴급 조치를 확인하세요.",
+            priority="now",
+            contact="거래 금융회사 공식 고객센터 · 긴급신고 112",
+            steps=[
+                "판매자가 알려준 번호가 아닌 금융회사 공식 앱·홈페이지의 고객센터를 이용하세요.",
+                "송금 시각, 금액, 상대 계좌와 거래 게시글 정보를 함께 준비하세요.",
+                "상담 접수번호와 안내받은 내용을 기록하세요.",
+            ],
+            sources=official_sources_for(
+                victim_guidance_request,
+                "이미 송금",
+                "거래 금융회사",
+                "지급정지",
+                topics=("transfer_stop",),
+            ),
+        ),
+        Action(
+            title="온라인 거래 자료 보관하기",
+            description="게시글·판매자 프로필·대화·결제 내역을 삭제하지 말고 원본 상태로 보관하세요.",
+            priority="next",
+            steps=[
+                "상품 게시글과 판매자 프로필 전체 화면을 보관하세요.",
+                "대화 내용, 계좌·결제 정보, 송금·승인 내역을 함께 정리하세요.",
+                "플랫폼 안에서 신고·분쟁 접수 경로가 있는지 확인하세요.",
+            ],
+            sources=official_sources_for(
+                request,
+                "온라인 거래",
+                "판매자 정보",
+                "게시글",
+                "대화",
+                "입금 내역",
+                topics=("online_trade",),
+            ),
+        ),
+        Action(
+            title="경찰 신고 절차 확인하기",
+            description="정리한 거래 자료로 경찰청 사이버범죄 신고 절차를 확인하세요.",
+            priority="check",
+            contact="긴급신고 112",
+            steps=[
+                "피해 시점, 금액, 상대방 정보와 거래 경위를 시간순으로 적으세요.",
+                "이체내역서와 대화내역 등 피해를 보여주는 자료를 준비하세요.",
+                "온라인 접수 뒤 경찰서 방문이나 추가 진술이 필요할 수 있음을 확인하세요.",
+            ],
+            sources=official_sources_for(
+                victim_guidance_request,
+                "사이버범죄 신고",
+                "온라인 거래 피해",
+                "증빙자료",
+                topics=("police_evidence",),
+            ),
+        ),
+    ]
+
+
 def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
     extracted_signals = ocr_signals(request)
     ocr_financial_loss = ocr_contains(request, OCR_FINANCIAL_LOSS_TERMS)
+    trade_statuses = set(answer_values(request, "trade_status"))
+    has_urgent_trade_status = bool(
+        trade_statuses.intersection(
+            {"payment_sent", "delivery_missing", "seller_disappeared"}
+        )
+    )
+    has_caution_trade_status = "seller_off_platform" in trade_statuses
 
     if request.situation == "victimized":
         transferred = has_answer(
@@ -210,7 +278,7 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
             "phone_abnormal",
         )
 
-        if transferred or info_leaked or device_compromised:
+        if transferred or info_leaked or device_compromised or has_urgent_trade_status:
             victim_signals = list(extracted_signals)
             if transferred or info_leaked:
                 victim_signals.append(
@@ -226,6 +294,13 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
                         description="앱 권한이나 원격제어가 허용되었다면 금융앱과 계좌 상태를 공식 금융회사에 즉시 확인하세요.",
                     )
                 )
+            if has_urgent_trade_status:
+                victim_signals.append(
+                    Signal(
+                        title="온라인 거래 피해 신호가 확인됐어요",
+                        description="대금 송금·미배송·판매자 연락 두절이 있었다면 거래 자료를 보관하고 공식 신고 절차를 확인하세요.",
+                    )
+                )
 
             return AnalyzeResponse(
                 risk_level="urgent",
@@ -236,12 +311,7 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
                         description="추가 연락과 추가 송금을 중단하고 거래 내역을 보관하세요.",
                     ),
                 ],
-                similar_cases=similar_cases_for(request) or [
-                    SimilarCase(
-                        title="기관 사칭 후 송금을 유도한 사례",
-                        description="긴급함을 강조하고 안전계좌나 확인 절차를 이유로 송금을 요구하는 유형입니다.",
-                    )
-                ],
+                similar_cases=similar_cases_for(request),
                 actions=[
                     Action(
                         title="거래 금융회사에 즉시 연락하기",
@@ -325,12 +395,7 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
                     description="송금·정보 입력 여부와 상대방의 요구 내용을 다시 확인하세요.",
                 )
             ],
-            similar_cases=similar_cases_for(request) or [
-                SimilarCase(
-                    title="개인정보를 요구한 연락 사례",
-                    description="본인확인이나 환급을 이유로 개인정보를 요구하는 유형이 있습니다.",
-                )
-            ],
+            similar_cases=similar_cases_for(request),
             actions=[
                 Action(
                     title="추가 연락과 입력을 멈추기",
@@ -385,6 +450,25 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
                             allowed=("transfer_stop", "card_payment", "identity_exposure"),
                             fallback=("transfer_stop",),
                         ),
+                    ),
+                ),
+                Action(
+                    title="신고 자료 보관하기",
+                    description="피해 여부를 확인하는 동안에도 대화·거래·통화 자료를 삭제하지 말고 함께 정리하세요.",
+                    priority="check",
+                    contact="긴급신고 112",
+                    steps=[
+                        "상대방과의 대화, 게시글, 발신번호와 URL을 원본 상태로 보관하세요.",
+                        "이체·결제 내역과 발생 시각을 함께 기록하세요.",
+                        "온라인 신고 뒤 경찰서 방문이나 추가 진술이 필요할 수 있음을 확인하세요.",
+                    ],
+                    sources=official_sources_for(
+                        request,
+                        "신고",
+                        "증빙자료",
+                        "이체내역서",
+                        "대화내역",
+                        topics=("police_evidence",),
                     ),
                 ),
             ],
@@ -498,6 +582,20 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
                 description="상대방이 알려준 번호가 아닌 공식 대표번호로 직접 사실을 확인하세요.",
             )
         )
+    if has_urgent_trade_status:
+        suspicious_signals.append(
+            Signal(
+                title="온라인 거래 피해 신호가 확인됐어요",
+                description="대금 송금·미배송·판매자 연락 두절 상태라면 거래 자료를 보관하고 신속히 대응 절차를 확인하세요.",
+            )
+        )
+    elif has_caution_trade_status:
+        suspicious_signals.append(
+            Signal(
+                title="플랫폼 밖 결제를 요구받았어요",
+                description="플랫폼의 보호 절차를 벗어난 결제는 중단하고 판매자와 결제 경로를 다시 확인하세요.",
+            )
+        )
 
     # Backward compatibility for the previous prototype answer keys.
     if request.answers.get("link") == "네, 했어요":
@@ -511,16 +609,16 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
     return AnalyzeResponse(
         risk_level=(
             "urgent"
-            if has_financial_loss or has_sensitive_exposure
+            if has_financial_loss or has_sensitive_exposure or has_urgent_trade_status
             else "caution"
-            if len(suspicious_signals) >= 2
+            if has_caution_trade_status or len(suspicious_signals) >= 2
             else "unclear"
         ),
         summary=(
             "즉시 확인이 필요한 상황이에요"
-            if has_financial_loss or has_sensitive_exposure
+            if has_financial_loss or has_sensitive_exposure or has_urgent_trade_status
             else "주의가 필요한 신호가 있어요"
-            if len(suspicious_signals) >= 2
+            if has_caution_trade_status or len(suspicious_signals) >= 2
             else "현재 정보만으로는 판단하기 어려워요"
         ),
         signals=suspicious_signals
@@ -530,13 +628,10 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
                 description="메시지의 발신자와 요구 내용을 공식 채널에서 다시 확인하세요.",
             )
         ],
-        similar_cases=similar_cases_for(request) or [
-            SimilarCase(
-                title="문자·메신저로 링크 접속을 유도한 사례",
-                description="확인이나 보상을 이유로 링크를 누르게 하는 유형이 있습니다.",
-            )
-        ],
-        actions=[
+        similar_cases=similar_cases_for(request),
+        actions=urgent_online_trade_actions_for(request)
+        if has_urgent_trade_status
+        else [
             Action(
                 title="링크와 앱 사용을 멈추기",
                 description="상대방이 보낸 링크·QR·앱을 더 실행하지 말고, 공식 홈페이지나 앱을 직접 이용하세요.",

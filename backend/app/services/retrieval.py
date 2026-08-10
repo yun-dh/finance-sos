@@ -21,6 +21,7 @@ from app.services.ocr import mask_sensitive_data
 DEFAULT_KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "data" / "knowledge"
 DEFAULT_CASES_DIR = Path(__file__).resolve().parents[2] / "data" / "cases"
 MIN_CASE_SCORE = 0.2
+LOW_INFORMATION_CASE_FEATURES = frozenset({"송금", "결제", "개인정보·인증정보"})
 logger = logging.getLogger(__name__)
 
 CHANNEL_LABELS = {
@@ -231,11 +232,65 @@ def build_retrieval_query(request: AnalyzeRequest) -> str:
 
 def build_guidance_query(request: AnalyzeRequest) -> str:
     """Build a query for official response procedures, not similar scam cases."""
-    parts = [build_retrieval_query(request), "공식 대응 절차 상담 신고 증빙자료"]
+    parts = [build_retrieval_query(request), "공식 대응 절차 상담 신고"]
     answer_values = {
         key: value if isinstance(value, list) else [value]
         for key, value in request.answers.items()
     }
+
+    query_terms: dict[tuple[str, str], str] = {
+        ("financial_loss", "transfer"): "이미 송금 송금 완료 계좌이체 안전계좌 거래 금융회사 지급정지",
+        ("financial_loss", "payment"): "카드 부정사용 모르는 승인내역 카드사 신고",
+        ("financial_loss", "cash_or_asset"): "현금 전달 상품권 핀번호 직원 전달",
+        ("exposed_info", "identity_document"): "개인정보노출자 사고예방시스템 등록 신분증 사진 재발급 1332",
+        ("exposed_info", "card_details"): "카드 사진 카드정보 노출 재발급 부정사용",
+        ("exposed_info", "account_number"): "계좌정보 노출 계좌 점검",
+        ("exposed_info", "credentials"): "털린 내 정보 찾기 아이디 이메일 비밀번호 유출 조회",
+        ("exposed_info", "verification_code"): "개인정보노출자 사고예방시스템 등록 계정정보 인증번호 OTP 1332",
+        ("digital_action", "link_clicked"): "출처가 불분명한 URL 문자 링크 클릭 금지 스미싱 인증 설치",
+        ("digital_action", "qr_scanned"): "QR코드 큐싱 가짜 사이트 앱 설치 진행 중단 공식 경로",
+        ("digital_action", "attachment_opened"): "스미싱 문자 링크 첨부파일 추가 실행 중단 118 보호나라",
+        ("app_action", "installed"): "악성 앱 보안점검 앱 삭제 원격조종",
+        ("app_action", "permission_allowed"): "원격제어 금융정보 기기 장악 금융거래 중단",
+        ("app_action", "remote_control"): "원격제어 금융정보 기기 장악 금융거래 중단",
+        ("app_action", "security_app_deleted"): "악성 앱 보안점검 앱 삭제 금융거래 중단",
+        ("device_status", "app_still_present"): "악성 앱 보안점검 앱 삭제 원격조종",
+        ("device_status", "phone_abnormal"): "악성 앱 감염 기기 이상 휴대전화 재설정 초기화 전문 점검",
+        ("caller_claim", "law_enforcement"): "기관 사칭 경찰 검찰 금융기관 본인 확인",
+        ("caller_claim", "financial_institution"): "기관 사칭 급한 송금 공식 대표번호 안전계좌 확인",
+        ("caller_claim", "family_or_friend"): "가족 지인 사칭 급한 송금 공식 대표번호 확인",
+        ("trade_status", "payment_sent"): "중고거래 피해 판매자 정보 거래 대화 입금 내역 게시글 송금 자료",
+        ("trade_status", "delivery_missing"): "중고거래 피해 미배송 판매자 정보 거래 대화 입금 내역 게시글",
+        ("trade_status", "seller_disappeared"): "중고거래 피해 연락 두절 판매자 정보 거래 대화 입금 내역 게시글",
+        ("trade_status", "seller_off_platform"): "중고거래 상대방 확인 플랫폼 안전결제 선입금",
+        ("requested_action", "loan_repayment"): "대출 상환 저금리 대환 상환금 송금 대출 사칭",
+        ("requested_action", "upfront_fee"): "대출 선입금 보증료 수수료 저금리",
+    }
+    for key, values in answer_values.items():
+        for value in values:
+            terms = query_terms.get((key, str(value)))
+            if terms:
+                parts.append(terms)
+
+    normalized_text = mask_sensitive_data(
+        "\n".join((*request.additional_info.values(), request.ocr_text))
+    ).casefold()
+    text_query_terms = (
+        (("내 명의 휴대폰", "명의도용", "신규 개통"), "가입제한서비스 신규 회선 개통 제한 명의도용 엠세이퍼"),
+        (("모르는 계좌", "모르는 대출"), "계좌통합조회 대출정보 카드정보 조회 모르는 계좌 어카운트인포"),
+        (("투자리딩방", "원금 보장", "추가 입금"), "투자 사기 가상자산 고수익 보장 추가 입금 거래 중단"),
+        (("오지급 보상", "보상 url", "코인 오지급"), "가상자산 오지급 보상 URL 피해사실 조회 클릭 중단"),
+        (("상품권", "핀번호"), "현금 전달 상품권 구매 핀번호 전송 즉시 중단"),
+        (("현금 전달", "직원에게 현금"), "현금 수거책 안전계좌 보관 대리 전달 신고"),
+        (("온라인 신고 후 경찰서", "ecrm 온라인", "경찰서 방문"), "사이버범죄 신고 온라인 접수 경찰서 방문 조사 절차"),
+        (("이체내역서", "대화내역", "증빙자료"), "신분증 이체내역서 메신저 대화내역 피해 증빙자료"),
+    )
+    for keywords, terms in text_query_terms:
+        if any(keyword in normalized_text for keyword in keywords):
+            parts.append(terms)
+
+    if request.answers.get("transfer") == "네, 보냈어요":
+        parts.append("이미 송금 송금 완료 계좌이체 안전계좌 거래 금융회사 지급정지")
 
     if any(value in {"transfer", "payment", "cash_or_asset"} for value in answer_values.get("financial_loss", [])):
         parts.append("금융회사 지급정지 이체내역서 결제내역 피해 금액")
@@ -477,6 +532,11 @@ class CaseRetriever:
         query_features = set(case_features_for(request))
         channel_features = set(CHANNEL_LABELS.values())
         specific_query_features = query_features.difference(channel_features)
+        if (
+            len(specific_query_features) == 1
+            and specific_query_features.issubset(LOW_INFORMATION_CASE_FEATURES)
+        ):
+            return []
         ranked: list[CaseResult] = []
 
         for index, case in enumerate(self._cases):

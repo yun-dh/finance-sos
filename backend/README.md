@@ -36,9 +36,11 @@ cd backend
 PYTHONPATH=. python scripts/validate_knowledge_catalog.py
 ```
 
-`KnowledgeRetriever`는 `action_topics`·`situations` 메타데이터로 후보를 먼저 필터링한 뒤, 문자 단위 TF-IDF 유사도 75%와 주제 일치도 25%를 합산해 대응 근거를 정렬한다. 검색 품질은 `tests/fixtures/guidance_retrieval_cases.json`의 30개 사례로 평가하고, Top-1 80% 이상·Top-3 90% 이상·안전 주제 불일치 0건을 유지한다.
+`KnowledgeRetriever`는 `action_topics`·`situations` 메타데이터로 후보를 먼저 필터링한 뒤, 문자 단위 TF-IDF 유사도 75%와 주제 일치도 25%를 합산해 대응 근거를 정렬한다. 검색 품질은 `tests/fixtures/guidance_retrieval_cases.json`의 30개 사례로 평가한다. fixture에 작성한 query와 실제 `AnalyzeRequest`에서 만든 `build_guidance_query()` 결과를 각각 평가하고, 두 경로 모두 Top-1 80% 이상·Top-3 90% 이상·안전 주제 불일치 0건을 유지한다.
 
 공식 자료를 갱신할 때는 출처 URL, 기관, 게시일·검증일과 각 청크의 단계·주제를 함께 확인한다. 실행 중 실시간 검색이나 자동 크롤링을 사용하지 않으며, 임베딩 모델·벡터 데이터베이스·LLM도 현재 범위에 없다. 기존 `KnowledgeRetriever`와 카탈로그를 확장하고, 두 번째 RAG/retriever 모듈을 만들지 않는다.
+
+출처 URL은 HTTPS와 검토된 공식기관 exact host allowlist를 모두 통과해야 한다. URL 사용자정보, deceptive suffix host, 허용 목록 밖 host와 명시되지 않은 포트는 런타임 로더와 validator에서 거부한다.
 
 ## OCR API
 

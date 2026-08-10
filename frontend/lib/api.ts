@@ -49,6 +49,22 @@ export interface AnalysisIntake {
 }
 
 export type AnalysisAnswer = string | string[];
+export const ANALYSIS_TIMEOUT_MS = 15_000;
+
+export async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutMs = ANALYSIS_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 export async function requestAnalysis(
   situation: SituationType,
@@ -68,7 +84,7 @@ export async function requestAnalysis(
   try {
     const response = intake.files.length > 0
       ? await fetchWithAttachments(baseUrl, payload, intake.files)
-      : await fetch(`${baseUrl}/api/analyze`, {
+      : await fetchWithTimeout(`${baseUrl}/api/analyze`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
@@ -92,7 +108,7 @@ async function fetchWithAttachments(
   formData.append("payload", JSON.stringify(payload));
   files.forEach(file => formData.append("files", file, file.name));
 
-  return fetch(`${baseUrl}/api/analyze-with-attachments`, {
+  return fetchWithTimeout(`${baseUrl}/api/analyze-with-attachments`, {
     method: "POST",
     body: formData,
   });
