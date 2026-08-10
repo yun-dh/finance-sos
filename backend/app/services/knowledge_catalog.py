@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 
 ALLOWED_GUIDANCE_TOPICS = frozenset(
@@ -27,6 +28,32 @@ ALLOWED_GUIDANCE_TOPICS = frozenset(
 )
 ALLOWED_SITUATIONS = frozenset({"suspicious", "victimized"})
 STRICT_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+ALLOWED_SOURCE_HOSTS = frozenset(
+    {
+        "www.fsc.go.kr",
+        "fsc.go.kr",
+        "www.police.go.kr",
+        "police.go.kr",
+        "ecrm.police.go.kr",
+        "www.kisa.or.kr",
+        "kisa.or.kr",
+        "www.kca.go.kr",
+        "kca.go.kr",
+        "www.consumer.go.kr",
+        "consumer.go.kr",
+        "msafer.or.kr",
+        "www.msafer.or.kr",
+        "kidc.eprivacy.go.kr",
+        "eprivacy.go.kr",
+        "www.eprivacy.go.kr",
+        "payinfo.or.kr",
+        "www.payinfo.or.kr",
+        "gongsi.crefia.or.kr",
+        "customer.crefia.or.kr",
+        "rrncc.go.kr",
+        "www.rrncc.go.kr",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -95,8 +122,19 @@ def _issue(path: Path, code: str, message: str) -> CatalogIssue:
     return CatalogIssue(str(path), code, message)
 
 
-def _is_https_url(value: str) -> bool:
-    return value.startswith("https://")
+def _is_allowed_source_url(value: str) -> bool:
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "https"
+        and parsed.hostname in ALLOWED_SOURCE_HOSTS
+        and parsed.username is None
+        and parsed.password is None
+        and port is None
+    )
 
 
 def _is_iso_date(value: Any) -> bool:
@@ -146,7 +184,7 @@ def _load_atomic_document(
     assert verified_at is not None
     include_in_similar_cases = bool(source.get("include_in_similar_cases", False))
 
-    if not _is_https_url(source_url):
+    if not _is_allowed_source_url(source_url):
         issues.append(_issue(path, "invalid_source_url", source_url))
         return chunks, issues
     if not _is_iso_date(verified_at):
@@ -350,7 +388,7 @@ def validate_knowledge_catalog(
         if source_url:
             source_paths[source_url] = str(path)
 
-        if not _is_https_url(source_url):
+        if not _is_allowed_source_url(source_url):
             issues.append(CatalogIssue(str(path), "invalid_source_url", source_url))
 
         verified_at = source.get("verified_at")

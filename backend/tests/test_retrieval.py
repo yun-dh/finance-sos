@@ -17,7 +17,7 @@ def write_case_fixture(tmp_path, case_id: str, features: list[str]) -> None:
         "case_summary": f"{' '.join(features)} 관련 공식 자료 기반 사례입니다.",
         "flow": ["연락", "요구", "피해"],
         "features": features,
-        "source_url": f"https://official.example/{case_id}",
+        "source_url": f"https://www.fsc.go.kr/test-fixture/{case_id}",
         "institution": "공식기관",
         "published_at": "2026-01-01",
         "source_type": "공식 수법 안내",
@@ -40,7 +40,7 @@ def write_guidance_fixture(
         "document_id": document_id,
         "title": f"{document_id} 안내",
         "institution": "공식기관",
-        "source_url": f"https://official.example/{document_id}",
+        "source_url": f"https://www.fsc.go.kr/test-fixture/{document_id}",
         "verified_at": "2026-08-09",
         "guidance_chunks": [
             {
@@ -82,7 +82,7 @@ def test_retrieval_query_combines_answers_and_masked_ocr() -> None:
 
 def test_retriever_returns_matching_official_document(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/smishing",
+        "source_url": "https://www.fsc.go.kr/test-fixture/smishing",
         "institution": "공식기관",
         "title": "스미싱 대응 안내",
         "published_at": "2026-01-01",
@@ -101,13 +101,13 @@ def test_retriever_returns_matching_official_document(tmp_path) -> None:
 
     assert len(results) == 1
     assert results[0].title == "스미싱 대응 안내"
-    assert results[0].source_url == "https://official.example/smishing"
+    assert results[0].source_url == "https://www.fsc.go.kr/test-fixture/smishing"
     assert results[0].similarity > 0
 
 
 def test_retriever_returns_one_result_per_official_source(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/smishing",
+        "source_url": "https://www.fsc.go.kr/test-fixture/smishing",
         "institution": "공식기관",
         "title": "스미싱·큐싱 공격 대응",
         "content": [
@@ -124,12 +124,12 @@ def test_retriever_returns_one_result_per_official_source(tmp_path) -> None:
     results = retriever.search("스미싱 링크 악성 앱 설치 큐싱 QR코드", top_k=3)
 
     assert len(results) == 1
-    assert results[0].source_url == "https://official.example/smishing"
+    assert results[0].source_url == "https://www.fsc.go.kr/test-fixture/smishing"
 
 
 def test_retriever_uses_case_summary_instead_of_response_guidance(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/phishing",
+        "source_url": "https://www.fsc.go.kr/test-fixture/phishing",
         "institution": "공식기관",
         "title": "기관 사칭 송금 유도 사례",
         "case_summary": "기관을 사칭해 긴급함을 강조하고 송금을 유도하는 유형입니다.",
@@ -152,7 +152,7 @@ def test_retriever_uses_case_summary_instead_of_response_guidance(tmp_path) -> N
 
 def test_retriever_excludes_documents_not_marked_as_similar_cases(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/evidence",
+        "source_url": "https://www.fsc.go.kr/test-fixture/evidence",
         "institution": "공식기관",
         "title": "피해 신고 증빙자료 안내",
         "include_in_similar_cases": False,
@@ -173,7 +173,7 @@ def test_retriever_excludes_documents_not_marked_as_similar_cases(tmp_path) -> N
 
 def test_guidance_retriever_can_include_documents_excluded_from_similar_cases(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/evidence",
+        "source_url": "https://www.fsc.go.kr/test-fixture/evidence",
         "institution": "공식기관",
         "title": "피해 신고 증빙자료 안내",
         "include_in_similar_cases": False,
@@ -191,7 +191,7 @@ def test_guidance_retriever_can_include_documents_excluded_from_similar_cases(tm
     results = retriever.search("이체내역서 신고 증빙자료", top_k=1)
 
     assert len(results) == 1
-    assert results[0].source_url == "https://official.example/evidence"
+    assert results[0].source_url == "https://www.fsc.go.kr/test-fixture/evidence"
 
 
 def test_guidance_search_filters_by_topic_and_situation(tmp_path) -> None:
@@ -240,7 +240,7 @@ def test_guidance_search_uses_general_stop_only_when_specific_topic_is_missing(t
 
 def test_legacy_unfiltered_search_keeps_tfidf_similarity_semantics(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/smishing",
+        "source_url": "https://www.fsc.go.kr/test-fixture/smishing",
         "institution": "공식기관",
         "title": "스미싱 대응 안내",
         "published_at": "2026-01-01",
@@ -429,6 +429,18 @@ def test_case_retriever_drops_weak_channel_only_matches(tmp_path) -> None:
     )
 
     assert [result.case_id for result in results] == ["strong_case"]
+
+
+def test_case_retriever_does_not_guess_specific_cases_from_transfer_only() -> None:
+    results = retrieval_module.CaseRetriever().search(
+        AnalyzeRequest(
+            situation="victimized",
+            additional_info={"description": "송금"},
+        ),
+        top_k=3,
+    )
+
+    assert results == []
 
 
 def test_case_catalog_contains_expanded_official_patterns() -> None:

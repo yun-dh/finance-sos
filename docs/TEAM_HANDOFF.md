@@ -1,6 +1,6 @@
 # 금융 SOS 팀 인수인계
 
-> 기준일: 2026-08-09
+> 기준일: 2026-08-10 (`codex/feat-victimized-incident-response`, merge 전)
 >
 > 이 문서는 팀원과 Codex가 작업을 시작할 때 먼저 읽는 단일 기준 문서다. 아래의 완료 항목과 P0 항목을 구분해서 읽는다.
 
@@ -11,11 +11,11 @@
 - `main`은 GitHub에 push되어 있다.
 - 기능 병합 기준은 `e566844 merge: integrate official guidance expansion`이다.
 - 문서 정리 시작점은 `1f9e05c`다.
-- 백엔드 최신 검증 기준은 **79 passed**이며, 기존 Starlette/httpx 경고 1개가 있다.
-- 프론트 검증 기준은 TypeScript typecheck와 production build다. 이번 worktree에서는 typecheck가 통과했고, build는 로컬 의존성 부재와 외부 경로 symlink를 Turbopack이 거부해 환경상 확인하지 못했다.
+- 백엔드 최신 검증 기준은 **102 passed**이며, 기존 Starlette/httpx 경고 1개가 있다.
+- 프론트 검증 기준은 Node 테스트 6개, TypeScript typecheck와 production build이며 현재 작업 브랜치에서 모두 통과했다.
 - 공식 지식 카탈로그는 **30개 문서, 69개 청크, 13개 통제 주제**다.
-- 검색 평가 fixture는 30개이며, 보고된 Top-1 `96.7%`, Top-3 `100%`는 fixture에 작성된 수동 query를 사용한 결과다. 따라서 현재 수치는 운영 요청의 행동별 query 경로 품질을 아직 증명하지 않는다.
-- 다음 작업의 우선순위는 아래 네 P0다. 네 항목 모두 현재 main에 이미 병합된 구현에서 확인됐지만 아직 수정되지 않았다.
+- 검색 평가 fixture는 30개다. 기존 수동 query 평가와 별개로 실제 `AnalyzeRequest` 기반 production-query 경로가 Top-1 `100%`, Top-3 `100%`, 안전 주제 불일치 0건을 통과했다.
+- 기존 네 P0와 추가 안전 회귀 네 건은 현재 작업 브랜치에서 해결됐으며, 전체 검증과 merge 전 상태다.
 
 ### 서비스의 경계
 
@@ -90,13 +90,13 @@ rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|build_gui
 
 검색 평가의 Top-1 `96.7%`와 Top-3 `100%`는 fixture-authored query를 retriever에 직접 넣은 결과다. 실제 `AnalyzeRequest`에서 행동별 query를 생성해 `/api/analyze` 응답의 action source까지 검증한 결과가 아니므로 운영 품질의 최종 증거로 쓰지 않는다.
 
-## 5. 알려진 중요 문제 — 다음 작업 P0
+## 5. 기존 중요 문제 — 작업 브랜치에서 해결된 P0
 
-아래 항목의 상태는 모두 **KNOWN / MERGED / NOT FIXED**다. 각 항목의 acceptance criteria를 만족하고 회귀 테스트를 추가하기 전에는 완료로 표시하지 않는다.
+아래 항목은 `codex/feat-victimized-incident-response`에서 acceptance criteria를 테스트로 고정하고 해결했다. 아직 `main`에 merge되지는 않았다.
 
 ### P0-1. 온라인 거래 `trade_status` 위험도 매핑
 
-- **상태:** KNOWN / MERGED / NOT FIXED
+- **상태:** FIXED ON WORKING BRANCH / NOT MERGED
 - **현상:** `trade_status`의 `seller_off_platform`, `payment_sent`, `delivery_missing`, `seller_disappeared`가 백엔드 위험도 결정에 충분히 반영되지 않는다. 프론트의 `deriveResult()` fallback도 같은 온라인 거래 상태를 기준으로 하지 않는다.
 - **영향:** 피해자가 플랫폼 밖 결제·송금 또는 미배송·연락 두절을 선택해도 `urgent` 또는 `caution`으로 우선순위가 올라가지 않아 초기 행동 안내가 늦어질 수 있다.
 - **관련 파일:** `backend/app/services/analysis.py`, `backend/app/services/retrieval.py`, `frontend/app/page.tsx`, `backend/tests/test_analysis_api.py`
@@ -105,7 +105,7 @@ rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|build_gui
 
 ### P0-2. 운영 요청 경로의 공식 대응 query 평가
 
-- **상태:** KNOWN / MERGED / NOT FIXED
+- **상태:** FIXED ON WORKING BRANCH / NOT MERGED
 - **현상:** 현재 30개 fixture 평가(`backend/tests/test_guidance_evaluation.py`)는 fixture에 직접 작성한 `query`를 `KnowledgeRetriever`에 넣는다. 실제 `AnalyzeRequest`에서 `build_guidance_query()`를 만든 뒤 각 행동 카드의 출처를 반환하는 `/api/analyze` 경로를 대표 흐름별로 평가하지 않는다.
 - **영향:** 보고된 Top-1 96.7%·Top-3 100%가 실제 사용자 요청의 행동별 공식 출처 라우팅 품질을 보장하지 않는다. 잘못된 대응 주제가 섞이면 안전 안내가 달라질 수 있다.
 - **관련 파일:** `backend/app/services/retrieval.py`, `backend/app/services/analysis.py`, `backend/app/main.py`, `backend/tests/fixtures/guidance_retrieval_cases.json`, `backend/tests/test_guidance_evaluation.py`, `backend/tests/test_analysis_api.py`
@@ -114,7 +114,7 @@ rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|build_gui
 
 ### P0-3. 분석 요청 15초 timeout과 대기 상태 해제
 
-- **상태:** KNOWN / MERGED / NOT FIXED
+- **상태:** FIXED ON WORKING BRANCH / NOT MERGED
 - **현상:** `frontend/lib/api.ts`의 JSON `/api/analyze`와 multipart `/api/analyze-with-attachments` 요청에 timeout이 없다. `frontend/app/page.tsx`는 `requestAnalysis()`가 반환해야 `analysisPending`을 해제한다.
 - **영향:** 백엔드가 멈추거나 OCR이 오래 걸리면 분석 화면이 무기한 대기할 수 있고, 사용자에게 안전한 기본 안내가 보이지 않을 수 있다.
 - **관련 파일:** `frontend/lib/api.ts`, `frontend/app/page.tsx`, `frontend/README.md`
@@ -123,7 +123,7 @@ rg -n "OCRService|mask_sensitive_data|CaseRetriever|KnowledgeRetriever|build_gui
 
 ### P0-4. 공식 출처 URL의 정확한 호스트 검증
 
-- **상태:** KNOWN / MERGED / NOT FIXED
+- **상태:** FIXED ON WORKING BRANCH / NOT MERGED
 - **현상:** `backend/app/services/knowledge_catalog.py`의 현재 검증은 URL이 HTTPS인지와 형식 일부만 확인한다. 검토된 공식기관의 정확한 호스트 허용 목록과 URL 자격증명 차단이 없다.
 - **영향:** 공식기관처럼 보이는 위장 URL이 카탈로그에 들어가면 대응 카드가 신뢰할 수 없는 출처로 연결될 수 있다.
 - **관련 파일:** `backend/app/services/knowledge_catalog.py`, `backend/data/knowledge/*.json`, `backend/tests/test_knowledge_catalog.py`
@@ -245,7 +245,7 @@ loan_fee, investment_crypto, cash_voucher, police_evidence, general_stop
 
 `KnowledgeRetriever`는 먼저 `action_topics`·`situations` 후보를 제한하고, 문자 단위 TF-IDF 유사도 75%와 주제 일치도 25%를 합산한다. 행동 카드에는 가능한 한 해당 행동의 `document_id`, `chunk_id`, `action_topics`를 노출한다. 검색 결과가 없다는 사실을 `사기 아님`으로 해석하지 말고 `판단 어려움`으로 안내한다.
 
-평가 fixture는 `backend/tests/fixtures/guidance_retrieval_cases.json`의 30개 사례다. 현재 fixture query 평가의 게이트는 Top-1 ≥80%, Top-3 ≥90%, 안전 주제 불일치 0건이다. P0-2가 끝나면 같은 게이트를 `AnalyzeRequest` → `build_guidance_query()` → `/api/analyze` action sources의 운영 경로에도 적용한다.
+평가 fixture는 `backend/tests/fixtures/guidance_retrieval_cases.json`의 30개 사례다. fixture query와 `AnalyzeRequest` → `build_guidance_query()` production-query 평가 모두 Top-1 ≥80%, Top-3 ≥90%, 안전 주제 불일치 0건을 게이트로 사용한다. 대표 `/api/analyze` 요청 8종은 action source의 주제·문서·청크·HTTPS URL 계약도 검증한다.
 
 ### 유지보수 명령
 
@@ -294,16 +294,16 @@ npm run typecheck
 npm run build
 ```
 
-기준 기록은 카탈로그 30개 문서·69개 청크·13개 주제, 백엔드 79 passed와 기존 Starlette/httpx 경고 1개, 프론트 typecheck·build 성공이다. 이번 worktree에서는 백엔드와 프론트 typecheck를 재검증했지만, 프론트 build는 로컬 의존성이 없어 프로젝트 루트 의존성을 임시 symlink로 연결했을 때 Turbopack이 worktree 밖 경로를 거부해 확인하지 못했다. symlink는 검증 직후 제거했다. 의존성이 없는 환경에서는 `frontend/node_modules` 같은 공유 의존성을 무시된 로컬 setup artifact로만 연결하고, 검증 후 그 artifact를 제거한다. dependency directory, generated file, cache를 커밋하지 않는다.
+현재 작업 브랜치 기준 기록은 카탈로그 30개 문서·69개 청크·13개 주제, 백엔드 102 passed와 기존 Starlette/httpx 경고 1개, 프론트 Node 테스트 6개·typecheck·production build 성공이다. production-query 평가는 Top-1 30/30, Top-3 30/30, 안전 주제 불일치 0건이다. dependency directory, generated file, cache를 커밋하지 않는다.
 
 ## 11. 후속 로드맵
 
-### P0 — 다음 작업 순서
+### P0 — 작업 브랜치 완료
 
-1. `trade_status` 위험도 매핑과 백엔드·프론트 fallback 일치
-2. 실제 `AnalyzeRequest` 기반 query 생성 및 `/api/analyze` 행동 출처 계약 평가
-3. JSON·multipart 분석 요청 15초 timeout, 안전 fallback, pending 해제
-4. 공식기관 exact host allowlist와 URL 보안 검증
+1. [x] `trade_status` 위험도 매핑과 백엔드·프론트 fallback 일치
+2. [x] 실제 `AnalyzeRequest` 기반 query 생성 및 `/api/analyze` 행동 출처 계약 평가
+3. [x] JSON·multipart 분석 요청 15초 timeout, 안전 fallback, pending 해제
+4. [x] 공식기관 exact host allowlist와 URL 보안 검증
 
 ### P1 — 데이터·보안
 
@@ -381,6 +381,6 @@ P0 작업을 시작할 때는 해당 acceptance criteria를 먼저 테스트로 
 
 ## 15. 현재 결론
 
-금융 SOS는 입력·OCR·마스킹·규칙 분석·사례 검색·공식 대응 검색·행동 카드까지 연결된 프로토타입이며, 공식 지식 카탈로그와 피해 흐름은 main에 반영되어 있다. 지금 필요한 일은 새 RAG나 새 OCR을 만드는 것이 아니라, 네 P0를 기존 `analysis.py`, `retrieval.py`, `knowledge_catalog.py`, `api.ts`, `page.tsx`, 테스트 계약 안에서 완성하는 것이다.
+금융 SOS는 입력·OCR·마스킹·규칙 분석·사례 검색·공식 대응 검색·행동 카드까지 연결된 프로토타입이며, 공식 지식 카탈로그와 피해 흐름은 main에 반영되어 있다. 기존 네 P0는 현재 작업 브랜치에서 기존 `analysis.py`, `retrieval.py`, `knowledge_catalog.py`, `api.ts`, `page.tsx` 책임 안에서 해결됐다.
 
-가장 먼저 온라인 거래 위험도 매핑을 고치고, 실제 `AnalyzeRequest` 기반 행동 출처 평가를 추가한다. 그 다음 15초 timeout과 URL exact host 검증을 마친 뒤 P1·P2 작업으로 넘어간다. 모든 변경은 공식기관 확인, 원본 이미지 비저장, 마스킹 우선, 안전한 fallback이라는 서비스 경계를 유지해야 한다.
+다음 단계는 플랜 Task 1의 문서별 OCR 출처 계약과 개인정보 마스킹 보강이다. 이후 업로드 전 긴급 트리아지로 넘어간다. 모든 변경은 공식기관 확인, 원본 이미지 비저장, 마스킹 우선, 안전한 fallback이라는 서비스 경계를 유지해야 한다.

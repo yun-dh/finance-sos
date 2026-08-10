@@ -38,6 +38,20 @@ def test_mask_sensitive_data_replaces_phone_and_account_number() -> None:
     assert "[계좌번호]" in result
 
 
+def test_mask_sensitive_data_preserves_iso_incident_date() -> None:
+    result = mask_sensitive_data("피해 발생일은 2026-08-09입니다.")
+
+    assert "2026-08-09" in result
+    assert "[계좌번호]" not in result
+
+
+def test_mask_sensitive_data_replaces_account_without_separators() -> None:
+    result = mask_sensitive_data("상대 계좌는 110123456789입니다.")
+
+    assert "110123456789" not in result
+    assert "[계좌번호]" in result
+
+
 def test_ocr_endpoint_returns_masked_text_for_image_upload(monkeypatch) -> None:
     monkeypatch.setattr(
         main,

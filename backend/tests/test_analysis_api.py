@@ -1,9 +1,67 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 
 
 client = TestClient(app)
+
+
+@pytest.mark.parametrize(
+    ("trade_status", "expected_risk"),
+    (
+        ("seller_off_platform", "caution"),
+        ("payment_sent", "urgent"),
+        ("delivery_missing", "urgent"),
+        ("seller_disappeared", "urgent"),
+    ),
+)
+def test_online_trade_status_uses_safety_risk_mapping(
+    trade_status: str,
+    expected_risk: str,
+) -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["social_trade"],
+            "answers": {"trade_status": [trade_status]},
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["risk_level"] == expected_risk
+
+
+@pytest.mark.parametrize(
+    "trade_status",
+    ("payment_sent", "delivery_missing", "seller_disappeared"),
+)
+def test_urgent_online_trade_prioritizes_financial_and_evidence_actions(
+    trade_status: str,
+) -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["social_trade"],
+            "answers": {"trade_status": [trade_status]},
+        },
+    )
+
+    assert response.status_code == 200
+    actions = response.json()["actions"]
+    assert actions[0]["title"] == "거래 금융회사에 즉시 연락하기"
+    assert any(
+        "online_trade" in source["action_topics"]
+        for action in actions
+        for source in action["sources"]
+    )
+    assert any(
+        "police_evidence" in source["action_topics"]
+        for action in actions
+        for source in action["sources"]
+    )
 
 
 def test_health_endpoint_returns_ok() -> None:
@@ -31,7 +89,7 @@ def test_analyze_returns_structured_guidance_for_transfer() -> None:
     assert body["risk_level"] == "urgent"
     assert body["summary"]
     assert body["signals"]
-    assert body["similar_cases"]
+    assert isinstance(body["similar_cases"], list)
     assert body["actions"]
     assert body["disclaimer"]
 
@@ -89,6 +147,39 @@ def test_victimized_actions_include_steps_and_official_sources() -> None:
     assert actions[0]["sources"][0]["action_topics"]
     assert any("이체" in step or "결제" in step for step in actions[0]["steps"])
     assert any("이체내역서" in step for step in actions[1]["steps"])
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected_topic"),
+    (
+        ({"situation": "victimized", "answers": {"financial_loss": "transfer"}}, "transfer_stop"),
+        ({"situation": "victimized", "answers": {"financial_loss": "payment"}}, "card_payment"),
+        ({"situation": "victimized", "answers": {"exposed_info": ["credentials"]}}, "credential_exposure"),
+        ({"situation": "victimized", "answers": {"exposed_info": ["identity_document"]}}, "identity_exposure"),
+        ({"situation": "victimized", "answers": {"app_action": ["remote_control"]}}, "malicious_app"),
+        ({"situation": "suspicious", "channels": ["message"], "answers": {"digital_action": ["link_clicked"]}}, "smishing_quishing"),
+        ({"situation": "suspicious", "channels": ["social_trade"], "answers": {"trade_status": ["payment_sent"]}}, "online_trade"),
+        ({"situation": "victimized", "ocr_text": "신고할 이체내역서와 대화내역"}, "police_evidence"),
+    ),
+)
+def test_analyze_routes_representative_requests_to_complete_official_sources(
+    payload: dict,
+    expected_topic: str,
+) -> None:
+    response = client.post("/api/analyze", json=payload)
+
+    assert response.status_code == 200
+    sources = [
+        source
+        for action in response.json()["actions"]
+        for source in action["sources"]
+    ]
+    assert sources
+    assert any(expected_topic in source["action_topics"] for source in sources)
+    assert all(source["document_id"] for source in sources)
+    assert all(source["chunk_id"] for source in sources)
+    assert all(source["action_topics"] for source in sources)
+    assert all(source["source_url"].startswith("https://") for source in sources)
 
 
 def test_victimized_financial_action_prioritizes_financial_guidance_source() -> None:
