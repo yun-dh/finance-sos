@@ -1,6 +1,7 @@
 import io
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -38,11 +39,59 @@ def test_mask_sensitive_data_replaces_phone_and_account_number() -> None:
     assert "[계좌번호]" in result
 
 
+@pytest.mark.parametrize(
+    "phone_number",
+    [
+        "010-1234-5678",
+        "070-4499-2858",
+        "02-2269-2808",
+        "031-234-5678",
+        "051 1234 5678",
+        "0507-1234-5678",
+        "080-123-4567",
+        "01012345678",
+        "07044992858",
+        "0222692808",
+    ],
+)
+def test_mask_sensitive_data_replaces_supported_domestic_phone_formats(
+    phone_number: str,
+) -> None:
+    result = mask_sensitive_data(f"연락처 {phone_number} 확인")
+
+    assert phone_number not in result
+    assert result.count("[전화번호]") == 1
+
+
+def test_mask_sensitive_data_preserves_non_phone_numbers() -> None:
+    text = (
+        "날짜 2026-08-13, 시간 17:13, 금액 500,000원, "
+        "공식 연락처 112 118 1332 1394"
+    )
+
+    assert mask_sensitive_data(text) == text
+
+
+def test_mask_sensitive_data_keeps_identifier_replacement_order() -> None:
+    result = mask_sensitive_data(
+        "주민등록번호 900101-1234567, 카드 1234-5678-9012-3456, "
+        "계좌 110-123-456789"
+    )
+
+    assert result.count("[주민등록번호]") == 1
+    assert result.count("[카드번호]") == 1
+    assert result.count("[계좌번호]") == 1
+    assert "[전화번호]" not in result
+
+
 def test_ocr_endpoint_returns_masked_text_for_image_upload(monkeypatch) -> None:
     monkeypatch.setattr(
         main,
         "ocr_service",
-        FakeOCRService("010-1234-5678로 연락하고 110-123-456789로 송금하세요."),
+        FakeOCRService(
+            "010-1234-5678, 070-4499-2858, 02-2269-2808로 연락하고 "
+            "110-123-456789로 송금하세요."
+        ),
     )
 
     response = client.post(
@@ -54,8 +103,10 @@ def test_ocr_endpoint_returns_masked_text_for_image_upload(monkeypatch) -> None:
     body = response.json()
     assert body["documents"][0]["filename"] == "message.png"
     assert "010-1234-5678" not in body["combined_text"]
+    assert "070-4499-2858" not in body["combined_text"]
+    assert "02-2269-2808" not in body["combined_text"]
     assert "110-123-456789" not in body["combined_text"]
-    assert "[전화번호]" in body["combined_text"]
+    assert body["combined_text"].count("[전화번호]") == 3
     assert "[계좌번호]" in body["combined_text"]
 
 

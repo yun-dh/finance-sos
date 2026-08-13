@@ -1,13 +1,16 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
+import ImagePreviewGallery from '../components/ImagePreviewGallery'
+import RegistrationPanel from '../components/RegistrationPanel'
 import { requestAnalysis, type AnalysisResult } from '../lib/api'
 
 type Screen = 'home' | 'upload' | 'questions' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
 type IntakeChannel = 'message' | 'phone' | 'email' | 'web_qr' | 'app' | 'social_trade' | 'other'
 type IntakeStep = 'channels' | 'materials'
+type ResultTab = 'analysis' | 'registration'
 
 interface IntakeData {
   channels: IntakeChannel[]
@@ -555,8 +558,6 @@ function UploadScreen({
 }) {
   const hasInitialChannels = initialData.channels.length > 0
   const [step, setStep] = useState<IntakeStep>(situation === 'suspicious' && !hasInitialChannels ? 'channels' : 'materials')
-  const [hasFile, setHasFile] = useState(initialData.hasAttachment)
-  const [attachmentCount, setAttachmentCount] = useState(initialData.attachmentCount)
   const [selectedFiles, setSelectedFiles] = useState<File[]>(initialData.files)
   const [fileError, setFileError] = useState('')
   const [selectedChannels, setSelectedChannels] = useState<IntakeChannel[]>(
@@ -568,6 +569,8 @@ function UploadScreen({
   const [extraApp, setExtraApp] = useState(initialData.additionalInfo.app_name ?? '')
   const [extraText, setExtraText] = useState(initialData.additionalInfo.description ?? '')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const attachmentCount = selectedFiles.length
+  const hasFile = attachmentCount > 0
 
   const selectedChannelItems = CONTACT_CHANNELS.filter(item => selectedChannels.includes(item.id))
   const selectedChannelLabels = selectedChannelItems.map(item => item.label).join(', ')
@@ -606,8 +609,6 @@ function UploadScreen({
     setSelectedChannels(current => current.includes(nextChannel)
       ? current.filter(item => item !== nextChannel)
       : [...current, nextChannel])
-    setHasFile(false)
-    setAttachmentCount(0)
     setSelectedFiles([])
     setFileError('')
     setShowExtra(false)
@@ -634,21 +635,20 @@ function UploadScreen({
     if (nextFiles.some(file => !ACCEPTED_IMAGE_TYPES.includes(file.type))) {
       setFileError('JPG 또는 PNG 이미지만 올릴 수 있어요.')
       setSelectedFiles([])
-      setAttachmentCount(0)
-      setHasFile(false)
       return
     }
     if (nextFiles.length > MAX_UPLOAD_FILES) {
       setFileError(`이미지는 최대 ${MAX_UPLOAD_FILES}장까지 올릴 수 있어요.`)
       setSelectedFiles([])
-      setAttachmentCount(0)
-      setHasFile(false)
       return
     }
     setFileError('')
     setSelectedFiles(nextFiles)
-    setAttachmentCount(nextFiles.length)
-    setHasFile(nextFiles.length > 0)
+  }
+
+  const handleFileRemove = (index: number) => {
+    setSelectedFiles(current => current.filter((_, fileIndex) => fileIndex !== index))
+    setFileError('')
   }
 
   const handleContinue = () => {
@@ -797,52 +797,52 @@ function UploadScreen({
               </p>
             </div>
 
-            {/* Upload area */}
-            <div
-              onClick={() => fileInputRef.current?.click()}
-              style={{
-                border: `2px dashed ${hasFile ? '#1B4FD8' : '#CBD5E1'}`,
-                borderRadius: 14,
-                padding: '48px 32px',
-                textAlign: 'center',
-                cursor: 'pointer',
-                backgroundColor: hasFile ? '#EEF3FF' : '#FAFBFC',
-                transition: 'all 0.15s',
-                marginBottom: 16,
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png"
+              multiple
+              style={{ display: 'none' }}
+              onChange={event => {
+                handleFileChange(event.currentTarget.files)
+                event.currentTarget.value = ''
               }}
-              onMouseEnter={e => {
-                if (!hasFile) (e.currentTarget as HTMLDivElement).style.borderColor = '#93C5FD'
-              }}
-              onMouseLeave={e => {
-                if (!hasFile) (e.currentTarget as HTMLDivElement).style.borderColor = '#CBD5E1'
-              }}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png"
-                multiple
-                style={{ display: 'none' }}
-                onChange={e => handleFileChange(e.target.files)}
+            />
+
+            {hasFile ? (
+              <ImagePreviewGallery
+                files={selectedFiles}
+                onRemove={handleFileRemove}
+                onReplace={() => fileInputRef.current?.click()}
               />
-              {hasFile ? (
-                <>
-                  <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>
-                  <p style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#1B4FD8' }}>{attachmentCount}개 파일을 선택했어요</p>
-                  <p style={{ margin: '4px 0 0', fontSize: 14, color: '#64748B' }}>다른 파일로 바꾸려면 다시 클릭하세요</p>
-                </>
-              ) : (
-                <>
-                  <div style={{ fontSize: 36, marginBottom: 12 }}>📷</div>
-                  <p style={{ margin: 0, fontSize: 18, fontWeight: 600, color: '#334155' }}>
-                    이미지를 클릭해서 올려주세요
-                  </p>
-                  <p style={{ margin: '6px 0 0', fontSize: 14, color: '#94A3B8' }}>
-                    여러 장 선택 가능 · JPG, PNG 파일 지원
-                  </p>
-                </>
-              )}
-            </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                style={{
+                  width: '100%',
+                  border: '2px dashed #CBD5E1',
+                  borderRadius: 14,
+                  padding: '48px 32px',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  backgroundColor: '#FAFBFC',
+                  transition: 'border-color 0.15s',
+                  marginBottom: 16,
+                  fontFamily: "'Noto Sans KR', sans-serif",
+                }}
+                onMouseEnter={event => { event.currentTarget.style.borderColor = '#93C5FD' }}
+                onMouseLeave={event => { event.currentTarget.style.borderColor = '#CBD5E1' }}
+              >
+                <span aria-hidden="true" style={{ display: 'block', fontSize: 36, marginBottom: 12 }}>📷</span>
+                <span style={{ display: 'block', fontSize: 18, fontWeight: 600, color: '#334155' }}>
+                  이미지를 선택해서 올려주세요
+                </span>
+                <span style={{ display: 'block', marginTop: 6, fontSize: 14, color: '#94A3B8' }}>
+                  최대 5장 · JPG, PNG 파일 지원
+                </span>
+              </button>
+            )}
 
             {fileError && (
               <p role="alert" style={{ margin: '0 0 16px', color: '#B91C1C', fontSize: 14 }}>
@@ -1261,7 +1261,24 @@ function ResultsScreen({
   onRestart: () => void
   onHome: () => void
 }) {
+  const [activeTab, setActiveTab] = useState<ResultTab>('analysis')
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const level = analysis?.risk_level ?? deriveResult(situation, answers)
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    const tabs: ResultTab[] = ['analysis', 'registration']
+    let nextIndex = currentIndex
+
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = tabs.length - 1
+    else return
+
+    event.preventDefault()
+    setActiveTab(tabs[nextIndex])
+    tabRefs.current[nextIndex]?.focus()
+  }
 
   const summaryMap = {
     urgent: '즉시 확인이 필요한 상황이에요',
@@ -1368,6 +1385,66 @@ function ResultsScreen({
   return (
     <PageShell onHome={onHome}>
       <div style={{ maxWidth: 720, margin: '0 auto', paddingTop: 64, paddingBottom: 100 }}>
+
+        {situation === 'victimized' && (
+          <div
+            role="tablist"
+            aria-label="피해 분석 결과 메뉴"
+            style={{
+              display: 'flex',
+              gap: 4,
+              marginBottom: 28,
+              padding: 4,
+              backgroundColor: '#E8EEF8',
+              borderRadius: 12,
+            }}
+          >
+            {([
+              { id: 'analysis', label: '분석 결과' },
+              { id: 'registration', label: '피해 등록·신고' },
+            ] as Array<{ id: ResultTab; label: string }>).map((tab, index) => {
+              const selected = activeTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  ref={element => { tabRefs.current[index] = element }}
+                  id={`result-tab-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`result-panel-${tab.id}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={event => handleTabKeyDown(event, index)}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    minHeight: 48,
+                    padding: '10px 12px',
+                    color: selected ? '#12348F' : '#64748B',
+                    backgroundColor: selected ? '#FFFFFF' : 'transparent',
+                    border: selected ? '1px solid #D6E1F4' : '1px solid transparent',
+                    borderRadius: 9,
+                    boxShadow: selected ? '0 2px 8px rgba(15, 25, 35, 0.08)' : 'none',
+                    fontFamily: "'Noto Sans KR', sans-serif",
+                    fontSize: 16,
+                    fontWeight: selected ? 800 : 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        <div
+          id="result-panel-analysis"
+          role={situation === 'victimized' ? 'tabpanel' : undefined}
+          aria-labelledby={situation === 'victimized' ? 'result-tab-analysis' : undefined}
+          hidden={situation === 'victimized' && activeTab !== 'analysis'}
+        >
 
         {/* Summary banner */}
         <div style={{
@@ -1844,6 +1921,18 @@ function ResultsScreen({
             홈으로 돌아가기
           </button>
         </div>
+        </div>
+
+        {situation === 'victimized' && (
+          <div
+            id="result-panel-registration"
+            role="tabpanel"
+            aria-labelledby="result-tab-registration"
+            hidden={activeTab !== 'registration'}
+          >
+            <RegistrationPanel answers={answers} analysis={analysis} />
+          </div>
+        )}
       </div>
     </PageShell>
   )

@@ -19,12 +19,42 @@ class InvalidImageError(ValueError):
 
 
 PHONE_PATTERN = re.compile(
-    r"(?<!\d)(?:01[016789])[- ]?\d{3,4}[- ]?\d{4}(?!\d)"
+    r"(?<!\d)(?:"
+    r"01[016789][- ]?\d{3,4}[- ]?\d{4}"
+    r"|070[- ]?\d{4}[- ]?\d{4}"
+    r"|02[- ]?\d{3,4}[- ]?\d{4}"
+    r"|0(?:3[1-3]|4[1-4]|5[1-5]|6[1-4])[- ]?\d{3,4}[- ]?\d{4}"
+    r"|050[2-8][- ]?\d{3,4}[- ]?\d{4}"
+    r"|(?:060|080)[- ]?\d{3,4}[- ]?\d{4}"
+    r")(?!\d)"
 )
 RESIDENT_ID_PATTERN = re.compile(r"(?<!\d)\d{6}[- ]?[1-4]\d{6}(?!\d)")
 CARD_PATTERN = re.compile(r"(?<!\d)(?:\d{4}[- ]?){3}\d{4}(?!\d)")
 ACCOUNT_PATTERN = re.compile(r"(?<!\d)\d{2,4}[- ]\d{2,6}[- ]\d{2,8}(?!\d)")
 EMAIL_PATTERN = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?![\w.-])")
+OFFICIAL_SHORT_CONTACTS = {"112", "118", "1332", "1394"}
+
+
+def _mask_account_number(match: re.Match[str]) -> str:
+    value = match.group(0)
+    groups = re.split(r"[- ]", value)
+
+    if len(groups) == 3 and len(groups[0]) == 4:
+        year, month, day = groups
+        if (
+            year.isdigit()
+            and 1900 <= int(year) <= 2099
+            and month.isdigit()
+            and 1 <= int(month) <= 12
+            and day.isdigit()
+            and 1 <= int(day) <= 31
+        ):
+            return value
+
+    if groups and all(group in OFFICIAL_SHORT_CONTACTS for group in groups):
+        return value
+
+    return "[계좌번호]"
 
 
 def mask_sensitive_data(text: str) -> str:
@@ -33,7 +63,7 @@ def mask_sensitive_data(text: str) -> str:
     masked = RESIDENT_ID_PATTERN.sub("[주민등록번호]", text)
     masked = CARD_PATTERN.sub("[카드번호]", masked)
     masked = PHONE_PATTERN.sub("[전화번호]", masked)
-    masked = ACCOUNT_PATTERN.sub("[계좌번호]", masked)
+    masked = ACCOUNT_PATTERN.sub(_mask_account_number, masked)
     return EMAIL_PATTERN.sub("[이메일]", masked)
 
 
