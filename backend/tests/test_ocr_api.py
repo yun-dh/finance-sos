@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import main
+from app.schemas import ExternalLookup
+from app.services import analysis as analysis_service
 from app.services.ocr import mask_sensitive_data
 
 
@@ -136,6 +138,36 @@ def test_analyze_with_attachments_uses_ocr_text_for_risk_signals(monkeypatch) ->
     assert body["risk_level"] == "urgent"
     assert body["ocr_text"] == "이체 완료. 안전계좌로 송금하고 앱을 설치하세요."
     assert any("OCR" in signal["title"] for signal in body["signals"])
+
+
+def test_analyze_with_attachments_uses_raw_ocr_for_external_lookup(monkeypatch) -> None:
+    monkeypatch.setattr(main, "ocr_service", FakeOCRService("발신번호 070-7739-1535"))
+    captured: dict[str, str] = {}
+
+    def fake_lookup(request, *, raw_ocr_text: str = "", client=None):
+        captured["raw_ocr_text"] = raw_ocr_text
+        return ExternalLookup(consented=True)
+
+    monkeypatch.setattr(analysis_service, "lookup_external_targets", fake_lookup)
+    payload = {
+        "situation": "suspicious",
+        "channels": ["phone"],
+        "answers": {},
+        "additional_info": {},
+        "has_attachment": True,
+        "attachment_count": 1,
+        "external_lookup_consent": True,
+    }
+
+    response = client.post(
+        "/api/analyze-with-attachments",
+        data={"payload": json.dumps(payload)},
+        files=[("files", ("message.png", png_bytes(), "image/png"))],
+    )
+
+    assert response.status_code == 200
+    assert captured["raw_ocr_text"] == "발신번호 070-7739-1535"
+    assert "070-7739-1535" not in response.json()["ocr_text"]
 
 
 def test_ocr_endpoint_rejects_non_image_upload(monkeypatch) -> None:

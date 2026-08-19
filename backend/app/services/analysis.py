@@ -1,4 +1,5 @@
 from app.schemas import AnalyzeRequest, AnalyzeResponse, Action, GuidanceSource, SimilarCase, Signal
+from app.services.external_lookup import lookup_external_targets
 from app.services.retrieval import (
     CaseRetriever,
     KnowledgeRetriever,
@@ -179,7 +180,54 @@ def official_sources_for(
     ]
 
 
-def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
+def finalize_analysis_response(
+    response: AnalyzeResponse,
+    request: AnalyzeRequest,
+    *,
+    raw_ocr_text: str = "",
+) -> AnalyzeResponse:
+    external_lookup = lookup_external_targets(
+        request,
+        raw_ocr_text=raw_ocr_text,
+    )
+    detected_urls = [
+        result
+        for result in external_lookup.urls
+        if result.status == "detected"
+    ]
+    if not detected_urls:
+        return response.model_copy(update={"external_lookup": external_lookup})
+
+    signals = list(response.signals)
+    signals.append(
+        Signal(
+            title="외부 조회에서 위험 URL이 확인되었어요",
+            description=(
+                "Google Web Risk의 알려진 위험 목록에 포함된 링크가 있어요. "
+                "해당 링크를 열거나 개인정보를 입력하지 마세요."
+            ),
+        )
+    )
+    risk_level = response.risk_level
+    summary = response.summary
+    if risk_level == "unclear":
+        risk_level = "caution"
+        summary = "외부 조회에서 주의가 필요한 링크가 확인됐어요"
+    return response.model_copy(
+        update={
+            "risk_level": risk_level,
+            "summary": summary,
+            "signals": signals,
+            "external_lookup": external_lookup,
+        }
+    )
+
+
+def analyze_case(
+    request: AnalyzeRequest,
+    *,
+    raw_ocr_text: str = "",
+) -> AnalyzeResponse:
     extracted_signals = ocr_signals(request)
     ocr_financial_loss = ocr_contains(request, OCR_FINANCIAL_LOSS_TERMS)
 
@@ -227,7 +275,7 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
                     )
                 )
 
-            return AnalyzeResponse(
+            response = AnalyzeResponse(
                 risk_level="urgent",
                 summary="즉시 확인이 필요한 상황이에요",
                 signals=victim_signals + [
@@ -315,8 +363,9 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
                 disclaimer=DISCLAIMER,
                 ocr_text=request.ocr_text,
             )
+            return finalize_analysis_response(response, request, raw_ocr_text=raw_ocr_text)
 
-        return AnalyzeResponse(
+        response = AnalyzeResponse(
             risk_level="caution",
             summary="주의가 필요한 신호가 있어요",
             signals=extracted_signals or [
@@ -391,6 +440,7 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
             disclaimer=DISCLAIMER,
             ocr_text=request.ocr_text,
         )
+        return finalize_analysis_response(response, request, raw_ocr_text=raw_ocr_text)
 
     suspicious_signals = extracted_signals.copy()
     channel_signals = {
@@ -508,7 +558,7 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
             )
         )
 
-    return AnalyzeResponse(
+    response = AnalyzeResponse(
         risk_level=(
             "urgent"
             if has_financial_loss or has_sensitive_exposure
@@ -593,3 +643,4 @@ def analyze_case(request: AnalyzeRequest) -> AnalyzeResponse:
         disclaimer=DISCLAIMER,
         ocr_text=request.ocr_text,
     )
+    return finalize_analysis_response(response, request, raw_ocr_text=raw_ocr_text)

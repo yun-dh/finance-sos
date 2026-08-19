@@ -25,6 +25,7 @@ class AnalyzeRequest(BaseModel):
     additional_info: dict[str, str] = Field(default_factory=dict)
     has_attachment: bool = False
     attachment_count: int = Field(default=0, ge=0)
+    external_lookup_consent: bool = False
     ocr_text: str = Field(default="", max_length=20000)
 
 
@@ -58,6 +59,41 @@ class SimilarCase(BaseModel):
     similarity: float | None = Field(default=None, ge=0, le=1)
 
 
+ExternalURLStatus = Literal["detected", "not_detected", "unavailable"]
+ExternalPhoneStatus = Literal[
+    "mentions_found",
+    "no_public_mentions",
+    "unavailable",
+]
+
+
+class ExternalURLResult(BaseModel):
+    display_value: str
+    status: ExternalURLStatus
+    threat_types: list[str] = Field(default_factory=list)
+    provider: str
+
+
+class ExternalPhoneItem(BaseModel):
+    title: str
+    link: str
+    description: str
+
+
+class ExternalPhoneResult(BaseModel):
+    display_value: str
+    status: ExternalPhoneStatus
+    total: int = Field(default=0, ge=0)
+    items: list[ExternalPhoneItem] = Field(default_factory=list)
+    provider: str
+
+
+class ExternalLookup(BaseModel):
+    consented: bool = False
+    urls: list[ExternalURLResult] = Field(default_factory=list)
+    phones: list[ExternalPhoneResult] = Field(default_factory=list)
+
+
 class Action(BaseModel):
     title: str
     description: str
@@ -75,6 +111,7 @@ class AnalyzeResponse(BaseModel):
     actions: list[Action]
     disclaimer: str
     ocr_text: str = ""
+    external_lookup: ExternalLookup = Field(default_factory=ExternalLookup)
 
 
 class OCRDocument(BaseModel):

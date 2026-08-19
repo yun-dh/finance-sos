@@ -42,13 +42,16 @@ def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
     return analyze_case(request)
 
 
-async def _extract_uploaded_documents(files: list[UploadFile]) -> list[OCRDocument]:
+async def _extract_uploaded_documents(
+    files: list[UploadFile],
+) -> tuple[list[OCRDocument], str]:
     if not files:
         raise HTTPException(status_code=400, detail="분석할 이미지를 하나 이상 올려주세요.")
     if len(files) > MAX_OCR_FILES:
         raise HTTPException(status_code=413, detail=f"이미지는 최대 {MAX_OCR_FILES}장까지 올릴 수 있어요.")
 
     documents: list[OCRDocument] = []
+    raw_texts: list[str] = []
     for file in files:
         if file.content_type not in ALLOWED_IMAGE_TYPES:
             raise HTTPException(status_code=415, detail="JPG 또는 PNG 이미지만 올릴 수 있어요.")
@@ -68,6 +71,7 @@ async def _extract_uploaded_documents(files: list[UploadFile]) -> list[OCRDocume
         except OCRUnavailableError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+        raw_texts.append(text)
         documents.append(
             OCRDocument(
                 filename=file.filename or "uploaded-image",
@@ -75,12 +79,12 @@ async def _extract_uploaded_documents(files: list[UploadFile]) -> list[OCRDocume
             )
         )
 
-    return documents
+    return documents, "\n\n".join(raw_texts)
 
 
 @app.post("/api/ocr", response_model=OCRResponse)
 async def ocr(files: list[UploadFile] = File(...)) -> OCRResponse:
-    documents = await _extract_uploaded_documents(files)
+    documents, _raw_ocr_text = await _extract_uploaded_documents(files)
     return OCRResponse(
         documents=documents,
         combined_text="\n\n".join(document.text for document in documents),
@@ -97,7 +101,7 @@ async def analyze_with_attachments(
     except (json.JSONDecodeError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=422, detail="분석 요청 형식이 올바르지 않아요.") from exc
 
-    documents = await _extract_uploaded_documents(files)
+    documents, raw_ocr_text = await _extract_uploaded_documents(files)
     request = request.model_copy(
         update={
             "has_attachment": True,
@@ -105,4 +109,4 @@ async def analyze_with_attachments(
             "ocr_text": "\n\n".join(document.text for document in documents),
         }
     )
-    return analyze_case(request)
+    return analyze_case(request, raw_ocr_text=raw_ocr_text)

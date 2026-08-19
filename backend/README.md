@@ -48,6 +48,35 @@ PYTHONPATH=. python scripts/validate_knowledge_catalog.py
 
 현재 `/api/analyze`는 답변과 OCR에서 추출한 위험 신호를 함께 사용하는 규칙 기반 분석이다. 공식 자료 검색은 기존 `KnowledgeRetriever`에 연결되어 있으며, 실행 중 웹 검색·임베딩·벡터 DB·LLM 설명 생성은 사용하지 않는다.
 
+## 외부 안전성 조회
+
+외부 조회 동의(`external_lookup_consent: true`)가 있는 분석 요청에서만 `app.services.external_lookup`이 작동한다. 조회 대상은 직접 입력한 추가 정보와 첨부 이미지의 OCR 원문에서 추출한 URL·전화번호다.
+
+```bash
+cd backend
+cp .env.example .env
+set -a
+source .env
+set +a
+```
+
+그 다음 같은 터미널에서 FastAPI를 실행한다. 배포 환경에서는 플랫폼의 서버 환경변수 설정에 같은 값을 등록한다.
+
+```text
+WEB_RISK_API_KEY=Google Web Risk API key
+NAVER_API_HUB_CLIENT_ID=NAVER API HUB client ID
+NAVER_API_HUB_CLIENT_SECRET=NAVER API HUB client secret
+```
+
+- URL은 Google Web Risk Lookup API에 `SOCIAL_ENGINEERING`, `MALWARE`, `UNWANTED_SOFTWARE` 유형으로 조회한다.
+- 전화번호는 NAVER API HUB 웹 검색에서 `사기 스팸 보이스피싱` 문맥의 공개 언급을 검색한다.
+- Web Risk의 `detected`는 위험 신호에 반영할 수 있지만, `not_detected`는 안전 판정이 아니다.
+- NAVER 검색 결과는 공개 검색 정황일 뿐 공식 피해 확정 정보가 아니다.
+- 키가 없거나 API가 실패하면 원문 오류를 노출하지 않고 `unavailable` 결과를 반환한다.
+- 결과에는 URL·전화번호를 마스킹한 값만 넣으며, 원문과 API 키를 저장하거나 로그로 출력하지 않는다.
+
+두 provider 호출은 `backend/app/services/external_lookup.py`에만 둔다. 기존 OCR, `CaseRetriever`, `KnowledgeRetriever`와 별도 중복 retriever를 만들지 않는다.
+
 비슷한 사기 수법과 사례 검색은 `data/cases/*.json`의 사례 레코드를 대상으로 한다. 사례마다 사건 흐름과 구조화된 특징을 저장하며, 질문 답변·연락 경로·추가 정보·마스킹된 OCR 결과에서 만든 검색어와 특징 일치도를 함께 계산한다. TF-IDF 문자 n-gram 코사인 유사도와 특징 겹침 점수를 결합해 `CaseRetriever`가 상위 사례를 반환하고, API는 사례 ID·사건 흐름·유사한 이유·공식 출처를 함께 제공한다.
 
 사례 카드에는 수법과 사건 흐름만 표시하고, 신고·지급정지 등 대응 문장은 별도의 대응 방안 섹션에서 제공한다. 사례 데이터가 바뀌면 `CaseRetriever.refresh()`를 호출하거나 서버를 재시작해 인덱스를 다시 만든다.

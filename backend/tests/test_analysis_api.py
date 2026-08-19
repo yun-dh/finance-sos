@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.schemas import ExternalLookup, ExternalURLResult
+from app.services import analysis as analysis_service
 
 
 client = TestClient(app)
@@ -34,6 +36,60 @@ def test_analyze_returns_structured_guidance_for_transfer() -> None:
     assert body["similar_cases"]
     assert body["actions"]
     assert body["disclaimer"]
+
+
+def test_analyze_returns_external_lookup_results_after_consent(monkeypatch) -> None:
+    captured: dict[str, str] = {}
+
+    def fake_lookup(request, *, raw_ocr_text: str = "", client=None):
+        captured["raw_ocr_text"] = raw_ocr_text
+        return ExternalLookup(
+            consented=True,
+            urls=[
+                ExternalURLResult(
+                    display_value="https://evil.example/…",
+                    status="detected",
+                    threat_types=["SOCIAL_ENGINEERING"],
+                    provider="Google Web Risk",
+                )
+            ],
+        )
+
+    monkeypatch.setattr(analysis_service, "lookup_external_targets", fake_lookup)
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "additional_info": {"url": "https://evil.example/login"},
+            "external_lookup_consent": True,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["external_lookup"]["consented"] is True
+    assert body["external_lookup"]["urls"][0]["status"] == "detected"
+    assert body["risk_level"] == "caution"
+    assert any("위험 URL" in signal["title"] for signal in body["signals"])
+    assert captured["raw_ocr_text"] == ""
+
+
+def test_analyze_does_not_return_external_lookup_when_consent_is_missing() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "additional_info": {"url": "https://example.com"},
+            "external_lookup_consent": False,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["external_lookup"] == {
+        "consented": False,
+        "urls": [],
+        "phones": [],
+    }
 
 
 def test_victimized_remote_control_is_urgent() -> None:

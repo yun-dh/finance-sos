@@ -12,6 +12,36 @@ export interface GuidanceSource {
   similarity?: number;
 }
 
+export type ExternalURLStatus = "detected" | "not_detected" | "unavailable";
+export type ExternalPhoneStatus = "mentions_found" | "no_public_mentions" | "unavailable";
+
+export interface ExternalURLResult {
+  display_value: string;
+  status: ExternalURLStatus;
+  threat_types: string[];
+  provider: string;
+}
+
+export interface ExternalPhoneItem {
+  title: string;
+  link: string;
+  description: string;
+}
+
+export interface ExternalPhoneResult {
+  display_value: string;
+  status: ExternalPhoneStatus;
+  total: number;
+  items: ExternalPhoneItem[];
+  provider: string;
+}
+
+export interface ExternalLookup {
+  consented: boolean;
+  urls: ExternalURLResult[];
+  phones: ExternalPhoneResult[];
+}
+
 export interface AnalysisResult {
   risk_level: "urgent" | "caution" | "unclear";
   summary: string;
@@ -38,6 +68,7 @@ export interface AnalysisResult {
   }>;
   disclaimer: string;
   ocr_text?: string;
+  external_lookup?: ExternalLookup;
 }
 
 export interface AnalysisIntake {
@@ -46,6 +77,7 @@ export interface AnalysisIntake {
   hasAttachment: boolean;
   attachmentCount: number;
   files: File[];
+  externalLookupConsent: boolean;
 }
 
 export type AnalysisAnswer = string | string[];
@@ -63,6 +95,7 @@ export async function requestAnalysis(
     additional_info: intake.additionalInfo,
     has_attachment: intake.hasAttachment,
     attachment_count: intake.attachmentCount,
+    external_lookup_consent: intake.externalLookupConsent,
   };
 
   try {

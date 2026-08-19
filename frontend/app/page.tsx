@@ -5,8 +5,14 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import ImagePreviewGallery from '../components/ImagePreviewGallery'
 import RegistrationPanel from '../components/RegistrationPanel'
 import { requestAnalysis, type AnalysisResult } from '../lib/api'
+import {
+  getExternalLookupTargets,
+  getExternalLookupStatusLabel,
+  getRemainingAnalysisDelay,
+  type ExternalLookupTargets,
+} from '../lib/analysis-flow'
 
-type Screen = 'home' | 'upload' | 'questions' | 'analyzing' | 'results'
+type Screen = 'home' | 'upload' | 'questions' | 'external-consent' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
 type IntakeChannel = 'message' | 'phone' | 'email' | 'web_qr' | 'app' | 'social_trade' | 'other'
 type IntakeStep = 'channels' | 'materials'
@@ -18,6 +24,7 @@ interface IntakeData {
   hasAttachment: boolean
   attachmentCount: number
   files: File[]
+  externalLookupConsent: boolean
 }
 
 interface QuestionOption {
@@ -663,6 +670,7 @@ function UploadScreen({
       hasAttachment: hasFile,
       attachmentCount,
       files: selectedFiles,
+      externalLookupConsent: false,
     })
   }
 
@@ -1135,8 +1143,196 @@ function QuestionScreen({
 }
 
 
+// ─── External Lookup Consent Screen ──────────────────────────────────────────
+function ExternalLookupConsentScreen({
+  targets,
+  onContinue,
+  onBack,
+  onHome,
+}: {
+  targets: ExternalLookupTargets
+  onContinue: (consented: boolean) => void
+  onBack: () => void
+  onHome: () => void
+}) {
+  const [consented, setConsented] = useState(false)
+  const lookupRows: Array<{ label: string; provider: string; description: string }> = []
+
+  if (targets.hasUrl) {
+    lookupRows.push({
+      label: '링크 주소',
+      provider: 'Google Web Risk',
+      description: '알려진 피싱·악성 URL 목록에 있는지 확인합니다.',
+    })
+  }
+  if (targets.hasPhone) {
+    lookupRows.push({
+      label: '전화번호',
+      provider: 'NAVER 검색 API',
+      description: '공개 검색 결과에서 신고·주의 언급을 확인합니다.',
+    })
+  }
+  if (targets.hasAttachment) {
+    lookupRows.push({
+      label: '업로드 자료',
+      provider: 'OCR로 확인한 링크·전화번호',
+      description: '자료에서 발견된 값만 외부 조회 대상으로 사용합니다.',
+    })
+  }
+
+  return (
+    <PageShell showBack onBack={onBack} onHome={onHome}>
+      <div style={{ maxWidth: 600, margin: '0 auto', paddingTop: 80, paddingBottom: 80 }}>
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '7px 12px',
+          borderRadius: 100,
+          backgroundColor: '#EEF3FF',
+          color: '#1B4FD8',
+          fontSize: 14,
+          fontWeight: 700,
+          marginBottom: 24,
+        }}>
+          외부 위험 정보 확인
+        </div>
+
+        <h2 style={{
+          margin: '0 0 12px',
+          fontSize: 32,
+          lineHeight: 1.35,
+          fontWeight: 800,
+          color: '#0F1923',
+          letterSpacing: '-0.5px',
+        }}>
+          링크와 전화번호를<br />확인해볼까요?
+        </h2>
+        <p style={{ margin: '0 0 32px', fontSize: 17, color: '#475569', lineHeight: 1.7 }}>
+          입력한 값을 외부 서비스에 조회해 공개된 위험 정보를 확인합니다.
+          동의하지 않아도 기본 분석은 계속할 수 있어요.
+        </p>
+
+        <section
+          aria-labelledby="external-lookup-heading"
+          style={{
+            marginBottom: 20,
+            padding: '8px 20px',
+            border: '1px solid #E2E8F0',
+            borderRadius: 14,
+            backgroundColor: '#FFFFFF',
+          }}
+        >
+          <h3 id="external-lookup-heading" style={{ margin: '12px 0 8px', fontSize: 16, color: '#334155' }}>
+            조회되는 정보
+          </h3>
+          {lookupRows.map(row => (
+            <div key={`${row.label}-${row.provider}`} style={{
+              display: 'flex',
+              gap: 14,
+              padding: '16px 0',
+              borderTop: '1px solid #F1F5F9',
+            }}>
+              <div style={{
+                width: 36,
+                height: 36,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                borderRadius: 10,
+                backgroundColor: '#F8FAFC',
+                color: '#1B4FD8',
+                fontSize: 18,
+              }}>
+                {row.label === '전화번호' ? '☎' : row.label === '업로드 자료' ? 'OCR' : 'URL'}
+              </div>
+              <div>
+                <p style={{ margin: '0 0 3px', fontSize: 16, fontWeight: 700, color: '#1E293B' }}>
+                  {row.label} → {row.provider}
+                </p>
+                <p style={{ margin: 0, fontSize: 14, color: '#64748B', lineHeight: 1.5 }}>
+                  {row.description}
+                </p>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <label style={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: 12,
+          padding: '16px 18px',
+          border: `2px solid ${consented ? '#1B4FD8' : '#E2E8F0'}`,
+          borderRadius: 12,
+          backgroundColor: consented ? '#EEF3FF' : '#FFFFFF',
+          cursor: 'pointer',
+        }}>
+          <input
+            type="checkbox"
+            checked={consented}
+            onChange={event => setConsented(event.currentTarget.checked)}
+            style={{ width: 20, height: 20, marginTop: 1, accentColor: '#1B4FD8', flexShrink: 0 }}
+          />
+          <span style={{ fontSize: 15, color: '#334155', lineHeight: 1.6 }}>
+            외부 서비스에 입력값을 전송해 위험 정보를 조회하는 데 동의합니다.
+          </span>
+        </label>
+
+        <p style={{ margin: '12px 2px 0', fontSize: 13, color: '#94A3B8', lineHeight: 1.6 }}>
+          우리 서비스는 원본 자료와 조회 결과를 저장하지 않습니다. 외부 서비스의 처리·로그 정책은 각 서비스 약관을 따릅니다.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => onContinue(true)}
+          disabled={!consented}
+          style={{
+            width: '100%',
+            height: 60,
+            marginTop: 32,
+            border: 'none',
+            borderRadius: 12,
+            backgroundColor: consented ? '#1B4FD8' : '#CBD5E1',
+            color: '#FFFFFF',
+            fontSize: 18,
+            fontWeight: 700,
+            cursor: consented ? 'pointer' : 'not-allowed',
+            fontFamily: "'Noto Sans KR', sans-serif",
+          }}
+        >
+          동의하고 위험도 확인하기 →
+        </button>
+        <button
+          type="button"
+          onClick={() => onContinue(false)}
+          style={{
+            display: 'block',
+            margin: '18px auto 0',
+            padding: '4px 0',
+            border: 'none',
+            background: 'none',
+            color: '#64748B',
+            fontSize: 15,
+            textDecoration: 'underline',
+            textDecorationColor: '#CBD5E1',
+            cursor: 'pointer',
+            fontFamily: "'Noto Sans KR', sans-serif",
+          }}
+        >
+          외부 조회 없이 기본 분석하기
+        </button>
+      </div>
+    </PageShell>
+  )
+}
+
+
 // ─── Analyzing Screen ─────────────────────────────────────────────────────────
-function AnalyzingScreen({ step }: { step: number }) {
+function AnalyzingScreen({ complete }: { complete: boolean }) {
+  const step = complete ? ANALYSIS_STEPS.length : 0
+
   return (
     <PageShell>
       <div style={{
@@ -1242,6 +1438,144 @@ function AnalyzingScreen({ step }: { step: number }) {
         <style>{`@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }`}</style>
       </div>
     </PageShell>
+  )
+}
+
+// ─── External Lookup Results ─────────────────────────────────────────────────
+function ExternalLookupResults({
+  lookup,
+}: {
+  lookup: NonNullable<AnalysisResult['external_lookup']>
+}) {
+  if (!lookup.consented || (lookup.urls.length === 0 && lookup.phones.length === 0)) {
+    return null
+  }
+
+  const statusColors = (status: string) => {
+    if (status === 'detected' || status === 'mentions_found') {
+      return { backgroundColor: '#FEF2F2', borderColor: '#FECACA', color: '#991B1B' }
+    }
+    if (status === 'unavailable') {
+      return { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', color: '#78350F' }
+    }
+    return { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0', color: '#475569' }
+  }
+
+  const threatLabels: Record<string, string> = {
+    SOCIAL_ENGINEERING: '피싱·사회공학',
+    MALWARE: '악성코드',
+    UNWANTED_SOFTWARE: '원치 않는 소프트웨어',
+  }
+
+  return (
+    <section style={{ marginBottom: 48 }}>
+      <h3 style={sectionTitle}>외부 안전성 조회</h3>
+      <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
+        외부 서비스의 최신 공개 정보와 위험 목록을 확인한 결과예요. 발견되지 않았다는 결과가 안전을 보장하지는 않아요.
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {lookup.urls.map((result, index) => {
+          const colors = statusColors(result.status)
+          return (
+            <div
+              key={`${result.provider}-${result.display_value}-${index}`}
+              style={{
+                padding: '18px 20px',
+                border: `1px solid ${colors.borderColor}`,
+                borderRadius: 12,
+                backgroundColor: colors.backgroundColor,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
+                <div>
+                  <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 700, color: '#64748B' }}>
+                    링크 · {result.provider}
+                  </p>
+                  <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#1E293B' }}>
+                    {result.display_value}
+                  </p>
+                </div>
+                <span style={{ color: colors.color, fontSize: 13, fontWeight: 800, textAlign: 'right' }}>
+                  {getExternalLookupStatusLabel(result.status)}
+                </span>
+              </div>
+              {result.threat_types.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
+                  {result.threat_types.map(threatType => (
+                    <span
+                      key={`${result.display_value}-${threatType}`}
+                      style={{
+                        padding: '4px 8px',
+                        borderRadius: 6,
+                        backgroundColor: '#FFFFFF',
+                        color: colors.color,
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {threatLabels[threatType] ?? threatType}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
+
+        {lookup.phones.map((result, index) => {
+          const colors = statusColors(result.status)
+          return (
+            <div
+              key={`${result.provider}-${result.display_value}-${index}`}
+              style={{
+                padding: '18px 20px',
+                border: `1px solid ${colors.borderColor}`,
+                borderRadius: 12,
+                backgroundColor: colors.backgroundColor,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
+                <div>
+                  <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 700, color: '#64748B' }}>
+                    전화번호 · {result.provider}
+                  </p>
+                  <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#1E293B' }}>
+                    {result.display_value}
+                  </p>
+                </div>
+                <span style={{ color: colors.color, fontSize: 13, fontWeight: 800, textAlign: 'right' }}>
+                  {getExternalLookupStatusLabel(result.status)}
+                </span>
+              </div>
+              {result.status === 'mentions_found' && result.items.length > 0 && (
+                <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(148, 163, 184, 0.3)' }}>
+                  <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#334155' }}>
+                    공개 검색 결과 {result.total}건 중 일부
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {result.items.map((item, itemIndex) => (
+                      <div key={`${item.link}-${itemIndex}`}>
+                        <a
+                          href={item.link}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ color: '#1B4FD8', fontSize: 14, fontWeight: 700, lineHeight: 1.5 }}
+                        >
+                          {item.title || item.link}
+                        </a>
+                        <p style={{ margin: '3px 0 0', color: '#64748B', fontSize: 13, lineHeight: 1.5 }}>
+                          {item.description}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
@@ -1567,6 +1901,10 @@ function ResultsScreen({
               </p>
             </div>
           </section>
+        )}
+
+        {analysis?.external_lookup && (
+          <ExternalLookupResults lookup={analysis.external_lookup} />
         )}
 
         {/* Section 2: Similar scam patterns and cases */}
@@ -1958,8 +2296,9 @@ export default function App() {
     hasAttachment: false,
     attachmentCount: 0,
     files: [],
+    externalLookupConsent: false,
   })
-  const [analysisStep, setAnalysisStep] = useState(0)
+  const [pendingAnalysisAnswers, setPendingAnalysisAnswers] = useState<Answers | null>(null)
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
   const [analysisPending, setAnalysisPending] = useState(false)
   const [analysisError, setAnalysisError] = useState(false)
@@ -1971,8 +2310,8 @@ export default function App() {
     setSituation('suspicious')
     setQuestionIndex(0)
     setAnswers({})
-    setIntakeData({ channels: [], additionalInfo: {}, hasAttachment: false, attachmentCount: 0, files: [] })
-    setAnalysisStep(0)
+    setIntakeData({ channels: [], additionalInfo: {}, hasAttachment: false, attachmentCount: 0, files: [], externalLookupConsent: false })
+    setPendingAnalysisAnswers(null)
     setAnalysis(null)
     setAnalysisPending(false)
     setAnalysisError(false)
@@ -1986,6 +2325,7 @@ export default function App() {
       hasAttachment: false,
       attachmentCount: 0,
       files: [],
+      externalLookupConsent: false,
     })
     setScreen('upload')
   }
@@ -1997,7 +2337,26 @@ export default function App() {
     setAnalysis(null)
     setAnalysisPending(false)
     setAnalysisError(false)
+    setPendingAnalysisAnswers(null)
     setScreen('questions')
+  }
+
+  const startAnalysis = (analysisAnswers: Answers, externalLookupConsent: boolean) => {
+    const startedAt = Date.now()
+    const analysisIntake = { ...intakeData, externalLookupConsent }
+    setIntakeData(analysisIntake)
+    setScreen('analyzing')
+    setAnalysis(null)
+    setAnalysisPending(true)
+    setAnalysisError(false)
+    void requestAnalysis(situation, analysisAnswers, analysisIntake).then(result => {
+      const delay = getRemainingAnalysisDelay(startedAt, Date.now())
+      window.setTimeout(() => {
+        setAnalysis(result)
+        setAnalysisError(result === null)
+        setAnalysisPending(false)
+      }, delay)
+    })
   }
 
   const handleAnswer = (answer: AnswerValue) => {
@@ -2008,22 +2367,21 @@ export default function App() {
     if (questionIndex < nextQuestions.length - 1) {
       setQuestionIndex(questionIndex + 1)
     } else {
-      setScreen('analyzing')
-      setAnalysisStep(0)
-      setAnalysis(null)
-      setAnalysisPending(true)
-      setAnalysisError(false)
-      void requestAnalysis(situation, newAnswers, intakeData).then(result => {
-        setAnalysis(result)
-        setAnalysisError(result === null)
-        setAnalysisPending(false)
-      })
+      const lookupTargets = getExternalLookupTargets(intakeData)
+      if (lookupTargets.required) {
+        setPendingAnalysisAnswers(newAnswers)
+        setScreen('external-consent')
+      } else {
+        startAnalysis(newAnswers, false)
+      }
     }
   }
 
   const handleBack = () => {
     if (screen === 'upload') {
       setScreen('home')
+    } else if (screen === 'external-consent') {
+      setScreen('questions')
     } else if (screen === 'questions') {
       if (questionIndex === 0) {
         setScreen('upload')
@@ -2034,19 +2392,10 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (screen !== 'analyzing') return
-    setAnalysisStep(0)
-    const id = setInterval(() => {
-      setAnalysisStep(current => Math.min(current + 1, ANALYSIS_STEPS.length))
-    }, 900)
-    return () => clearInterval(id)
-  }, [screen])
-
-  useEffect(() => {
-    if (screen !== 'analyzing' || analysisPending || analysisStep < ANALYSIS_STEPS.length) return
+    if (screen !== 'analyzing' || analysisPending) return
     const id = setTimeout(() => setScreen('results'), 300)
     return () => clearTimeout(id)
-  }, [analysisPending, analysisStep, screen])
+  }, [analysisPending, screen])
 
   if (screen === 'home') return <HomeScreen onSelect={handleSituationSelect} />
   if (screen === 'upload') return (
@@ -2069,7 +2418,22 @@ export default function App() {
       onHome={goHome}
     />
   )
-  if (screen === 'analyzing') return <AnalyzingScreen step={analysisStep} />
+  if (screen === 'external-consent') {
+    const lookupTargets = getExternalLookupTargets(intakeData)
+    return (
+      <ExternalLookupConsentScreen
+        targets={lookupTargets}
+        onContinue={consent => {
+          const analysisAnswers = pendingAnalysisAnswers ?? answers
+          setPendingAnalysisAnswers(null)
+          startAnalysis(analysisAnswers, consent)
+        }}
+        onBack={handleBack}
+        onHome={goHome}
+      />
+    )
+  }
+  if (screen === 'analyzing') return <AnalyzingScreen complete={!analysisPending} />
   if (screen === 'results') return (
     <ResultsScreen
       situation={situation}
