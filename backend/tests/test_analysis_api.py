@@ -342,7 +342,40 @@ def test_analyze_returns_case_flow_and_match_reasons() -> None:
     )
 
     assert response.status_code == 200
-    case = response.json()["similar_cases"][0]
-    assert case.get("case_id")
-    assert case.get("flow")
-    assert case.get("matched_features")
+    cases = response.json()["similar_cases"]
+    assert cases
+    assert all(case.get("case_id") for case in cases)
+    assert all(case.get("flow") for case in cases)
+    assert all(case.get("matched_features") for case in cases)
+    assert any("링크 클릭" in case["matched_features"] for case in cases)
+    assert all(
+        "." not in feature and any("가" <= character <= "힣" for character in feature)
+        for case in cases
+        for feature in case["matched_features"]
+    )
+
+
+def test_analyze_online_trade_answers_return_trade_case_match_reasons() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "channels": ["social_trade"],
+            "answers": {
+                "financial_loss": "transfer",
+                "caller_claim": "trade_seller",
+                "trade_status": ["payment_sent", "delivery_missing", "seller_disappeared"],
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    cases = response.json()["similar_cases"]
+    assert any(
+        case["case_id"] in {
+            "police_direct_trade_001",
+            "police_shopping_mall_001",
+        }
+        and "상품 미배송" in case["matched_features"]
+        for case in cases
+    )

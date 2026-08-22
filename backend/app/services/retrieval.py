@@ -183,6 +183,7 @@ class CaseRecord:
     case_summary: str
     flow: tuple[str, ...]
     features: tuple[str, ...]
+    match_features: tuple[str, ...]
     source_url: str
     institution: str
     published_at: str
@@ -301,7 +302,128 @@ def guidance_topics_for(request: AnalyzeRequest) -> tuple[str, ...]:
     )
 
 
-CASE_FEATURE_LABELS: dict[tuple[str, str], str] = {
+CHANNEL_MATCH_FEATURES: dict[str, str] = {
+    "message": "channel.message",
+    "phone": "channel.phone",
+    "email": "channel.email",
+    "web_qr": "channel.web_qr",
+    "app": "channel.app",
+    "social_trade": "channel.social_trade",
+    "other": "channel.other",
+}
+
+CASE_ANSWER_MATCH_FEATURES: dict[tuple[str, str], str] = {
+    ("financial_loss", "transfer"): "loss.transfer",
+    ("financial_loss", "payment"): "loss.payment",
+    ("financial_loss", "cash_or_asset"): "loss.cash_or_asset",
+    ("exposed_info", "contact_basic"): "exposure.contact_basic",
+    ("exposed_info", "identity_document"): "exposure.identity_document",
+    ("exposed_info", "card_details"): "exposure.card_details",
+    ("exposed_info", "account_number"): "exposure.account_number",
+    ("exposed_info", "credentials"): "exposure.credentials",
+    ("exposed_info", "verification_code"): "exposure.verification_code",
+    ("requested_action", "transfer_or_withdrawal"): "request.transfer_or_withdrawal",
+    ("requested_action", "loan_repayment"): "request.loan_repayment",
+    ("requested_action", "upfront_fee"): "request.upfront_fee",
+    ("requested_action", "info_or_code"): "request.info_or_code",
+    ("requested_action", "app_or_remote"): "request.app_or_remote",
+    ("requested_action", "secrecy_or_isolation"): "request.secrecy_or_isolation",
+    ("digital_action", "link_clicked"): "digital.link_clicked",
+    ("digital_action", "qr_scanned"): "digital.qr_scanned",
+    ("digital_action", "attachment_opened"): "digital.attachment_opened",
+    ("digital_action", "app_downloaded"): "digital.app_downloaded",
+    ("caller_claim", "financial_institution"): "claim.financial_institution",
+    ("caller_claim", "law_enforcement"): "claim.law_enforcement",
+    ("caller_claim", "delivery_or_public"): "claim.delivery_or_public",
+    ("caller_claim", "family_or_friend"): "claim.family_or_friend",
+    ("caller_claim", "loan_or_investment"): "claim.loan_or_investment",
+    ("caller_claim", "trade_seller"): "claim.trade_seller",
+    ("app_action", "installed"): "app.installed",
+    ("app_action", "permission_allowed"): "app.permission_allowed",
+    ("app_action", "remote_control"): "app.remote_control",
+    ("app_action", "security_app_deleted"): "app.security_app_deleted",
+    ("trade_status", "payment_sent"): "trade.payment_sent",
+    ("trade_status", "seller_off_platform"): "trade.seller_off_platform",
+    ("trade_status", "delivery_missing"): "trade.delivery_missing",
+    ("trade_status", "seller_disappeared"): "trade.seller_disappeared",
+    ("transaction_timing", "today"): "timing.recent",
+    ("transaction_timing", "within_week"): "timing.recent",
+    ("transaction_timing", "earlier"): "timing.earlier",
+    ("transaction_timing", "multiple"): "timing.repeated",
+    ("info_delivery", "entered_on_link"): "info_delivery.entered_on_link",
+    ("info_delivery", "photo_sent"): "info_delivery.photo_sent",
+    ("info_delivery", "said_aloud"): "info_delivery.said_aloud",
+    ("device_status", "app_still_present"): "device.app_still_present",
+    ("device_status", "phone_abnormal"): "device.phone_abnormal",
+    ("additional_demand", "yes"): "request.additional",
+}
+
+ALLOWED_CASE_MATCH_FEATURES = frozenset(
+    (*CHANNEL_MATCH_FEATURES.values(), *CASE_ANSWER_MATCH_FEATURES.values())
+)
+
+CASE_MATCH_FEATURE_LABELS: dict[str, str] = {
+    "channel.message": "문자·메신저", "channel.phone": "전화", "channel.email": "이메일",
+    "channel.web_qr": "웹사이트·QR코드", "channel.app": "앱 설치·앱 화면",
+    "channel.social_trade": "SNS·온라인 거래", "channel.other": "기타",
+    "loss.transfer": "계좌이체·송금 피해", "loss.payment": "카드·결제 피해",
+    "loss.cash_or_asset": "현금·상품권·가상자산 피해", "exposure.contact_basic": "연락처 등 기본정보 노출",
+    "exposure.identity_document": "신분증 사진 노출", "exposure.card_details": "카드번호·CVC 노출",
+    "exposure.account_number": "계좌번호 노출", "exposure.credentials": "비밀번호·로그인정보 노출",
+    "exposure.verification_code": "인증번호·OTP 노출", "request.transfer_or_withdrawal": "송금·인출 요구",
+    "request.loan_repayment": "대출금 상환 요구", "request.upfront_fee": "보증금·수수료·선입금 요구",
+    "request.info_or_code": "개인정보·인증번호 입력 요구", "request.app_or_remote": "앱 설치·원격제어 요구",
+    "request.secrecy_or_isolation": "통화 유지·비밀 유지 요구", "digital.link_clicked": "링크 클릭",
+    "digital.qr_scanned": "QR코드 스캔", "digital.attachment_opened": "첨부파일 열기",
+    "digital.app_downloaded": "앱 다운로드", "claim.financial_institution": "금융기관 사칭",
+    "claim.law_enforcement": "수사기관 사칭", "claim.delivery_or_public": "택배·공공기관 사칭",
+    "claim.family_or_friend": "가족·지인 사칭", "claim.loan_or_investment": "대출·투자 상담원",
+    "claim.trade_seller": "판매자", "app.installed": "앱 설치", "app.permission_allowed": "접근 권한 허용",
+    "app.remote_control": "원격제어·화면공유", "app.security_app_deleted": "보안 앱 삭제",
+    "trade.payment_sent": "대금 송금", "trade.seller_off_platform": "플랫폼 밖 결제",
+    "trade.delivery_missing": "상품 미배송", "trade.seller_disappeared": "판매자 연락 두절",
+    "timing.recent": "최근 피해", "timing.repeated": "반복 피해", "device.app_still_present": "앱 잔존",
+    "timing.earlier": "이전 피해", "info_delivery.entered_on_link": "링크에 직접 입력",
+    "info_delivery.photo_sent": "사진 전송", "info_delivery.said_aloud": "말로 전달",
+    "device.phone_abnormal": "휴대전화 이상", "request.additional": "추가 요구",
+}
+
+CANONICAL_FREE_TEXT_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("링크를 눌렀", "링크를 클릭했"), "digital.link_clicked"),
+    (("앱을 설치했", "앱 설치했"), "app.installed"),
+    (("송금했", "이체했"), "loss.transfer"),
+    (("인증번호를 입력했", "인증번호 입력했", "otp를 입력했"), "exposure.verification_code"),
+)
+
+FIRST_PERSON_MARKERS = ("저는", "제가", "나는", "내가")
+NONAFFIRMATIVE_COMPLETION_MARKERS = (
+    "?",
+    "？",
+    "냐고",
+    "나요",
+    "습니까",
+    "는지",
+    "않",
+    "안 했",
+    "안했",
+    "못 했",
+    "못했",
+    "아니",
+    '"',
+    "“",
+    "”",
+    "‘",
+    "’",
+    "라고",
+    "다고",
+    "문자가 왔",
+    "메시지가 왔",
+    "말했",
+    "물었",
+    "주장",
+)
+
+LEGACY_CASE_FEATURE_LABELS: dict[tuple[str, str], str] = {
     ("financial_loss", "transfer"): "송금",
     ("financial_loss", "payment"): "결제",
     ("financial_loss", "cash_or_asset"): "현금·상품권·가상자산",
@@ -334,6 +456,54 @@ CASE_FEATURE_LABELS: dict[tuple[str, str], str] = {
     ("caller_claim", "loan_or_investment"): "대출·투자 상담원",
     ("caller_claim", "trade_seller"): "판매자",
 }
+
+
+def _has_explicit_first_person_completion(
+    raw_text: str,
+    terms: tuple[str, ...],
+) -> bool:
+    normalized_text = mask_sensitive_data(raw_text).casefold()
+    if any(marker.casefold() in normalized_text for marker in NONAFFIRMATIVE_COMPLETION_MARKERS):
+        return False
+
+    first_person_positions = [
+        normalized_text.find(marker.casefold())
+        for marker in FIRST_PERSON_MARKERS
+        if marker.casefold() in normalized_text
+    ]
+    if not first_person_positions:
+        return False
+
+    first_person_position = min(first_person_positions)
+    return any(
+        (position := normalized_text.find(term.casefold())) >= first_person_position
+        for term in terms
+    )
+
+
+def case_match_features_for(request: AnalyzeRequest) -> tuple[str, ...]:
+    features: list[str] = []
+
+    def add(feature: str | None) -> None:
+        if feature and feature not in features:
+            features.append(feature)
+
+    for channel in request.channels or ([request.channel] if request.channel else []):
+        add(CHANNEL_MATCH_FEATURES.get(channel))
+
+    for key, value in request.answers.items():
+        values = value if isinstance(value, list) else [value]
+        for item in values:
+            add(CASE_ANSWER_MATCH_FEATURES.get((key, str(item))))
+
+    for terms, feature in CANONICAL_FREE_TEXT_RULES:
+        if any(
+            _has_explicit_first_person_completion(value, terms)
+            for value in request.additional_info.values()
+        ):
+            add(feature)
+
+    return tuple(features)
 
 OCR_CASE_FEATURE_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("택배", "배송조회", "우체국"), "택배·배송"),
@@ -373,7 +543,7 @@ def case_features_for(request: AnalyzeRequest) -> tuple[str, ...]:
     for key, value in request.answers.items():
         values = value if isinstance(value, list) else [value]
         for item in values:
-            feature = CASE_FEATURE_LABELS.get((key, str(item)))
+            feature = LEGACY_CASE_FEATURE_LABELS.get((key, str(item)))
             if feature:
                 add(feature)
 
@@ -397,7 +567,11 @@ def _as_string_tuple(value: Any) -> tuple[str, ...]:
     return tuple(item for item in (_as_text(item) for item in value) if item)
 
 
-def load_case_records(cases_dir: str | Path = DEFAULT_CASES_DIR) -> list[CaseRecord]:
+def load_case_records(
+    cases_dir: str | Path = DEFAULT_CASES_DIR,
+    *,
+    require_match_features: bool = False,
+) -> list[CaseRecord]:
     directory = Path(cases_dir)
     if not directory.exists():
         return []
@@ -420,8 +594,29 @@ def load_case_records(cases_dir: str | Path = DEFAULT_CASES_DIR) -> list[CaseRec
             title = _as_text(item.get("title", ""))
             summary = _as_text(item.get("case_summary", ""))
             features = _as_string_tuple(item.get("features", []))
+            match_features = _as_string_tuple(item.get("match_features", []))
             flow = _as_string_tuple(item.get("flow", []))
             if not case_id or not title or not summary or not features or not flow:
+                continue
+            invalid_match_features = sorted(set(match_features).difference(ALLOWED_CASE_MATCH_FEATURES))
+            if invalid_match_features:
+                logger.warning(
+                    "Case %s has unknown match_features: %s",
+                    case_id,
+                    ", ".join(invalid_match_features),
+                )
+                if require_match_features:
+                    continue
+                match_features = tuple(
+                    feature
+                    for feature in match_features
+                    if feature in ALLOWED_CASE_MATCH_FEATURES
+                )
+            if require_match_features and not match_features:
+                logger.warning(
+                    "Skipping case %s with invalid match_features: <empty>",
+                    case_id,
+                )
                 continue
             cases.append(
                 CaseRecord(
@@ -430,6 +625,7 @@ def load_case_records(cases_dir: str | Path = DEFAULT_CASES_DIR) -> list[CaseRec
                     case_summary=summary,
                     flow=flow,
                     features=features,
+                    match_features=match_features,
                     source_url=_as_text(item.get("source_url", "")),
                     institution=_as_text(item.get("institution", "")),
                     published_at=_as_text(item.get("published_at", "")),
@@ -444,13 +640,17 @@ class CaseRetriever:
 
     def __init__(self, cases_dir: str | Path = DEFAULT_CASES_DIR) -> None:
         self.cases_dir = Path(cases_dir)
+        self.require_match_features = self.cases_dir.resolve() == DEFAULT_CASES_DIR.resolve()
         self._cases: list[CaseRecord] = []
         self._vectorizer: TfidfVectorizer | None = None
         self._matrix = None
         self.refresh()
 
     def refresh(self) -> None:
-        self._cases = load_case_records(self.cases_dir)
+        self._cases = load_case_records(
+            self.cases_dir,
+            require_match_features=self.require_match_features,
+        )
         if not self._cases:
             self._vectorizer = None
             self._matrix = None
@@ -474,27 +674,59 @@ class CaseRetriever:
         query_text = build_retrieval_query(request)
         query_vector = self._vectorizer.transform([query_text])
         lexical_scores = cosine_similarity(query_vector, self._matrix).ravel()
-        query_features = set(case_features_for(request))
-        channel_features = set(CHANNEL_LABELS.values())
-        specific_query_features = query_features.difference(channel_features)
+        query_match_features = set(case_match_features_for(request))
+        channel_match_features = set(CHANNEL_MATCH_FEATURES.values())
+        specific_match_features = query_match_features - channel_match_features
+        has_specific_free_text = bool(
+            any(value.strip() for value in request.additional_info.values())
+            or request.ocr_text.strip()
+        )
+        if not specific_match_features and not has_specific_free_text:
+            return []
+
+        legacy_query_features = set(case_features_for(request))
+        legacy_channel_features = set(CHANNEL_LABELS.values())
+        legacy_specific_query_features = legacy_query_features - legacy_channel_features
         ranked: list[CaseResult] = []
 
         for index, case in enumerate(self._cases):
-            matched_features = tuple(feature for feature in case.features if feature in query_features)
-            if specific_query_features and not any(
-                feature in specific_query_features for feature in matched_features
-            ):
-                continue
-            case_features = set(case.features)
-            if matched_features and query_features:
-                precision = len(matched_features) / len(case_features)
-                recall = len(matched_features) / len(query_features)
+            if case.match_features:
+                case_match_features = set(case.match_features)
+                matching_feature_ids = case_match_features & query_match_features
+                if specific_match_features and not (matching_feature_ids & specific_match_features):
+                    continue
+                matched_feature_ids = dict.fromkeys(
+                    feature for feature in case.match_features if feature in query_match_features
+                )
+                matched_features = tuple(
+                    CASE_MATCH_FEATURE_LABELS[feature] for feature in matched_feature_ids
+                )
+                score_case_features = case_match_features
+                score_query_features = query_match_features
+                matched_feature_count = len(matching_feature_ids)
+            else:
+                if specific_match_features and not legacy_specific_query_features:
+                    continue
+                matched_features = tuple(
+                    feature for feature in case.features if feature in legacy_query_features
+                )
+                if legacy_specific_query_features and not any(
+                    feature in legacy_specific_query_features for feature in matched_features
+                ):
+                    continue
+                score_case_features = set(case.features)
+                score_query_features = legacy_query_features
+                matched_feature_count = len(matched_features)
+
+            if matched_feature_count and score_query_features:
+                precision = matched_feature_count / len(score_case_features)
+                recall = matched_feature_count / len(score_query_features)
                 feature_score = (2 * precision * recall) / (precision + recall)
             else:
                 feature_score = 0.0
 
             lexical_score = float(lexical_scores[index])
-            combined_score = (0.45 * lexical_score) + (0.55 * feature_score)
+            combined_score = (0.40 * lexical_score) + (0.60 * feature_score)
             if combined_score < MIN_CASE_SCORE:
                 continue
             ranked.append(

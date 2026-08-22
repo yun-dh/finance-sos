@@ -10,6 +10,11 @@
         "신분증·신용카드 정보 요구"
       ],
       "features": ["문자·메신저", "가족·지인 사칭", "개인정보·인증정보", "카드정보"],
+      "match_features": [
+        "channel.message",
+        "claim.family_or_friend",
+        "request.info_or_code"
+      ],
       "source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2022-09-13",
@@ -25,6 +30,14 @@
         "피해자가 거는 전화 가로채기"
       ],
       "features": ["문자·메신저", "링크", "앱 설치·원격제어", "전화 가로채기", "대출·수수료"],
+      "match_features": [
+        "channel.message",
+        "digital.link_clicked",
+        "digital.app_downloaded",
+        "request.app_or_remote",
+        "app.installed",
+        "device.phone_abnormal"
+      ],
       "source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2022-09-13",
@@ -40,6 +53,12 @@
         "원격제어 앱 설치와 금융정보 접근"
       ],
       "features": ["문자·메신저", "허위 결제·카드사 사칭", "수사기관 사칭", "앱 설치·원격제어", "원격제어", "개인정보·인증정보"],
+      "match_features": [
+        "channel.message",
+        "claim.financial_institution",
+        "claim.law_enforcement",
+        "request.app_or_remote"
+      ],
       "source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2022-09-13",
@@ -55,6 +74,11 @@
         "카드 비밀번호 등 금융정보 요구"
       ],
       "features": ["전화", "금융기관 사칭", "카드정보", "개인정보·인증정보"],
+      "match_features": [
+        "channel.phone",
+        "claim.financial_institution",
+        "request.info_or_code"
+      ],
       "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
       "institution": "금융위원회",
       "published_at": "2023-07-13",
@@ -70,6 +94,11 @@
         "카드·개인정보 입력 요구"
       ],
       "features": ["문자·메신저", "허위 결제·카드사 사칭", "링크", "카드정보", "개인정보·인증정보"],
+      "match_features": [
+        "channel.message",
+        "claim.financial_institution",
+        "request.info_or_code"
+      ],
       "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
       "institution": "금융위원회",
       "published_at": "2023-07-13",
@@ -85,6 +114,11 @@
         "불안한 상태에서 금전 전달"
       ],
       "features": ["전화", "가족·지인 사칭", "납치·협박", "긴급함·안전계좌", "송금"],
+      "match_features": [
+        "channel.phone",
+        "claim.family_or_friend",
+        "request.transfer_or_withdrawal"
+      ],
       "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
       "institution": "금융위원회",
       "published_at": "2023-07-13",
@@ -100,6 +134,11 @@
         "악성 앱 또는 가짜 사이트"
       ],
       "features": ["문자·메신저", "청첩장", "링크", "앱 설치·원격제어"],
+      "match_features": [
+        "channel.message",
+        "digital.link_clicked",
+        "request.app_or_remote"
+      ],
       "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
       "institution": "금융위원회",
       "published_at": "2023-07-13",
@@ -115,6 +154,12 @@
         "링크 접속 또는 개인정보 요구"
       ],
       "features": ["문자·메신저", "SNS·온라인 거래", "금융기관 사칭", "링크", "개인정보·인증정보"],
+      "match_features": [
+        "channel.message",
+        "channel.social_trade",
+        "claim.financial_institution",
+        "request.info_or_code"
+      ],
       "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
       "institution": "금융위원회",
       "published_at": "2023-07-13",
@@ -130,6 +175,13 @@
         "개인정보 또는 금전 요구"
       ],
       "features": ["전화", "문자·메신저", "택배·공공기관 사칭", "링크", "개인정보·인증정보"],
+      "match_features": [
+        "channel.phone",
+        "channel.message",
+        "claim.delivery_or_public",
+        "request.info_or_code",
+        "request.transfer_or_withdrawal"
+      ],
       "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
       "institution": "금융위원회",
       "published_at": "2023-07-13",
@@ -145,6 +197,12 @@
         "손실보상 명목 가상자산 투자 권유"
       ],
       "features": ["문자·메신저", "SNS·온라인 거래", "투자·고수익", "가짜 공문서", "유명인·기관 사칭", "가상자산"],
+      "match_features": [
+        "channel.message",
+        "channel.social_trade",
+        "claim.loan_or_investment",
+        "request.transfer_or_withdrawal"
+      ],
       "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
       "institution": "경찰청",
       "published_at": "2024-05-13",
@@ -160,6 +218,14 @@
         "추가 금전 또는 개인정보 요구"
       ],
       "features": ["전화", "문자·메신저", "투자·고수익", "손실보상·복구", "개인정보·인증정보"],
+      "match_features": [
+        "channel.phone",
+        "channel.message",
+        "claim.loan_or_investment",
+        "request.additional",
+        "request.info_or_code",
+        "request.transfer_or_withdrawal"
+      ],
       "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
       "institution": "경찰청",
       "published_at": "2024-05-13",
@@ -175,6 +241,11 @@
         "피해자 명의 인터넷 대출"
       ],
       "features": ["전화", "투자·고수익", "손실보상·복구", "개인정보·인증정보", "대출·수수료"],
+      "match_features": [
+        "channel.phone",
+        "claim.loan_or_investment",
+        "request.info_or_code"
+      ],
       "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
       "institution": "경찰청",
       "published_at": "2024-05-13",
@@ -190,6 +261,13 @@
         "가짜 HTS 화면으로 투자금 송금 유도"
       ],
       "features": ["전화", "문자·메신저", "SNS·온라인 거래", "투자·고수익", "원금보장", "가짜 HTS", "송금"],
+      "match_features": [
+        "channel.phone",
+        "channel.message",
+        "channel.social_trade",
+        "claim.loan_or_investment",
+        "request.transfer_or_withdrawal"
+      ],
       "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20231030181156992",
       "institution": "경찰청",
       "published_at": "2023-10-30",
@@ -205,6 +283,12 @@
         "국가안전계좌 송금 또는 현금 전달"
       ],
       "features": ["전화", "수사기관 사칭", "긴급함·안전계좌", "송금", "통화 유지·비밀 유지"],
+      "match_features": [
+        "channel.phone",
+        "claim.law_enforcement",
+        "request.transfer_or_withdrawal",
+        "request.secrecy_or_isolation"
+      ],
       "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1002&q_bbscttSn=1B000001120299000",
       "institution": "경찰청",
       "published_at": "2017-01-01",
@@ -220,6 +304,13 @@
         "기존 대출 상환·추가 입금 요구"
       ],
       "features": ["전화", "대출·투자 상담원", "대출·수수료", "송금", "개인정보·인증정보"],
+      "match_features": [
+        "channel.phone",
+        "claim.loan_or_investment",
+        "request.loan_repayment",
+        "request.transfer_or_withdrawal",
+        "request.info_or_code"
+      ],
       "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1002&q_bbscttSn=1B000001120299000",
       "institution": "경찰청",
       "published_at": "2017-01-01",
@@ -235,6 +326,11 @@
         "가상자산 전환·자금세탁"
       ],
       "features": ["전화", "금융기관 사칭", "가상자산", "현금·상품권·가상자산", "송금"],
+      "match_features": [
+        "channel.phone",
+        "loss.transfer",
+        "loss.cash_or_asset"
+      ],
       "source_url": "https://www.fsc.go.kr/edu/news/86527?curPage=3&srchCtgry=&srchKey=&srchText=",
       "institution": "금융위원회",
       "published_at": "2026-03-13",

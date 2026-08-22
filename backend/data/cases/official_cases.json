@@ -15,6 +15,11 @@
         "링크",
         "개인정보·인증정보"
       ],
+      "match_features": [
+        "channel.message",
+        "claim.delivery_or_public",
+        "request.app_or_remote"
+      ],
       "source_url": "https://www.kisa.or.kr/1020601",
       "institution": "한국인터넷진흥원(KISA)",
       "published_at": "2025-04-28",
@@ -34,6 +39,10 @@
         "QR코드",
         "앱 설치·원격제어",
         "개인정보·인증정보"
+      ],
+      "match_features": [
+        "channel.web_qr",
+        "request.app_or_remote"
       ],
       "source_url": "https://www.kisa.or.kr/1020601",
       "institution": "한국인터넷진흥원(KISA)",
@@ -57,6 +66,12 @@
         "원격제어",
         "개인정보·인증정보"
       ],
+      "match_features": [
+        "channel.message",
+        "claim.delivery_or_public",
+        "claim.law_enforcement",
+        "request.app_or_remote"
+      ],
       "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20230831175858950",
       "institution": "경찰청",
       "published_at": "2023-08-31",
@@ -78,6 +93,13 @@
         "긴급함·안전계좌",
         "송금"
       ],
+      "match_features": [
+        "channel.phone",
+        "claim.financial_institution",
+        "claim.law_enforcement",
+        "request.transfer_or_withdrawal",
+        "request.secrecy_or_isolation"
+      ],
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2026-02-10",
@@ -97,6 +119,13 @@
         "대출·투자 상담원",
         "대출·수수료",
         "송금"
+      ],
+      "match_features": [
+        "channel.phone",
+        "claim.loan_or_investment",
+        "request.loan_repayment",
+        "request.upfront_fee",
+        "request.transfer_or_withdrawal"
       ],
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
@@ -119,6 +148,12 @@
         "통화 유지·비밀 유지",
         "송금"
       ],
+      "match_features": [
+        "channel.message",
+        "claim.family_or_friend",
+        "request.transfer_or_withdrawal",
+        "request.secrecy_or_isolation"
+      ],
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2026-02-10",
@@ -140,6 +175,15 @@
         "대금 송금",
         "판매자 연락 두절"
       ],
+      "match_features": [
+        "channel.social_trade",
+        "claim.trade_seller",
+        "request.transfer_or_withdrawal",
+        "trade.payment_sent",
+        "trade.seller_off_platform",
+        "trade.seller_disappeared",
+        "loss.transfer"
+      ],
       "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/cyber1",
       "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
       "published_at": "",
@@ -160,6 +204,14 @@
         "상품 미배송",
         "대금 송금",
         "판매자 연락 두절"
+      ],
+      "match_features": [
+        "channel.social_trade",
+        "claim.trade_seller",
+        "trade.payment_sent",
+        "trade.delivery_missing",
+        "trade.seller_disappeared",
+        "loss.payment"
       ],
       "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/cyber1",
       "institution": "경찰청 사이버범죄 신고시스템(ECRM)",

@@ -1,4 +1,8 @@
 import json
+import re
+from pathlib import Path
+
+import pytest
 
 from app.schemas import AnalyzeRequest
 from app.services import retrieval as retrieval_module
@@ -6,11 +10,194 @@ from app.services.retrieval import (
     KnowledgeRetriever,
     build_guidance_query,
     build_retrieval_query,
+    case_match_features_for,
     guidance_topics_for,
 )
 
 
-def write_case_fixture(tmp_path, case_id: str, features: list[str]) -> None:
+NEUTRAL_FRONTEND_OPTION_IDS = frozenset(
+    {
+        "none",
+        "unknown",
+        "not_sure",
+        "not_installed",
+        "no_payment",
+        "no_abnormality",
+        "no",
+    }
+)
+
+
+def frontend_question_option_pairs() -> set[tuple[str, str]]:
+    source_path = Path(__file__).resolve().parents[2] / "frontend" / "app" / "page.tsx"
+    source = source_path.read_text(encoding="utf-8")
+    question_source = source[
+        source.index("const COMMON_QUESTIONS") : source.index("function answerValues")
+    ]
+    question_id_pattern = re.compile(r"\bid\s*:\s*'([^']+)'")
+    option_pattern = re.compile(r"\{\s*id\s*:\s*'([^']+)'\s*,\s*label\s*:")
+    option_blocks = list(
+        re.finditer(r"\boptions\s*:\s*\[(.*?)\n\s*\]", question_source, re.DOTALL)
+    )
+
+    pairs: list[tuple[str, str]] = []
+    for block in option_blocks:
+        preceding_ids = list(question_id_pattern.finditer(question_source, 0, block.start()))
+        assert preceding_ids, "Frontend options block has no question id"
+        question_id = preceding_ids[-1].group(1)
+        pairs.extend((question_id, option_id) for option_id in option_pattern.findall(block.group(1)))
+
+    all_option_ids = option_pattern.findall(question_source)
+    assert len(option_blocks) == question_source.count("options:"), "Unparsed frontend question"
+    assert len(pairs) == len(all_option_ids), "Unparsed frontend question option"
+    assert len(pairs) == len(set(pairs)), "Duplicate frontend question option pair"
+    return set(pairs)
+
+
+def test_case_match_features_follow_question_answer_ids() -> None:
+    features = case_match_features_for(
+        AnalyzeRequest(
+            situation="victimized",
+            channels=["phone", "app"],
+            answers={
+                "financial_loss": "transfer",
+                "exposed_info": ["identity_document", "verification_code"],
+                "requested_action": ["upfront_fee", "secrecy_or_isolation"],
+                "caller_claim": "law_enforcement",
+                "app_action": ["installed", "remote_control"],
+            },
+        )
+    )
+
+    assert features == (
+        "channel.phone",
+        "channel.app",
+        "loss.transfer",
+        "exposure.identity_document",
+        "exposure.verification_code",
+        "request.upfront_fee",
+        "request.secrecy_or_isolation",
+        "claim.law_enforcement",
+        "app.installed",
+        "app.remote_control",
+    )
+
+
+def test_case_match_features_ignore_neutral_and_unknown_answers() -> None:
+    features = case_match_features_for(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={
+                "financial_loss": "none",
+                "exposed_info": ["none", "unknown"],
+                "digital_action": ["none", "unknown"],
+                "app_action": ["not_installed", "unknown"],
+                "trade_status": ["no_payment", "unknown"],
+                "device_status": "no_abnormality",
+            },
+        )
+    )
+
+    assert features == ("channel.message",)
+
+
+def test_case_match_feature_labels_cover_allowed_features() -> None:
+    assert set(retrieval_module.CASE_MATCH_FEATURE_LABELS) == retrieval_module.ALLOWED_CASE_MATCH_FEATURES
+
+
+def test_frontend_question_options_exhaustively_follow_canonical_match_contract() -> None:
+    frontend_pairs = frontend_question_option_pairs()
+    neutral_pairs = {
+        pair for pair in frontend_pairs if pair[1] in NEUTRAL_FRONTEND_OPTION_IDS
+    }
+    non_neutral_pairs = frontend_pairs - neutral_pairs
+    backend_pairs = set(retrieval_module.CASE_ANSWER_MATCH_FEATURES)
+
+    assert non_neutral_pairs == backend_pairs
+    assert neutral_pairs.isdisjoint(backend_pairs)
+
+
+def test_case_match_features_include_timing_and_information_delivery_answers() -> None:
+    features = case_match_features_for(
+        AnalyzeRequest(
+            situation="suspicious",
+            answers={
+                "transaction_timing": "earlier",
+                "info_delivery": ["entered_on_link", "photo_sent", "said_aloud"],
+            },
+        )
+    )
+
+    assert features == (
+        "timing.earlier",
+        "info_delivery.entered_on_link",
+        "info_delivery.photo_sent",
+        "info_delivery.said_aloud",
+    )
+
+
+def test_case_match_features_infer_explicit_first_person_completions_from_additional_info() -> None:
+    features = case_match_features_for(
+        AnalyzeRequest(
+            situation="victimized",
+            additional_info={
+                "description": (
+                    "저는 링크를 눌렀고 앱을 설치했어요. "
+                    "제가 인증번호를 입력했고 송금했어요."
+                )
+            },
+        )
+    )
+
+    assert features == (
+        "digital.link_clicked",
+        "app.installed",
+        "loss.transfer",
+        "exposure.verification_code",
+    )
+
+
+@pytest.mark.parametrize(
+    ("additional_info", "ocr_text", "forbidden_feature"),
+    [
+        (
+            {"description": "송금했다고 문자가 왔지만 저는 송금하지 않았어요."},
+            "",
+            "loss.transfer",
+        ),
+        ({"description": "앱을 설치했냐고 물었습니다."}, "", "app.installed"),
+        (
+            {"description": '"제가 송금했어요"라고 문자가 왔습니다.'},
+            "",
+            "loss.transfer",
+        ),
+        ({}, "송금했나요?", "loss.transfer"),
+    ],
+    ids=["negated", "question", "quoted-attribution", "raw-ocr"],
+)
+def test_case_match_features_reject_nonaffirmative_or_ocr_completion_text(
+    additional_info: dict[str, str],
+    ocr_text: str,
+    forbidden_feature: str,
+) -> None:
+    features = case_match_features_for(
+        AnalyzeRequest(
+            situation="suspicious",
+            additional_info=additional_info,
+            ocr_text=ocr_text,
+        )
+    )
+
+    assert forbidden_feature not in features
+
+
+def write_case_fixture(
+    tmp_path,
+    case_id: str,
+    features: list[str],
+    match_features: list[str] | None = None,
+) -> None:
     source = {
         "case_id": case_id,
         "title": f"{case_id} 사례",
@@ -22,10 +209,103 @@ def write_case_fixture(tmp_path, case_id: str, features: list[str]) -> None:
         "published_at": "2026-01-01",
         "source_type": "공식 수법 안내",
     }
+    if match_features is not None:
+        source["match_features"] = match_features
     (tmp_path / f"{case_id}.json").write_text(
         json.dumps(source, ensure_ascii=False),
         encoding="utf-8",
     )
+
+
+def test_case_loader_reads_valid_match_features(tmp_path) -> None:
+    write_case_fixture(
+        tmp_path,
+        "matched",
+        ["전화", "수사기관 사칭", "송금"],
+        ["channel.phone", "claim.law_enforcement", "request.transfer_or_withdrawal"],
+    )
+
+    case = retrieval_module.load_case_records(tmp_path, require_match_features=True)[0]
+
+    assert case.match_features == (
+        "channel.phone",
+        "claim.law_enforcement",
+        "request.transfer_or_withdrawal",
+    )
+
+
+def test_case_loader_rejects_unknown_match_feature_when_required(tmp_path, caplog) -> None:
+    write_case_fixture(tmp_path, "invalid", ["전화"], ["channel.phone", "unknown.value"])
+
+    cases = retrieval_module.load_case_records(tmp_path, require_match_features=True)
+
+    assert cases == []
+    assert "unknown.value" in caplog.text
+
+
+def test_case_loader_filters_and_warns_for_unknown_match_features_in_non_strict_mode(
+    tmp_path,
+    caplog,
+) -> None:
+    write_case_fixture(
+        tmp_path,
+        "mixed_match_features",
+        ["문자·메신저", "링크"],
+        ["channel.message", "unknown.mixed", "digital.link_clicked"],
+    )
+
+    case = retrieval_module.load_case_records(tmp_path)[0]
+
+    assert case.match_features == ("channel.message", "digital.link_clicked")
+    assert "mixed_match_features" in caplog.text
+    assert "unknown.mixed" in caplog.text
+
+
+def test_case_loader_uses_legacy_fallback_when_all_non_strict_match_features_are_unknown(
+    tmp_path,
+    caplog,
+) -> None:
+    write_case_fixture(
+        tmp_path,
+        "invalid_only_match_features",
+        ["문자·메신저", "링크"],
+        ["unknown.only"],
+    )
+
+    case = retrieval_module.load_case_records(tmp_path)[0]
+    results = retrieval_module.CaseRetriever(tmp_path).search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={"digital_action": ["link_clicked"]},
+        )
+    )
+
+    assert case.match_features == ()
+    assert [result.case_id for result in results] == ["invalid_only_match_features"]
+    assert results[0].matched_features == ("문자·메신저", "링크")
+    assert "invalid_only_match_features" in caplog.text
+    assert "unknown.only" in caplog.text
+
+
+def test_case_loader_rejects_missing_or_empty_match_features_when_required(tmp_path, caplog) -> None:
+    write_case_fixture(tmp_path, "missing_metadata", ["전화"])
+    write_case_fixture(tmp_path, "empty_metadata", ["전화"], [])
+
+    cases = retrieval_module.load_case_records(tmp_path, require_match_features=True)
+
+    assert cases == []
+    assert "missing_metadata" in caplog.text
+    assert "empty_metadata" in caplog.text
+    assert "<empty>" in caplog.text
+
+
+def test_case_loader_keeps_legacy_fixture_without_match_features(tmp_path) -> None:
+    write_case_fixture(tmp_path, "legacy", ["문자·메신저", "링크"])
+
+    case = retrieval_module.load_case_records(tmp_path)[0]
+
+    assert case.match_features == ()
 
 
 def write_guidance_fixture(
@@ -390,8 +670,18 @@ def test_case_fixture_contains_structured_flow_and_features() -> None:
 
 
 def test_case_retriever_prefers_matching_channel_and_actions(tmp_path) -> None:
-    write_case_fixture(tmp_path, "message_case", ["문자·메신저", "택배·배송", "링크"])
-    write_case_fixture(tmp_path, "phone_case", ["전화", "금융기관 사칭", "송금"])
+    write_case_fixture(
+        tmp_path,
+        "message_case",
+        ["문자·메신저", "택배·배송", "링크"],
+        ["channel.message", "claim.delivery_or_public", "digital.link_clicked"],
+    )
+    write_case_fixture(
+        tmp_path,
+        "phone_case",
+        ["전화", "금융기관 사칭", "송금"],
+        ["channel.phone", "claim.financial_institution", "request.transfer_or_withdrawal"],
+    )
 
     retriever_cls = getattr(retrieval_module, "CaseRetriever", None)
     assert retriever_cls is not None
@@ -408,7 +698,70 @@ def test_case_retriever_prefers_matching_channel_and_actions(tmp_path) -> None:
 
     assert results[0].case_id == "message_case"
     assert "문자·메신저" in results[0].matched_features
-    assert "링크" in results[0].matched_features
+    assert "링크 클릭" in results[0].matched_features
+
+
+def test_case_retriever_returns_no_case_for_channel_and_neutral_answers_only(tmp_path) -> None:
+    write_case_fixture(
+        tmp_path,
+        "message_case",
+        ["문자·메신저", "링크"],
+        ["channel.message", "digital.link_clicked"],
+    )
+
+    results = retrieval_module.CaseRetriever(tmp_path).search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={"digital_action": ["none"], "financial_loss": "none"},
+        )
+    )
+
+    assert results == []
+
+
+def test_case_retriever_does_not_reduce_unrepresentable_canonical_answer_to_legacy_channel(
+    tmp_path,
+) -> None:
+    write_case_fixture(
+        tmp_path,
+        "legacy_message_case",
+        ["문자·메신저"],
+    )
+
+    results = retrieval_module.CaseRetriever(tmp_path).search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={"device_status": "phone_abnormal"},
+        )
+    )
+
+    assert results == []
+
+
+def test_case_retriever_deduplicates_canonical_match_reasons_in_metadata_order(tmp_path) -> None:
+    write_case_fixture(
+        tmp_path,
+        "duplicate_metadata_case",
+        ["문자·메신저", "링크"],
+        [
+            "channel.message",
+            "digital.link_clicked",
+            "channel.message",
+            "digital.link_clicked",
+        ],
+    )
+
+    results = retrieval_module.CaseRetriever(tmp_path).search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={"digital_action": ["link_clicked"]},
+        )
+    )
+
+    assert results[0].matched_features == ("문자·메신저", "링크 클릭")
 
 
 def test_case_retriever_drops_weak_channel_only_matches(tmp_path) -> None:
@@ -431,14 +784,38 @@ def test_case_retriever_drops_weak_channel_only_matches(tmp_path) -> None:
     assert [result.case_id for result in results] == ["strong_case"]
 
 
-def test_case_catalog_contains_expanded_official_patterns() -> None:
-    cases = retrieval_module.load_case_records()
-    case_ids = {case.case_id for case in cases}
+def test_case_catalog_has_canonical_match_features_for_all_official_cases() -> None:
+    cases = retrieval_module.load_case_records(require_match_features=True)
 
-    assert len(cases) >= 20
-    assert "fsc_phone_hijacking_001" in case_ids
-    assert "police_investment_fake_document_001" in case_ids
-    assert "fsc_crypto_asset_001" in case_ids
+    assert len(cases) == 24
+    assert len({case.case_id for case in cases}) == 24
+    assert all(case.match_features for case in cases)
+    assert all(
+        set(case.match_features) <= retrieval_module.ALLOWED_CASE_MATCH_FEATURES
+        for case in cases
+    )
+
+
+def test_case_catalog_omits_features_unsupported_by_official_case_text() -> None:
+    cases_by_id = {
+        case.case_id: case
+        for case in retrieval_module.load_case_records(require_match_features=True)
+    }
+
+    unsupported_features = {
+        "kisa_quishing_qr_001": ("digital.qr_scanned", "request.info_or_code"),
+        "kisa_smishing_delivery_001": ("request.info_or_code",),
+        "police_malicious_app_001": ("request.info_or_code",),
+        "fsc_fake_payment_remote_001": ("request.info_or_code",),
+        "fsc_crypto_asset_001": (
+            "claim.financial_institution",
+            "request.transfer_or_withdrawal",
+        ),
+        "police_investment_openchat_hts_001": ("request.app_or_remote",),
+    }
+
+    for case_id, features in unsupported_features.items():
+        assert all(feature not in cases_by_id[case_id].match_features for feature in features)
 
 
 def test_case_retriever_finds_phone_hijacking_pattern_from_ocr() -> None:
@@ -454,4 +831,88 @@ def test_case_retriever_finds_phone_hijacking_pattern_from_ocr() -> None:
     )
 
     assert results[0].case_id == "fsc_phone_hijacking_001"
-    assert "전화 가로채기" in results[0].matched_features
+    assert "앱 설치" in results[0].matched_features
+
+
+@pytest.mark.parametrize(
+    ("analysis_request", "expected_case_ids"),
+    [
+        (
+            AnalyzeRequest(
+                situation="suspicious",
+                channels=["phone"],
+                answers={
+                    "caller_claim": "law_enforcement",
+                    "requested_action": ["transfer_or_withdrawal", "secrecy_or_isolation"],
+                },
+                additional_info={"description": "안전계좌로 옮기라고 했어요."},
+            ),
+            {"fsc_safety_account_001", "police_government_impersonation_001"},
+        ),
+        (
+            AnalyzeRequest(
+                situation="suspicious",
+                channels=["message", "app"],
+                answers={
+                    "digital_action": ["link_clicked", "app_downloaded"],
+                    "app_action": ["installed", "remote_control"],
+                    "caller_claim": "delivery_or_public",
+                },
+                ocr_text="우편물 확인 링크에서 앱을 설치하라고 했어요.",
+            ),
+            {"police_malicious_app_001", "fsc_phone_hijacking_001"},
+        ),
+        (
+            AnalyzeRequest(
+                situation="victimized",
+                channels=["social_trade"],
+                answers={
+                    "caller_claim": "trade_seller",
+                    "trade_status": [
+                        "payment_sent",
+                        "seller_off_platform",
+                        "delivery_missing",
+                        "seller_disappeared",
+                    ],
+                    "financial_loss": "transfer",
+                },
+            ),
+            {"police_direct_trade_001", "police_shopping_mall_001"},
+        ),
+        (
+            AnalyzeRequest(
+                situation="victimized",
+                channels=["message", "social_trade"],
+                answers={
+                    "caller_claim": "loan_or_investment",
+                    "financial_loss": "cash_or_asset",
+                    "requested_action": ["transfer_or_withdrawal"],
+                },
+                additional_info={"description": "투자 손실을 복구해준다며 코인을 보내라고 했어요."},
+            ),
+            {"police_investment_loss_recovery_001", "fsc_crypto_asset_001"},
+        ),
+    ],
+    ids=[
+        "institution-transfer",
+        "link-malicious-app",
+        "online-trade",
+        "investment-recovery-crypto",
+    ],
+)
+def test_real_question_combinations_return_expected_cases_in_top_three(
+    analysis_request: AnalyzeRequest,
+    expected_case_ids: set[str],
+) -> None:
+    results = retrieval_module.CaseRetriever().search(analysis_request, top_k=3)
+    actual_ids = {result.case_id for result in results}
+
+    print([(result.case_id, list(result.matched_features)) for result in results])
+
+    assert actual_ids & expected_case_ids
+    assert all(result.matched_features for result in results)
+    assert all(
+        "." not in feature and any("가" <= character <= "힣" for character in feature)
+        for result in results
+        for feature in result.matched_features
+    )
