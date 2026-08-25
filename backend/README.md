@@ -79,4 +79,14 @@ NAVER_API_HUB_CLIENT_SECRET=NAVER API HUB client secret
 
 비슷한 사기 수법과 사례 검색은 `data/cases/*.json`의 사례 레코드를 대상으로 한다. 사례마다 사건 흐름과 구조화된 특징을 저장하며, 질문 답변·연락 경로·추가 정보·마스킹된 OCR 결과에서 만든 검색어와 특징 일치도를 함께 계산한다. TF-IDF 문자 n-gram 코사인 유사도와 특징 겹침 점수를 결합해 `CaseRetriever`가 상위 사례를 반환하고, API는 사례 ID·사건 흐름·유사한 이유·공식 출처를 함께 제공한다.
 
+사례 레코드에는 기존 `features`·`flow`와 함께 `profile`을 저장한다. `data/cases/fraud_taxonomy.json`이 profile 값의 기준이며, 현재 11개 축을 사용한다.
+
+```text
+fraud_family, impersonated_entity, lure, contact_channels,
+requested_actions, attack_techniques, target_assets, payment_methods,
+victim_actions, compromise_states, urgency_tactics
+```
+
+`requested_actions`는 상대방이 요구한 행동, `victim_actions`는 사용자가 실제로 한 행동, `compromise_states`는 그 결과 발생한 피해 상태를 뜻한다. 사례 profile을 추가해도 기존 검색 호환성을 위해 `features`와 `flow`는 유지한다. 대응 절차와 공식 안내는 계속 `data/knowledge/`의 `guidance_chunks`에서 관리한다.
+
 사례 카드에는 수법과 사건 흐름만 표시하고, 신고·지급정지 등 대응 문장은 별도의 대응 방안 섹션에서 제공한다. 사례 데이터가 바뀌면 `CaseRetriever.refresh()`를 호출하거나 서버를 재시작해 인덱스를 다시 만든다.

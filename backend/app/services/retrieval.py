@@ -10,6 +10,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from app.schemas import AnalyzeRequest
+from app.services.case_profile import CaseProfile
 from app.services.knowledge_catalog import (
     ALLOWED_GUIDANCE_TOPICS,
     KnowledgeChunk,
@@ -187,6 +188,7 @@ class CaseRecord:
     institution: str
     published_at: str
     source_type: str
+    profile: CaseProfile
 
 
 @dataclass(frozen=True)
@@ -397,7 +399,11 @@ def _as_string_tuple(value: Any) -> tuple[str, ...]:
     return tuple(item for item in (_as_text(item) for item in value) if item)
 
 
-def load_case_records(cases_dir: str | Path = DEFAULT_CASES_DIR) -> list[CaseRecord]:
+def load_case_records(
+    cases_dir: str | Path = DEFAULT_CASES_DIR,
+    *,
+    require_profile: bool = False,
+) -> list[CaseRecord]:
     directory = Path(cases_dir)
     if not directory.exists():
         return []
@@ -423,6 +429,13 @@ def load_case_records(cases_dir: str | Path = DEFAULT_CASES_DIR) -> list[CaseRec
             flow = _as_string_tuple(item.get("flow", []))
             if not case_id or not title or not summary or not features or not flow:
                 continue
+            try:
+                profile = CaseProfile.from_raw(
+                    item.get("profile"),
+                    require_all_fields=require_profile,
+                )
+            except ValueError:
+                continue
             cases.append(
                 CaseRecord(
                     case_id=case_id,
@@ -434,6 +447,7 @@ def load_case_records(cases_dir: str | Path = DEFAULT_CASES_DIR) -> list[CaseRec
                     institution=_as_text(item.get("institution", "")),
                     published_at=_as_text(item.get("published_at", "")),
                     source_type=_as_text(item.get("source_type", "공식 자료")),
+                    profile=profile,
                 )
             )
     return cases

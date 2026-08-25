@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "fields": {
+    "fraud_family": {
+      "label": "대표 사기 유형",
+      "multiple": false,
+      "values": {
+        "institution_impersonation": "기관사칭형",
+        "family_impersonation": "가족·지인 사칭형",
+        "delivery_scam": "택배·배송 사기",
+        "loan_fraud": "대출 사기",
+        "investment_fraud": "투자 사기",
+        "online_trade_fraud": "온라인 거래 사기",
+        "payment_fraud": "결제·카드 사기",
+        "crypto_asset_fraud": "가상자산 사기",
+        "malware_delivery": "악성 앱 유도형"
+      }
+    },
+    "impersonated_entity": {
+      "label": "사칭 대상",
+      "multiple": true,
+      "values": {
+        "law_enforcement": "경찰·검찰·법원",
+        "financial_institution": "은행·금융기관",
+        "card_company": "카드회사",
+        "family_or_friend": "가족·지인",
+        "delivery_company": "택배회사·우체국",
+        "public_agency": "공공기관",
+        "investment_company": "투자회사·상담원",
+        "celebrity": "유명인",
+        "seller": "판매자",
+        "loan_provider": "대출기관·상담원"
+      }
+    },
+    "lure": {
+      "label": "접근 명목",
+      "multiple": true,
+      "values": {
+        "delivery_notice": "배송·택배 안내",
+        "criminal_involvement": "범죄 연루·수사 협조",
+        "asset_protection": "자산 보호·안전계좌",
+        "loan_approval": "대출 승인",
+        "loan_repayment": "대출 상환",
+        "low_interest_loan": "저금리 대출",
+        "family_emergency": "가족의 긴급 상황",
+        "high_return": "고수익·원금 보장",
+        "loss_recovery": "투자 손실 보상·복구",
+        "payment_alert": "결제·해외결제 알림",
+        "invitation": "청첩장·초대장",
+        "government_policy": "정부정책·지원금",
+        "compensation": "환급·보상",
+        "product_sale": "상품 판매·배송",
+        "identity_verification": "본인 확인·인증"
+      }
+    },
+    "contact_channels": {
+      "label": "연락 경로",
+      "multiple": true,
+      "values": {
+        "phone": "전화",
+        "sms": "문자",
+        "messenger": "메신저",
+        "social": "SNS·오픈채팅",
+        "marketplace": "온라인 거래 플랫폼",
+        "web_qr": "웹사이트·QR코드",
+        "app": "앱"
+      }
+    },
+    "requested_actions": {
+      "label": "요구 행동",
+      "multiple": true,
+      "values": {
+        "transfer_money": "계좌이체·송금",
+        "cash_delivery": "현금 전달",
+        "voucher_pin": "상품권 구매·핀번호 전달",
+        "card_details": "카드정보 전달",
+        "identity_document": "신분증 전달",
+        "credentials": "비밀번호·금융앱 정보 전달",
+        "verification_code": "인증번호·OTP 전달",
+        "click_link": "링크 클릭",
+        "scan_qr": "QR코드 스캔",
+        "install_app": "앱 설치",
+        "allow_permission": "앱 권한 허용",
+        "remote_control": "원격제어·화면공유",
+        "repay_loan": "대출금 상환",
+        "pay_fee": "보증금·수수료 선입금",
+        "crypto_transfer": "가상자산 전송",
+        "purchase_product": "상품 대금 결제",
+        "off_platform_payment": "플랫폼 밖 결제"
+      }
+    },
+    "attack_techniques": {
+      "label": "공격 기법",
+      "multiple": true,
+      "values": {
+        "impersonation": "기관·지인 사칭",
+        "social_engineering": "사회공학적 압박",
+        "smishing": "스미싱",
+        "quishing": "큐싱",
+        "phishing_link": "피싱 링크",
+        "fake_website": "가짜 웹사이트",
+        "malicious_app": "악성 앱",
+        "remote_control": "원격제어",
+        "phone_hijacking": "전화 가로채기",
+        "fake_document": "가짜 공문서",
+        "fake_hts": "가짜 거래소·HTS",
+        "off_platform_payment": "플랫폼 외부 결제 유도",
+        "payment_alert_spoofing": "허위 결제 알림"
+      }
+    },
+    "target_assets": {
+      "label": "표적 자산·정보",
+      "multiple": true,
+      "values": {
+        "money": "금전",
+        "bank_account": "은행 계좌",
+        "card": "카드",
+        "identity": "신분·개인정보",
+        "credentials": "로그인·인증정보",
+        "mobile_device": "휴대전화·금융앱",
+        "phone_line": "휴대전화 회선",
+        "crypto_asset": "가상자산",
+        "loan_account": "대출·신용정보",
+        "product_payment": "상품 대금"
+      }
+    },
+    "payment_methods": {
+      "label": "금전 이동 방식",
+      "multiple": true,
+      "values": {
+        "bank_transfer": "계좌이체",
+        "card_payment": "카드 결제",
+        "cash": "현금",
+        "gift_card": "상품권",
+        "crypto": "가상자산",
+        "loan_payment": "대출금 상환"
+      }
+    },
+    "victim_actions": {
+      "label": "피해자의 실제 행동",
+      "multiple": true,
+      "values": {
+        "link_clicked": "링크 클릭",
+        "qr_scanned": "QR코드 스캔",
+        "app_installed": "앱 설치",
+        "permission_allowed": "앱 권한 허용",
+        "remote_control_allowed": "원격제어 허용",
+        "identity_shared": "신분증·개인정보 전달",
+        "credentials_shared": "로그인·인증정보 전달",
+        "card_details_shared": "카드정보 전달",
+        "transfer_completed": "송금 완료",
+        "cash_delivered": "현금 전달",
+        "voucher_sent": "상품권 핀번호 전달",
+        "payment_completed": "상품 대금 결제",
+        "loan_repaid": "대출금 상환",
+        "crypto_transferred": "가상자산 전송",
+        "not_specified": "실제 행동 미상"
+      }
+    },
+    "compromise_states": {
+      "label": "피해·침해 상태",
+      "multiple": true,
+      "values": {
+        "financial_loss": "금전 피해",
+        "financial_info_exposed": "금융정보 노출",
+        "identity_exposed": "개인정보 노출",
+        "device_compromised": "기기·금융앱 침해",
+        "phone_line_compromised": "휴대전화 회선 침해",
+        "account_or_loan_opened": "계좌·대출 부정 개설",
+        "card_misused": "카드 부정사용",
+        "not_specified": "피해 상태 미상"
+      }
+    },
+    "urgency_tactics": {
+      "label": "심리 압박 방식",
+      "multiple": true,
+      "values": {
+        "time_pressure": "시간 압박",
+        "threat": "협박·불이익 암시",
+        "secrecy": "비밀 유지 요구",
+        "authority_pressure": "기관 권위 이용",
+        "fear": "불안·공포 유발",
+        "high_return": "고수익 보장",
+        "financial_pressure": "대출·금전 압박",
+        "curiosity": "호기심 유발"
+      }
+    }
+  }
+}

@@ -4,6 +4,19 @@
       "case_id": "kisa_smishing_delivery_001",
       "title": "택배 배송조회 문자로 링크 접속을 유도한 스미싱",
       "case_summary": "택배 배송조회를 가장한 문자로 링크 접속을 유도하고, 가짜 사이트나 악성 앱으로 이어지게 하는 유형입니다.",
+      "profile": {
+        "fraud_family": ["delivery_scam"],
+        "impersonated_entity": ["delivery_company"],
+        "lure": ["delivery_notice"],
+        "contact_channels": ["sms"],
+        "requested_actions": ["click_link", "install_app"],
+        "attack_techniques": ["impersonation", "smishing", "phishing_link", "malicious_app", "fake_website"],
+        "target_assets": ["identity", "credentials", "mobile_device"],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": ["fear", "curiosity"]
+      },
       "flow": [
         "택배 배송조회 문자",
         "배송조회 링크 접속 유도",
@@ -24,6 +37,19 @@
       "case_id": "kisa_quishing_qr_001",
       "title": "QR코드로 악성 앱 설치를 유도한 큐싱",
       "case_summary": "QR코드를 스캔하면 악성 앱 설치나 가짜 사이트 접속으로 이어지도록 유도하는 유형입니다.",
+      "profile": {
+        "fraud_family": ["malware_delivery"],
+        "impersonated_entity": [],
+        "lure": [],
+        "contact_channels": ["web_qr"],
+        "requested_actions": ["scan_qr", "click_link", "install_app"],
+        "attack_techniques": ["quishing", "phishing_link", "malicious_app", "fake_website"],
+        "target_assets": ["identity", "mobile_device"],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": ["curiosity"]
+      },
       "flow": [
         "QR코드가 포함된 안내",
         "QR코드 스캔",
@@ -44,6 +70,19 @@
       "case_id": "police_malicious_app_001",
       "title": "가짜 우편·공문서 뒤 악성 앱 설치를 유도한 사례",
       "case_summary": "가짜 우편이나 공문서로 수사기관을 사칭한 뒤 악성 앱 설치와 원격제어를 유도한 피해 사례입니다.",
+      "profile": {
+        "fraud_family": ["institution_impersonation"],
+        "impersonated_entity": ["law_enforcement", "public_agency"],
+        "lure": ["criminal_involvement", "identity_verification"],
+        "contact_channels": ["sms"],
+        "requested_actions": ["install_app", "allow_permission", "remote_control"],
+        "attack_techniques": ["impersonation", "social_engineering", "smishing", "malicious_app", "remote_control", "fake_document"],
+        "target_assets": ["identity", "credentials", "mobile_device", "bank_account"],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": ["authority_pressure", "fear"]
+      },
       "flow": [
         "가짜 우편·공문서 연락",
         "수사기관 사칭",
@@ -66,6 +105,19 @@
       "case_id": "fsc_safety_account_001",
       "title": "금융기관·수사기관 사칭 후 안전계좌 송금을 요구한 사례",
       "case_summary": "금융기관이나 수사기관을 사칭하고 긴급함을 강조해 안전계좌로 송금하도록 유도하는 유형입니다.",
+      "profile": {
+        "fraud_family": ["institution_impersonation"],
+        "impersonated_entity": ["financial_institution", "law_enforcement"],
+        "lure": ["criminal_involvement", "asset_protection"],
+        "contact_channels": ["phone"],
+        "requested_actions": ["transfer_money"],
+        "attack_techniques": ["impersonation", "social_engineering"],
+        "target_assets": ["money", "bank_account"],
+        "payment_methods": ["bank_transfer"],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": ["time_pressure", "fear", "authority_pressure"]
+      },
       "flow": [
         "금융기관·수사기관 사칭",
         "긴급한 상황 연출",
@@ -87,6 +139,19 @@
       "case_id": "fsc_loan_fee_001",
       "title": "대출 승인·상환을 빌미로 선입금을 요구한 사례",
       "case_summary": "대출 상담이나 상환 절차를 빌미로 보증금·수수료·상환금을 먼저 보내도록 유도하는 유형입니다.",
+      "profile": {
+        "fraud_family": ["loan_fraud"],
+        "impersonated_entity": ["loan_provider"],
+        "lure": ["loan_approval", "loan_repayment", "low_interest_loan"],
+        "contact_channels": ["phone"],
+        "requested_actions": ["transfer_money", "repay_loan", "pay_fee"],
+        "attack_techniques": ["impersonation", "social_engineering"],
+        "target_assets": ["money", "bank_account", "loan_account"],
+        "payment_methods": ["bank_transfer", "loan_payment"],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": ["financial_pressure"]
+      },
       "flow": [
         "대출 상담원 사칭",
         "승인·상환 절차를 이유로 선입금 요구",
@@ -107,6 +172,19 @@
       "case_id": "fsc_family_impersonation_001",
       "title": "가족·지인을 사칭해 비밀 송금을 요구한 사례",
       "case_summary": "가족이나 지인을 사칭해 급한 사정을 설명하고 주변에 알리지 말라며 송금을 요구하는 유형입니다.",
+      "profile": {
+        "fraud_family": ["family_impersonation"],
+        "impersonated_entity": ["family_or_friend"],
+        "lure": ["family_emergency"],
+        "contact_channels": ["messenger"],
+        "requested_actions": ["transfer_money"],
+        "attack_techniques": ["impersonation", "social_engineering"],
+        "target_assets": ["money", "bank_account"],
+        "payment_methods": ["bank_transfer"],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": ["time_pressure", "secrecy"]
+      },
       "flow": [
         "가족·지인 사칭",
         "급한 사정과 비밀 유지 요구",
@@ -128,6 +206,19 @@
       "case_id": "police_direct_trade_001",
       "title": "중고거래 판매자 사칭 후 플랫폼 밖 결제를 유도한 사례",
       "case_summary": "온라인 거래 판매자를 가장해 플랫폼 밖 결제나 별도 계좌 송금을 유도하는 유형입니다.",
+      "profile": {
+        "fraud_family": ["online_trade_fraud"],
+        "impersonated_entity": ["seller"],
+        "lure": ["product_sale"],
+        "contact_channels": ["marketplace"],
+        "requested_actions": ["off_platform_payment", "purchase_product"],
+        "attack_techniques": ["social_engineering", "off_platform_payment"],
+        "target_assets": ["money", "bank_account", "product_payment"],
+        "payment_methods": ["bank_transfer"],
+        "victim_actions": ["payment_completed"],
+        "compromise_states": ["financial_loss"],
+        "urgency_tactics": []
+      },
       "flow": [
         "중고거래 게시글·판매자 접근",
         "플랫폼 밖 결제 요구",
@@ -149,6 +240,19 @@
       "case_id": "police_shopping_mall_001",
       "title": "온라인 쇼핑몰 상품 미배송·연락두절 사기",
       "case_summary": "상품을 제공할 것처럼 광고하고 결제를 받은 뒤 상품을 보내지 않거나 판매자와 연락이 끊기는 유형입니다.",
+      "profile": {
+        "fraud_family": ["online_trade_fraud"],
+        "impersonated_entity": ["seller"],
+        "lure": ["product_sale"],
+        "contact_channels": ["marketplace"],
+        "requested_actions": ["purchase_product"],
+        "attack_techniques": ["social_engineering"],
+        "target_assets": ["money", "product_payment"],
+        "payment_methods": ["bank_transfer"],
+        "victim_actions": ["payment_completed"],
+        "compromise_states": ["financial_loss"],
+        "urgency_tactics": []
+      },
       "flow": [
         "온라인 상품 광고·판매",
         "상품 대금 결제",
