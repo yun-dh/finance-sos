@@ -48,6 +48,8 @@ PYTHONPATH=. python scripts/validate_knowledge_catalog.py
 
 현재 `/api/analyze`는 답변과 OCR에서 추출한 위험 신호를 함께 사용하는 규칙 기반 분석이다. 공식 자료 검색은 기존 `KnowledgeRetriever`에 연결되어 있으며, 실행 중 웹 검색·임베딩·벡터 DB·LLM 설명 생성은 사용하지 않는다.
 
+프런트의 질문 흐름에서는 업로드 직후 `/api/ocr`를 먼저 호출한다. 반환된 마스킹 텍스트는 브라우저 메모리에만 유지한 채 `/api/triage/next`의 profile 추출 입력으로 전달된다. 기관명·연락 명분·상대방의 요구처럼 OCR로 확인할 수 있는 내용은 다시 묻지 않지만, 송금·정보 전달·링크 클릭·앱 설치처럼 사용자가 실제로 한 행동은 OCR 문구만으로 확정하지 않고 반드시 직접 확인한다. OCR 요청이 실패하면 질문은 답변과 연락 경로만으로 계속 진행하며, 최종 분석에서는 기존 첨부파일 OCR 경로를 다시 사용한다.
+
 ## 외부 안전성 조회
 
 외부 조회 동의(`external_lookup_consent: true`)가 있는 분석 요청에서만 `app.services.external_lookup`이 작동한다. 조회 대상은 직접 입력한 추가 정보와 첨부 이미지의 OCR 원문에서 추출한 URL·전화번호다.
@@ -90,3 +92,23 @@ victim_actions, compromise_states, urgency_tactics
 `requested_actions`는 상대방이 요구한 행동, `victim_actions`는 사용자가 실제로 한 행동, `compromise_states`는 그 결과 발생한 피해 상태를 뜻한다. 사례 profile을 추가해도 기존 검색 호환성을 위해 `features`와 `flow`는 유지한다. 대응 절차와 공식 안내는 계속 `data/knowledge/`의 `guidance_chunks`에서 관리한다.
 
 사례 카드에는 수법과 사건 흐름만 표시하고, 신고·지급정지 등 대응 문장은 별도의 대응 방안 섹션에서 제공한다. 사례 데이터가 바뀌면 `CaseRetriever.refresh()`를 호출하거나 서버를 재시작해 인덱스를 다시 만든다.
+
+## Profile 기반 맞춤 질문
+
+`data/questions/question_bank.json`은 LLM이 매번 새 질문을 생성하는 방식이 아니라, 검토 가능한 고정 질문과 선택지의 profile 변환 규칙을 저장한다. 각 선택지는 사용자의 답을 다음 profile 값으로 누적한다.
+
+- `requested_actions`: 상대방이 요구한 행동
+- `victim_actions`: 사용자가 실제로 한 행동
+- `compromise_states`: 그 결과 확인된 피해 상태
+- `impersonated_entity`, `lure`, `attack_techniques`, `urgency_tactics`: 수법 분류에 필요한 맥락
+
+`POST /api/triage/next`에 현재 상황, 연락 경로, 답변, OCR 텍스트, `asked_question_ids`를 보내면 `question_bank.py`가 다음 순서로 질문을 고른다.
+
+1. 금전 피해와 정보 전달 여부는 OCR 결과와 관계없이 사용자에게 한 번 확인한다.
+2. 링크·QR·첨부파일·앱·온라인 거래 질문은 선택 경로, 직접 입력, OCR 또는 앞선 답변에 관련 근거가 있을 때만 연다.
+3. 상대방의 요구와 사칭 주체처럼 OCR로 확인 가능한 profile 축은 다시 묻지 않는다.
+4. 사용자의 실제 행동을 묻는 질문은 OCR에 관련 표현이 있어도 생략하지 않는다.
+5. 현재 위험도·대응·검색에 기여하지 않는 연락 명분과 압박 방식 질문은 비활성화한다.
+6. 더 물을 질문이 없으면 `triage_complete: true`를 반환한다.
+
+프런트엔드는 이 API를 우선 사용하고, 백엔드가 실행되지 않은 개발 상황에서는 같은 관련성 규칙을 적용한 고정 질문 흐름으로 대체한다. 최종 `/api/analyze`에서도 사용자의 명시적 답변을 OCR 단어보다 우선하며, 기존 `CaseRetriever`·`KnowledgeRetriever`는 그대로 사용한다.

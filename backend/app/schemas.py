@@ -29,6 +29,18 @@ class AnalyzeRequest(BaseModel):
     ocr_text: str = Field(default="", max_length=20000)
 
 
+class TriageNextRequest(BaseModel):
+    """Inputs used to choose the next adaptive intake question."""
+
+    situation: SituationType
+    channel: ChannelType | None = None
+    channels: list[ChannelType] = Field(default_factory=list)
+    answers: dict[str, AnswerValue] = Field(default_factory=dict)
+    additional_info: dict[str, str] = Field(default_factory=dict)
+    ocr_text: str = Field(default="", max_length=20000)
+    asked_question_ids: list[str] = Field(default_factory=list)
+
+
 class Signal(BaseModel):
     title: str
     description: str
@@ -61,6 +73,7 @@ class SimilarCase(BaseModel):
 
 ExternalURLStatus = Literal["detected", "not_detected", "unavailable"]
 ExternalPhoneStatus = Literal[
+    "official_match",
     "mentions_found",
     "no_public_mentions",
     "unavailable",
@@ -86,6 +99,8 @@ class ExternalPhoneResult(BaseModel):
     total: int = Field(default=0, ge=0)
     items: list[ExternalPhoneItem] = Field(default_factory=list)
     provider: str
+    organization: str | None = None
+    verification_url: str | None = None
 
 
 class ExternalLookup(BaseModel):
@@ -112,6 +127,27 @@ class AnalyzeResponse(BaseModel):
     disclaimer: str
     ocr_text: str = ""
     external_lookup: ExternalLookup = Field(default_factory=ExternalLookup)
+
+
+class TriageQuestionOption(BaseModel):
+    id: str
+    label: str
+
+
+class TriageQuestion(BaseModel):
+    id: str
+    text: str
+    options: list[TriageQuestionOption] = Field(default_factory=list)
+    multi: bool = False
+    helper: str | None = None
+    target_fields: list[str] = Field(default_factory=list)
+
+
+class TriageNextResponse(BaseModel):
+    profile: dict[str, list[str]] = Field(default_factory=dict)
+    next_question: TriageQuestion | None = None
+    triage_complete: bool = False
+    remaining_question_count: int = Field(default=0, ge=0)
 
 
 class OCRDocument(BaseModel):

@@ -1,4 +1,5 @@
 from app.schemas import AnalyzeRequest, ExternalLookup, ExternalPhoneResult, ExternalURLResult
+from app.services import external_lookup
 from app.services.external_lookup import (
     extract_lookup_targets,
     lookup_external_targets,
@@ -44,9 +45,168 @@ def test_extract_lookup_targets_normalizes_and_deduplicates_manual_and_ocr_value
     assert targets.phones == ("01012345678", "07077391535")
 
 
+def test_extract_lookup_targets_keeps_customer_service_phone_numbers() -> None:
+    targets = extract_lookup_targets({"phone": "1588-1689"})
+
+    assert targets.phones == ("15881689",)
+
+
+def test_external_lookup_searches_customer_service_numbers_in_standard_format(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    client = FakeClient(
+        [
+            FakeResponse(200, {"total": 0, "items": []}),
+            FakeResponse(200, {"total": 0, "items": []}),
+        ]
+    )
+
+    result = lookup_external_targets(
+        AnalyzeRequest(
+            situation="suspicious",
+            additional_info={"phone": "15881689"},
+            external_lookup_consent=True,
+        ),
+        client=client,
+    )
+
+    assert result.phones[0].status == "no_public_mentions"
+    assert client.calls[0][1]["params"]["query"] == '"1588-1689"'
+    assert client.calls[1][1]["params"]["query"] == '"1588-1689" 사기 스팸 보이스피싱'
+
+
+def test_official_customer_service_number_is_verified_from_a_trusted_search_domain(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    monkeypatch.setattr(external_lookup, "_trusted_organization_for_phone", lambda phone: None)
+    client = FakeClient(
+        [
+            FakeResponse(
+                200,
+                {
+                    "total": 1,
+                    "items": [
+                        {
+                            "title": "KB국민카드 고객센터 1588-1688",
+                            "link": "https://m.kbcard.com/customer-center",
+                            "description": "KB국민카드 고객센터 전화번호는 1588-1688입니다.",
+                        }
+                    ],
+                },
+            ),
+            FakeResponse(200, {"total": 0, "items": []}),
+        ]
+    )
+
+    result = lookup_external_targets(
+        AnalyzeRequest(
+            situation="suspicious",
+            additional_info={"phone": "1588-1688"},
+            external_lookup_consent=True,
+        ),
+        client=client,
+    )
+
+    assert result.phones[0].status == "official_match"
+    assert result.phones[0].organization == "㈜케이비국민카드"
+    assert result.phones[0].verification_url == "https://m.kbcard.com/customer-center"
+    assert client.calls[0][1]["params"]["query"] == '"1588-1688"'
+
+
+def test_external_lookup_matches_a_fine_registered_phone_before_naver_search(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    client = FakeClient([])
+
+    result = lookup_external_targets(
+        AnalyzeRequest(
+            situation="suspicious",
+            additional_info={"phone": "1599-8000"},
+            external_lookup_consent=True,
+        ),
+        client=client,
+    )
+
+    assert result.phones[0].status == "official_match"
+    assert result.phones[0].organization == "신한은행"
+    assert client.calls == []
+
+
+def test_external_lookup_discards_public_search_results_without_the_phone_number(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    client = FakeClient(
+        [
+            FakeResponse(
+                200,
+                {
+                    "total": 474061,
+                    "items": [
+                        {
+                            "title": "보이스피싱 피해 시 대처방법",
+                            "link": "https://example.com/guide",
+                            "description": "보이스피싱 피해를 예방하는 일반 안내입니다.",
+                        }
+                    ],
+                },
+            ),
+            FakeResponse(200, {"total": 0, "items": []}),
+        ]
+    )
+
+    result = lookup_external_targets(
+        AnalyzeRequest(
+            situation="suspicious",
+            additional_info={"phone": "070-7739-1535"},
+            external_lookup_consent=True,
+        ),
+        client=client,
+    )
+
+    assert result.phones[0].status == "no_public_mentions"
+    assert result.phones[0].total == 0
+    assert result.phones[0].items == []
+
+
+def test_external_lookup_checks_an_exact_number_before_searching_for_risk_mentions(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    client = FakeClient(
+        [
+            FakeResponse(
+                200,
+                {
+                    "total": 1,
+                    "items": [
+                        {
+                            "title": "070-7739-1535 번호 정보",
+                            "link": "https://example.com/number-info",
+                            "description": "070-7739-1535에 대한 공개 정보입니다.",
+                        }
+                    ],
+                },
+            ),
+            FakeResponse(200, {"total": 0, "items": []}),
+        ]
+    )
+
+    lookup_external_targets(
+        AnalyzeRequest(
+            situation="suspicious",
+            additional_info={"phone": "070-7739-1535"},
+            external_lookup_consent=True,
+        ),
+        client=client,
+    )
+
+    assert client.calls[0][1]["params"]["query"] == '"070-7739-1535"'
+    assert client.calls[1][1]["params"]["query"] == '"070-7739-1535" 사기 스팸 보이스피싱'
+
+
 def test_display_values_hide_phone_middle_digits_and_url_path() -> None:
     assert mask_phone_for_display("07077391535") == "070-****-1535"
     assert mask_phone_for_display("0212345678") == "02-****-5678"
+    assert mask_phone_for_display("15881689") == "1588-****"
     assert mask_url_for_display("https://evil.example/login?token=secret") == "https://evil.example/…"
 
 
@@ -124,6 +284,19 @@ def test_external_lookup_parses_web_risk_detection_and_naver_mentions(monkeypatc
                     ],
                 },
             ),
+            FakeResponse(
+                200,
+                {
+                    "total": 1,
+                    "items": [
+                        {
+                            "title": "<b>01012345678</b> 스팸 신고",
+                            "link": "https://example.com/report",
+                            "description": "공개 신고 내용입니다.",
+                        }
+                    ],
+                },
+            ),
         ]
     )
 
@@ -146,10 +319,10 @@ def test_external_lookup_parses_web_risk_detection_and_naver_mentions(monkeypatc
     assert result.phones[0].total == 1
     assert result.phones[0].items[0].title == "010-****-5678 스팸 신고"
     assert "01012345678" not in result.model_dump_json()
-    assert len(client.calls) == 2
+    assert len(client.calls) == 3
     assert client.calls[0][0].startswith("https://webrisk.googleapis.com/")
     assert client.calls[1][0].startswith("https://naverapihub.apigw.ntruss.com/")
-    assert client.calls[1][1]["headers"]["X-NCP-APIGW-API-KEY"] == "naver-secret"
+    assert client.calls[2][1]["headers"]["X-NCP-APIGW-API-KEY"] == "naver-secret"
 
 
 def test_external_lookup_distinguishes_no_match_and_unavailable(monkeypatch) -> None:

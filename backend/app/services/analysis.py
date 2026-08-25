@@ -229,7 +229,6 @@ def analyze_case(
     raw_ocr_text: str = "",
 ) -> AnalyzeResponse:
     extracted_signals = ocr_signals(request)
-    ocr_financial_loss = ocr_contains(request, OCR_FINANCIAL_LOSS_TERMS)
 
     if request.situation == "victimized":
         transferred = has_answer(
@@ -239,7 +238,6 @@ def analyze_case(
             "payment",
             "cash_or_asset",
         ) or request.answers.get("transfer") == "네, 보냈어요"
-        transferred = transferred or ocr_financial_loss
         info_leaked = any(
             value in {"identity_document", "card_details", "account_number", "credentials", "verification_code"}
             for value in answer_values(request, "exposed_info")
@@ -481,7 +479,6 @@ def analyze_case(
         "payment",
         "cash_or_asset",
     ) or request.answers.get("transfer") == "네, 보냈어요"
-    has_financial_loss = has_financial_loss or ocr_financial_loss
     has_sensitive_exposure = any(
         value in {"identity_document", "card_details", "account_number", "credentials", "verification_code"}
         for value in answer_values(request, "exposed_info")
@@ -493,7 +490,7 @@ def analyze_case(
         "qr_scanned",
         "attachment_opened",
         "app_downloaded",
-    ) or has_answer(request, "app_action", "installed", "permission_allowed", "remote_control") or ocr_contains(request, OCR_DIGITAL_TERMS)
+    ) or has_answer(request, "app_action", "installed", "permission_allowed", "remote_control")
     has_requested_sensitive_action = has_answer(
         request,
         "requested_action",

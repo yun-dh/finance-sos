@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import { getExternalLookupStatusLabel } from '../lib/analysis-flow.ts'
+import * as analysisFlow from '../lib/analysis-flow.ts'
 
 const pageSource = readFileSync(
   new URL('../app/page.tsx', import.meta.url),
@@ -14,6 +15,7 @@ const analysisFlowSource = readFileSync(
 )
 
 test('외부 조회 상태를 안전 단정 없이 사용자 문구로 변환한다', () => {
+  assert.equal(getExternalLookupStatusLabel('official_match'), '공식 대표번호로 확인됐어요')
   assert.equal(getExternalLookupStatusLabel('detected'), '위험 URL이 확인됐어요')
   assert.equal(getExternalLookupStatusLabel('not_detected'), '알려진 위험 목록에서 발견되지 않았어요')
   assert.equal(getExternalLookupStatusLabel('mentions_found'), '공개 검색 정황이 발견됐어요')
@@ -27,4 +29,62 @@ test('결과 화면이 외부 조회 결과와 provider 출처를 표시한다',
   assert.match(analysisFlowSource, /공개 검색 정황이 발견됐어요/)
   assert.match(pageSource, /Google Web Risk/)
   assert.match(pageSource, /NAVER 검색 API/)
+})
+
+test('외부 조회를 시도했다면 빈 결과와 요청 실패 상태도 숨기지 않는다', () => {
+  const getViewState = (
+    analysisFlow as unknown as {
+      getExternalLookupViewState?: (input: {
+        requested: boolean
+        analysisFailed: boolean
+        lookup?: {
+          consented: boolean
+          urls: unknown[]
+          phones: unknown[]
+        }
+      }) => string
+    }
+  ).getExternalLookupViewState
+
+  assert.ok(getViewState)
+  assert.equal(getViewState({
+    requested: true,
+    analysisFailed: false,
+    lookup: { consented: true, urls: [], phones: [] },
+  }), 'no_targets')
+  assert.equal(getViewState({
+    requested: true,
+    analysisFailed: true,
+  }), 'failed')
+  assert.equal(getViewState({
+    requested: true,
+    analysisFailed: false,
+    lookup: { consented: true, urls: [], phones: [{}] },
+  }), 'results')
+  assert.equal(getViewState({
+    requested: false,
+    analysisFailed: false,
+  }), 'hidden')
+})
+
+test('외부 조회 빈 결과와 실패 상태를 사용자에게 구분해 설명한다', () => {
+  const getViewMessage = (
+    analysisFlow as unknown as {
+      getExternalLookupViewMessage?: (state: string) => {
+        title: string
+        description: string
+      } | null
+    }
+  ).getExternalLookupViewMessage
+
+  assert.ok(getViewMessage)
+  assert.deepEqual(getViewMessage('no_targets'), {
+    title: '조회 가능한 URL이나 전화번호를 찾지 못했어요',
+    description: '직접 입력한 값이나 이미지에서 조회 가능한 형식을 확인하지 못했어요. 입력값을 확인한 뒤 다시 시도해주세요.',
+  })
+  assert.deepEqual(getViewMessage('failed'), {
+    title: '외부 조회를 완료하지 못했어요',
+    description: '입력한 URL이나 전화번호를 외부 서비스에서 확인하지 못했어요. 잠시 후 다시 시도해주세요.',
+  })
+  assert.equal(getViewMessage('results'), null)
 })

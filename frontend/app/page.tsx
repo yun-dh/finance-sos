@@ -4,13 +4,16 @@ import { useState, useEffect, useRef } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import ImagePreviewGallery from '../components/ImagePreviewGallery'
 import RegistrationPanel from '../components/RegistrationPanel'
-import { requestAnalysis, type AnalysisResult } from '../lib/api'
+import { prepareIntakeForQuestions, requestAnalysis, requestNextQuestion, type AnalysisResult, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
 import {
   getExternalLookupTargets,
   getExternalLookupStatusLabel,
+  getExternalLookupViewMessage,
+  getExternalLookupViewState,
   getRemainingAnalysisDelay,
   type ExternalLookupTargets,
 } from '../lib/analysis-flow'
+import { getFallbackQuestionBranches } from '../lib/question-flow'
 
 type Screen = 'home' | 'upload' | 'questions' | 'external-consent' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
@@ -25,6 +28,7 @@ interface IntakeData {
   attachmentCount: number
   files: File[]
   externalLookupConsent: boolean
+  ocrText: string
 }
 
 interface QuestionOption {
@@ -41,6 +45,18 @@ interface Question {
   options: QuestionOption[]
   multi?: boolean
   helper?: string
+  targetFields?: string[]
+}
+
+function toUiQuestion(question: ApiTriageQuestion): Question {
+  return {
+    id: question.id,
+    text: question.text,
+    options: question.options,
+    multi: question.multi,
+    helper: question.helper ?? undefined,
+    targetFields: question.target_fields,
+  }
 }
 
 const COMMON_QUESTIONS: Question[] = [
@@ -227,17 +243,19 @@ function hasDeviceCompromise(answers: Answers): boolean {
   )
 }
 
-function getQuestions(situation: SituationType, channels: IntakeChannel[], answers: Answers): Question[] {
+function getQuestions(situation: SituationType, intake: IntakeData, answers: Answers): Question[] {
   const questions = [...COMMON_QUESTIONS]
-  const hasDigitalChannel = channels.some(channel => ['message', 'email', 'web_qr'].includes(channel))
-  const hasContactChannel = channels.some(channel => channel !== 'other')
+  const branches = getFallbackQuestionBranches({
+    channels: intake.channels,
+    additionalInfo: intake.additionalInfo,
+    ocrText: intake.ocrText,
+    answers,
+  })
 
-  if (situation === 'suspicious') {
-    if (hasDigitalChannel) questions.push(DIGITAL_QUESTION)
-    if (hasContactChannel) questions.push(PHONE_QUESTION)
-    if (channels.includes('app')) questions.push(APP_QUESTION)
-    if (channels.includes('social_trade')) questions.push(TRADE_QUESTION)
-  }
+  if (branches.digitalAction) questions.push(DIGITAL_QUESTION)
+  if (branches.callerClaim) questions.push(PHONE_QUESTION)
+  if (branches.appAction) questions.push(APP_QUESTION)
+  if (branches.tradeStatus) questions.push(TRADE_QUESTION)
 
   const hasFinancialLoss = hasAnswer(answers, 'financial_loss', 'transfer', 'payment', 'cash_or_asset')
   const hasSensitiveExposure = hasSensitiveInfoExposure(answers)
@@ -251,11 +269,6 @@ function getQuestions(situation: SituationType, channels: IntakeChannel[], answe
   ) || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
   const hasRiskyRequest = hasMeaningfulSelection(answers, 'requested_action')
 
-  // 피해 흐름은 연락 경로를 다시 묻지 않고, 앱·원격제어를 선택한 경우에만
-  // 기기 관련 질문을 추가해 질문 수를 최소화한다.
-  if (situation === 'victimized' && hasAnswer(answers, 'requested_action', 'app_or_remote')) {
-    questions.push(APP_QUESTION)
-  }
   if (hasFinancialLoss) questions.push(CONDITIONAL_QUESTIONS.transactionTiming)
   if (hasSensitiveExposure) questions.push(CONDITIONAL_QUESTIONS.infoDelivery)
   if (hasRiskyDigitalAction) questions.push(CONDITIONAL_QUESTIONS.deviceStatus)
@@ -671,6 +684,7 @@ function UploadScreen({
       attachmentCount,
       files: selectedFiles,
       externalLookupConsent: false,
+      ocrText: initialData.ocrText,
     })
   }
 
@@ -1444,14 +1458,23 @@ function AnalyzingScreen({ complete }: { complete: boolean }) {
 // ─── External Lookup Results ─────────────────────────────────────────────────
 function ExternalLookupResults({
   lookup,
+  requested,
+  analysisFailed,
 }: {
-  lookup: NonNullable<AnalysisResult['external_lookup']>
+  lookup?: AnalysisResult['external_lookup']
+  requested: boolean
+  analysisFailed: boolean
 }) {
-  if (!lookup.consented || (lookup.urls.length === 0 && lookup.phones.length === 0)) {
-    return null
-  }
+  const viewState = getExternalLookupViewState({ requested, analysisFailed, lookup })
+  if (viewState === 'hidden') return null
+  const viewMessage = getExternalLookupViewMessage(viewState)
+  const urls = lookup?.urls ?? []
+  const phones = lookup?.phones ?? []
 
   const statusColors = (status: string) => {
+    if (status === 'official_match') {
+      return { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', color: '#166534' }
+    }
     if (status === 'detected' || status === 'mentions_found') {
       return { backgroundColor: '#FEF2F2', borderColor: '#FECACA', color: '#991B1B' }
     }
@@ -1474,7 +1497,26 @@ function ExternalLookupResults({
         외부 서비스의 최신 공개 정보와 위험 목록을 확인한 결과예요. 발견되지 않았다는 결과가 안전을 보장하지는 않아요.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {lookup.urls.map((result, index) => {
+        {viewMessage && (
+          <div
+            role="status"
+            style={{
+              padding: '18px 20px',
+              border: `1px solid ${viewState === 'failed' ? '#FDE68A' : '#E2E8F0'}`,
+              borderRadius: 12,
+              backgroundColor: viewState === 'failed' ? '#FFFBEB' : '#F8FAFC',
+            }}
+          >
+            <p style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 800, color: viewState === 'failed' ? '#78350F' : '#334155' }}>
+              {viewMessage.title}
+            </p>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#64748B' }}>
+              {viewMessage.description}
+            </p>
+          </div>
+        )}
+
+        {urls.map((result, index) => {
           const colors = statusColors(result.status)
           return (
             <div
@@ -1522,7 +1564,7 @@ function ExternalLookupResults({
           )
         })}
 
-        {lookup.phones.map((result, index) => {
+        {phones.map((result, index) => {
           const colors = statusColors(result.status)
           return (
             <div
@@ -1547,6 +1589,26 @@ function ExternalLookupResults({
                   {getExternalLookupStatusLabel(result.status)}
                 </span>
               </div>
+              {result.status === 'official_match' && (
+                <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(22, 101, 52, 0.18)' }}>
+                  <p style={{ margin: '0 0 5px', fontSize: 14, fontWeight: 700, color: '#166534' }}>
+                    {result.organization ?? '공식 기관'} 대표번호와 일치합니다.
+                  </p>
+                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: '#475569' }}>
+                    번호 자체는 공식 안내와 일치하지만, 발신번호는 위조될 수 있어요. 송금·앱 설치·인증번호를 요구하면 통화를 끊고 공식 앱이나 홈페이지에서 직접 확인하세요.
+                  </p>
+                  {result.verification_url && (
+                    <a
+                      href={result.verification_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ display: 'inline-block', marginTop: 10, color: '#166534', fontSize: 13, fontWeight: 700 }}
+                    >
+                      공식 번호 안내 확인
+                    </a>
+                  )}
+                </div>
+              )}
               {result.status === 'mentions_found' && result.items.length > 0 && (
                 <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(148, 163, 184, 0.3)' }}>
                   <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#334155' }}>
@@ -1585,6 +1647,7 @@ function ResultsScreen({
   answers,
   analysis,
   analysisError,
+  externalLookupRequested,
   onRestart,
   onHome,
 }: {
@@ -1592,6 +1655,7 @@ function ResultsScreen({
   answers: Answers
   analysis: AnalysisResult | null
   analysisError: boolean
+  externalLookupRequested: boolean
   onRestart: () => void
   onHome: () => void
 }) {
@@ -1903,9 +1967,11 @@ function ResultsScreen({
           </section>
         )}
 
-        {analysis?.external_lookup && (
-          <ExternalLookupResults lookup={analysis.external_lookup} />
-        )}
+        <ExternalLookupResults
+          lookup={analysis?.external_lookup}
+          requested={externalLookupRequested}
+          analysisFailed={analysisError}
+        />
 
         {/* Section 2: Similar scam patterns and cases */}
         <section style={{ marginBottom: 48 }}>
@@ -2290,6 +2356,12 @@ export default function App() {
   const [situation, setSituation] = useState<SituationType>('suspicious')
   const [questionIndex, setQuestionIndex] = useState(0)
   const [answers, setAnswers] = useState<Answers>({})
+  const [adaptiveQuestion, setAdaptiveQuestion] = useState<Question | null>(null)
+  const [adaptiveQuestionMode, setAdaptiveQuestionMode] = useState(false)
+  const [adaptiveQuestionLoading, setAdaptiveQuestionLoading] = useState(false)
+  const [adaptiveRemainingCount, setAdaptiveRemainingCount] = useState(0)
+  const [askedQuestionIds, setAskedQuestionIds] = useState<string[]>([])
+  const [questionHistory, setQuestionHistory] = useState<Question[]>([])
   const [intakeData, setIntakeData] = useState<IntakeData>({
     channels: [],
     additionalInfo: {},
@@ -2297,20 +2369,31 @@ export default function App() {
     attachmentCount: 0,
     files: [],
     externalLookupConsent: false,
+    ocrText: '',
   })
   const [pendingAnalysisAnswers, setPendingAnalysisAnswers] = useState<Answers | null>(null)
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
   const [analysisPending, setAnalysisPending] = useState(false)
   const [analysisError, setAnalysisError] = useState(false)
 
-  const questions = getQuestions(situation, intakeData.channels, answers)
+  const questions = getQuestions(situation, intakeData, answers)
+
+  const resetQuestionState = () => {
+    setQuestionIndex(0)
+    setAdaptiveQuestion(null)
+    setAdaptiveQuestionMode(false)
+    setAdaptiveQuestionLoading(false)
+    setAdaptiveRemainingCount(0)
+    setAskedQuestionIds([])
+    setQuestionHistory([])
+  }
 
   const goHome = () => {
     setScreen('home')
     setSituation('suspicious')
-    setQuestionIndex(0)
+    resetQuestionState()
     setAnswers({})
-    setIntakeData({ channels: [], additionalInfo: {}, hasAttachment: false, attachmentCount: 0, files: [], externalLookupConsent: false })
+    setIntakeData({ channels: [], additionalInfo: {}, hasAttachment: false, attachmentCount: 0, files: [], externalLookupConsent: false, ocrText: '' })
     setPendingAnalysisAnswers(null)
     setAnalysis(null)
     setAnalysisPending(false)
@@ -2326,24 +2409,45 @@ export default function App() {
       attachmentCount: 0,
       files: [],
       externalLookupConsent: false,
+      ocrText: '',
     })
     setScreen('upload')
   }
 
   const handleUploadContinue = (data: IntakeData) => {
-    setIntakeData(data)
-    setQuestionIndex(0)
+    const intakeWithoutOcr = { ...data, ocrText: '' }
+    setIntakeData(intakeWithoutOcr)
+    resetQuestionState()
     setAnswers({})
     setAnalysis(null)
     setAnalysisPending(false)
     setAnalysisError(false)
     setPendingAnalysisAnswers(null)
     setScreen('questions')
+    setAdaptiveQuestionLoading(true)
+    void prepareIntakeForQuestions(intakeWithoutOcr).then(preparedIntake => {
+      setIntakeData(preparedIntake)
+      return loadAdaptiveQuestion({}, [], preparedIntake, [])
+    })
   }
 
-  const startAnalysis = (analysisAnswers: Answers, externalLookupConsent: boolean) => {
+  const completeQuestionFlow = (analysisAnswers: Answers, intake: IntakeData = intakeData) => {
+    const lookupTargets = getExternalLookupTargets(intake)
+    if (lookupTargets.required) {
+      setPendingAnalysisAnswers(analysisAnswers)
+      setScreen('external-consent')
+    } else {
+      startAnalysis(analysisAnswers, false, intake)
+    }
+  }
+
+  const startAnalysis = (
+    analysisAnswers: Answers,
+    externalLookupConsent: boolean,
+    sourceIntake: IntakeData = intakeData,
+  ) => {
     const startedAt = Date.now()
-    const analysisIntake = { ...intakeData, externalLookupConsent }
+    const analysisIntake = { ...sourceIntake, externalLookupConsent }
     setIntakeData(analysisIntake)
     setScreen('analyzing')
     setAnalysis(null)
@@ -2359,11 +2463,77 @@ export default function App() {
     })
   }
 
+  const loadAdaptiveQuestion = async (
+    nextAnswers: Answers,
+    nextAskedQuestionIds: string[],
+    sourceIntake: IntakeData,
+    previousQuestions: Question[],
+  ) => {
+    setAdaptiveQuestionLoading(true)
+    setAdaptiveQuestion(null)
+    const result = await requestNextQuestion(
+      situation,
+      nextAnswers,
+      sourceIntake,
+      nextAskedQuestionIds,
+    )
+
+    if (!result) {
+      // Keep the existing deterministic flow as a local fallback when the
+      // adaptive endpoint is unavailable.
+      setAdaptiveQuestionMode(false)
+      setAdaptiveQuestionLoading(false)
+      const fallbackQuestions = getQuestions(situation, sourceIntake, nextAnswers)
+      const nextFallbackIndex = fallbackQuestions.findIndex(question => !Object.prototype.hasOwnProperty.call(nextAnswers, question.id))
+      if (nextFallbackIndex >= 0) {
+        setQuestionIndex(nextFallbackIndex)
+        setScreen('questions')
+      } else {
+        completeQuestionFlow(nextAnswers, sourceIntake)
+      }
+      return
+    }
+
+    setAdaptiveQuestionMode(true)
+    setAskedQuestionIds(nextAskedQuestionIds)
+    setAdaptiveRemainingCount(result.remaining_question_count)
+    if (result.next_question) {
+      const nextQuestion = toUiQuestion(result.next_question)
+      const nextHistory = [...previousQuestions, nextQuestion]
+      setAdaptiveQuestion(nextQuestion)
+      setQuestionHistory(nextHistory)
+      setQuestionIndex(nextHistory.length - 1)
+      setAdaptiveQuestionLoading(false)
+      setScreen('questions')
+      return
+    }
+
+    setAdaptiveQuestion(null)
+    setQuestionHistory(previousQuestions)
+    setAdaptiveQuestionLoading(false)
+    completeQuestionFlow(nextAnswers, sourceIntake)
+  }
+
   const handleAnswer = (answer: AnswerValue) => {
-    const q = questions[questionIndex]
+    const q = adaptiveQuestionMode && adaptiveQuestion
+      ? adaptiveQuestion
+      : questions[questionIndex]
+    if (!q) return
     const newAnswers = { ...answers, [q.id]: answer }
-    const nextQuestions = getQuestions(situation, intakeData.channels, newAnswers)
     setAnswers(newAnswers)
+
+    if (adaptiveQuestionMode) {
+      const nextAskedQuestionIds = [...askedQuestionIds, q.id]
+      void loadAdaptiveQuestion(
+        newAnswers,
+        nextAskedQuestionIds,
+        intakeData,
+        questionHistory,
+      )
+      return
+    }
+
+    const nextQuestions = getQuestions(situation, intakeData, newAnswers)
     if (questionIndex < nextQuestions.length - 1) {
       setQuestionIndex(questionIndex + 1)
     } else {
@@ -2372,7 +2542,7 @@ export default function App() {
         setPendingAnalysisAnswers(newAnswers)
         setScreen('external-consent')
       } else {
-        startAnalysis(newAnswers, false)
+        startAnalysis(newAnswers, false, intakeData)
       }
     }
   }
@@ -2381,8 +2551,32 @@ export default function App() {
     if (screen === 'upload') {
       setScreen('home')
     } else if (screen === 'external-consent') {
+      if (adaptiveQuestionMode && questionHistory.length > 0) {
+        const lastQuestionIndex = questionHistory.length - 1
+        setAdaptiveQuestion(questionHistory[lastQuestionIndex])
+        setQuestionIndex(lastQuestionIndex)
+      }
       setScreen('questions')
     } else if (screen === 'questions') {
+      if (adaptiveQuestionMode) {
+        if (questionIndex === 0) {
+          setScreen('upload')
+          return
+        }
+        const previousIndex = questionIndex - 1
+        const previousQuestion = questionHistory[previousIndex]
+        if (!previousQuestion) return
+        const questionsToRemove = new Set(questionHistory.slice(previousIndex).map(question => question.id))
+        setAnswers(current => Object.fromEntries(
+          Object.entries(current).filter(([key]) => !questionsToRemove.has(key)),
+        ))
+        setAskedQuestionIds(current => current.slice(0, previousIndex))
+        setQuestionHistory(current => current.slice(0, previousIndex + 1))
+        setAdaptiveQuestion(previousQuestion)
+        setQuestionIndex(previousIndex)
+        setAdaptiveRemainingCount(Math.max(1, adaptiveRemainingCount))
+        return
+      }
       if (questionIndex === 0) {
         setScreen('upload')
       } else {
@@ -2407,17 +2601,40 @@ export default function App() {
       onHome={goHome}
     />
   )
-  if (screen === 'questions') return (
-    <QuestionScreen
-      question={questions[questionIndex]}
-      index={questionIndex}
-      total={questions.length}
-      answers={answers}
-      onAnswer={handleAnswer}
-      onBack={handleBack}
-      onHome={goHome}
-    />
-  )
+  if (screen === 'questions') {
+    if (adaptiveQuestionLoading && !adaptiveQuestion) {
+      return (
+        <PageShell showBack onBack={handleBack} onHome={goHome}>
+          <div style={{ maxWidth: 560, margin: '0 auto', paddingTop: 120, paddingBottom: 120, textAlign: 'center' }}>
+            <div style={{ fontSize: 40, marginBottom: 20 }}>🧭</div>
+            <h2 style={{ fontSize: 28, fontWeight: 800, color: '#0F1923', marginBottom: 12 }}>
+              상황에 맞는 질문을 준비하고 있어요
+            </h2>
+            <p style={{ fontSize: 16, color: '#64748B', lineHeight: 1.7, margin: 0 }}>
+              이미 확인된 내용은 건너뛰고, 꼭 필요한 것만 골라서 물어볼게요.
+            </p>
+          </div>
+        </PageShell>
+      )
+    }
+
+    const currentQuestion = adaptiveQuestionMode && adaptiveQuestion
+      ? adaptiveQuestion
+      : questions[questionIndex]
+    if (!currentQuestion) return null
+
+    return (
+      <QuestionScreen
+        question={currentQuestion}
+        index={questionIndex}
+        total={adaptiveQuestionMode ? Math.max(questionIndex + adaptiveRemainingCount, questionIndex + 1) : questions.length}
+        answers={answers}
+        onAnswer={handleAnswer}
+        onBack={handleBack}
+        onHome={goHome}
+      />
+    )
+  }
   if (screen === 'external-consent') {
     const lookupTargets = getExternalLookupTargets(intakeData)
     return (
@@ -2440,6 +2657,7 @@ export default function App() {
       answers={answers}
       analysis={analysis}
       analysisError={analysisError}
+      externalLookupRequested={intakeData.externalLookupConsent}
       onRestart={goHome}
       onHome={goHome}
     />
