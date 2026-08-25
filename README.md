@@ -150,7 +150,9 @@ backend/                   # FastAPI + Python
 
 ```bash
 cd backend
-python -m pip install -r requirements.txt
+set -a
+source .env
+set +a
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -158,7 +160,6 @@ uvicorn app.main:app --reload --port 8000
 
 ```bash
 cd frontend
-npm install
 cp .env.example .env.local
 npm run dev
 ```
