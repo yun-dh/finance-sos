@@ -7,9 +7,19 @@ from fastapi import File, Form, HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
-from app.schemas import AnalyzeRequest, AnalyzeResponse, OCRDocument, OCRResponse
+from app.schemas import (
+    AnalyzeRequest,
+    AnalyzeResponse,
+    OCRDocument,
+    OCRResponse,
+    TriageNextRequest,
+    TriageNextResponse,
+    TriageQuestion,
+    TriageQuestionOption,
+)
 from app.services.analysis import analyze_case
 from app.services.ocr import InvalidImageError, OCRService, OCRUnavailableError, mask_sensitive_data
+from app.services.question_bank import select_next_question
 
 
 app = FastAPI(
@@ -40,6 +50,34 @@ def health() -> dict[str, str]:
 @app.post("/api/analyze", response_model=AnalyzeResponse)
 def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
     return analyze_case(request)
+
+
+@app.post("/api/triage/next", response_model=TriageNextResponse)
+def triage_next(request: TriageNextRequest) -> TriageNextResponse:
+    selection = select_next_question(request)
+    next_question = None
+    if selection.question is not None:
+        next_question = TriageQuestion(
+            id=selection.question.id,
+            text=selection.question.text,
+            options=[
+                TriageQuestionOption(id=option.id, label=option.label)
+                for option in selection.question.options
+            ],
+            multi=selection.question.multi,
+            helper=selection.question.helper,
+            target_fields=list(selection.question.target_fields),
+        )
+
+    return TriageNextResponse(
+        profile={
+            field: list(values)
+            for field, values in selection.profile.as_dict().items()
+        },
+        next_question=next_question,
+        triage_complete=selection.triage_complete,
+        remaining_question_count=selection.remaining_question_count,
+    )
 
 
 async def _extract_uploaded_documents(

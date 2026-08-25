@@ -346,3 +346,48 @@ def test_analyze_returns_case_flow_and_match_reasons() -> None:
     assert case.get("case_id")
     assert case.get("flow")
     assert case.get("matched_features")
+
+
+def test_explicit_no_loss_answer_is_not_overridden_by_ocr_wording() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["message"],
+            "answers": {
+                "financial_loss": "none",
+                "exposed_info": ["none"],
+            },
+            "ocr_text": "송금 완료 후 신분증을 입력했어요.",
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] != "urgent"
+    assert all(
+        signal["title"] != "금전 피해가 발생했어요"
+        for signal in body["signals"]
+    )
+
+
+def test_link_in_ocr_is_not_treated_as_a_confirmed_user_click() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["message"],
+            "answers": {
+                "financial_loss": "none",
+                "exposed_info": ["none"],
+                "digital_action": ["none"],
+            },
+            "ocr_text": "배송 조회 링크입니다. https://example.com",
+        },
+    )
+
+    assert response.status_code == 200
+    assert all(
+        signal["title"] != "링크·QR·앱 관련 행동이 있었어요"
+        for signal in response.json()["signals"]
+    )

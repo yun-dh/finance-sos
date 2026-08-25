@@ -1,0 +1,116 @@
+[
+  {
+    "number": "1599-8000",
+    "organization": "신한은행",
+    "source_url": "https://sol.shinhan.com/sol/solEvtSolution.html",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1588-9999",
+    "organization": "KB국민은행",
+    "source_url": "https://obank.kbstar.com/quics?page=C019757",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1599-9999",
+    "organization": "KB국민은행",
+    "source_url": "https://obank.kbstar.com/quics?page=C019757",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1644-9999",
+    "organization": "KB국민은행",
+    "source_url": "https://obank.kbstar.com/quics?page=C019757",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1661-3000",
+    "organization": "NH농협은행",
+    "source_url": "https://www.nhbank.com/nhmn/KO_NHMN_02.do",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1522-3000",
+    "organization": "NH농협은행",
+    "source_url": "https://www.nhbank.com/nhmn/KO_NHMN_02.do",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1588-5000",
+    "organization": "우리은행",
+    "source_url": "https://svc.wooribank.com/svc/Dream?withyou=CTCER0038",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1599-5000",
+    "organization": "우리은행",
+    "source_url": "https://svc.wooribank.com/svc/Dream?withyou=CTCER0038",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1533-5000",
+    "organization": "우리은행",
+    "source_url": "https://svc.wooribank.com/svc/Dream?withyou=CTCER0038",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1588-1111",
+    "organization": "하나은행",
+    "source_url": "https://kebhana.com/cont/customer/customer05/customer0501/index.jsp",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1599-1111",
+    "organization": "하나은행",
+    "source_url": "https://kebhana.com/cont/customer/customer05/customer0501/index.jsp",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1566-2566",
+    "organization": "IBK기업은행",
+    "source_url": "https://cardapplication.ibk.co.kr/card/img/pdf/2026022411061627711444698348693.pdf",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1599-3333",
+    "organization": "카카오뱅크",
+    "source_url": "https://m.kakaobank.com/view/customer",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1599-8888",
+    "organization": "카카오뱅크 사고신고",
+    "source_url": "https://m.kakaobank.com/view/customer",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1599-6774",
+    "organization": "카카오뱅크 전화번호 진위확인",
+    "source_url": "https://m.kakaobank.com/view/customer",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1661-7654",
+    "organization": "토스뱅크",
+    "source_url": "https://www.tossbank.com/customer/counselling",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1588-1688",
+    "organization": "KB국민카드",
+    "source_url": "https://card.kbcard.com/SVC/DVIEW/HSFMCXCRSZQ0045",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1544-7000",
+    "organization": "신한카드",
+    "source_url": "https://www.shinhancard.com/conts/store/customor_center/",
+    "verified_at": "2026-08-25"
+  },
+  {
+    "number": "1544-7200",
+    "organization": "신한카드 카드분실·승인",
+    "source_url": "https://www.shinhancard.com/conts/store/customor_center/",
+    "verified_at": "2026-08-25"
+  }
+]

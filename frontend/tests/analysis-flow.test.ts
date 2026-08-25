@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import {
+  ANALYSIS_MIN_DURATION_MS,
+  getExternalLookupTargets,
+  getRemainingAnalysisDelay,
+} from '../lib/analysis-flow.ts'
+
+test('분석 요청이 빨리 끝나도 최소 분석 화면 시간을 채울 만큼 기다린다', () => {
+  assert.equal(
+    getRemainingAnalysisDelay(1_000, 1_100),
+    ANALYSIS_MIN_DURATION_MS - 100,
+  )
+})
+
+test('분석 요청이 최소 시간보다 오래 걸리면 추가 지연을 두지 않는다', () => {
+  assert.equal(
+    getRemainingAnalysisDelay(1_000, 1_000 + ANALYSIS_MIN_DURATION_MS + 1),
+    0,
+  )
+})
+
+test('URL·전화번호·첨부자료가 있으면 외부 조회 동의 단계가 필요하다', () => {
+  assert.deepEqual(
+    getExternalLookupTargets({
+      additionalInfo: { url: 'https://example.com', phone: '' },
+      hasAttachment: false,
+    }),
+    { hasUrl: true, hasPhone: false, hasAttachment: false, required: true },
+  )
+  assert.equal(
+    getExternalLookupTargets({ additionalInfo: {}, hasAttachment: true }).required,
+    true,
+  )
+})
+
+test('외부 조회 대상이 없으면 동의 단계를 건너뛴다', () => {
+  assert.deepEqual(
+    getExternalLookupTargets({ additionalInfo: {}, hasAttachment: false }),
+    { hasUrl: false, hasPhone: false, hasAttachment: false, required: false },
+  )
+})

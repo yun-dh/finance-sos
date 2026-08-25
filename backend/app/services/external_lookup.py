@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
@@ -29,6 +32,7 @@ PHONE_PATTERN = re.compile(
     r"|0(?:3[1-3]|4[1-4]|5[1-5]|6[1-4])[ -]?\d{3,4}[ -]?\d{4}"
     r"|050[2-8][ -]?\d{3,4}[ -]?\d{4}"
     r"|(?:060|080)[ -]?\d{3,4}[ -]?\d{4}"
+    r"|1[568]\d{2}[ -]?\d{4}"
     r")(?!\d)"
 )
 TRAILING_URL_PUNCTUATION = ".,!?;:)]}" + "'’”"
@@ -42,12 +46,80 @@ WEB_RISK_THREAT_TYPES = (
     "UNWANTED_SOFTWARE",
 )
 HTTP_TIMEOUT_SECONDS = 5.0
+TRUSTED_FINANCIAL_DOMAINS_PATH = Path(__file__).resolve().parents[2] / "data" / "trusted_financial_domains.json"
+OFFICIAL_CUSTOMER_SERVICE_NUMBERS_PATH = (
+    Path(__file__).resolve().parents[2] / "data" / "official_customer_service_numbers.json"
+)
 
 
 @dataclass(frozen=True)
 class LookupTargets:
     urls: tuple[str, ...]
     phones: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class TrustedFinancialDomain:
+    domain: str
+    organization: str
+    phone_numbers: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class OfficialCustomerServiceNumber:
+    number: str
+    organization: str
+    source_url: str
+
+
+@lru_cache(maxsize=1)
+def _load_trusted_financial_domains() -> dict[str, TrustedFinancialDomain]:
+    try:
+        raw_records = json.loads(TRUSTED_FINANCIAL_DOMAINS_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+    records: dict[str, TrustedFinancialDomain] = {}
+    for raw_record in raw_records:
+        if not isinstance(raw_record, dict):
+            continue
+        domain = str(raw_record.get("domain", "")).strip().lower()
+        organization = str(raw_record.get("organization", "")).strip()
+        if domain and organization:
+            phone_numbers = tuple(
+                normalized
+                for value in raw_record.get("phone_numbers", [])
+                if isinstance(value, str) and (normalized := _normalize_phone(value))
+            )
+            records[domain] = TrustedFinancialDomain(
+                domain=domain,
+                organization=organization,
+                phone_numbers=phone_numbers,
+            )
+    return records
+
+
+@lru_cache(maxsize=1)
+def _load_official_customer_service_numbers() -> dict[str, OfficialCustomerServiceNumber]:
+    try:
+        raw_records = json.loads(OFFICIAL_CUSTOMER_SERVICE_NUMBERS_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+    records: dict[str, OfficialCustomerServiceNumber] = {}
+    for raw_record in raw_records:
+        if not isinstance(raw_record, dict):
+            continue
+        number = _normalize_phone(str(raw_record.get("number", "")))
+        organization = str(raw_record.get("organization", "")).strip()
+        source_url = _normalize_url(str(raw_record.get("source_url", "")))
+        if number and organization and source_url:
+            records[number] = OfficialCustomerServiceNumber(
+                number=number,
+                organization=organization,
+                source_url=source_url,
+            )
+    return records
 
 
 def _ordered_unique(values: list[str]) -> tuple[str, ...]:
@@ -72,6 +144,8 @@ def _normalize_phone(value: str) -> str | None:
     if digits.startswith("82") and len(digits) in {10, 11}:
         digits = f"0{digits[2:]}"
 
+    if len(digits) == 8 and digits.startswith(("15", "16", "18")):
+        return digits
     if digits.startswith("02"):
         valid = len(digits) in {9, 10}
     else:
@@ -104,6 +178,8 @@ def extract_lookup_targets(
 
 def mask_phone_for_display(value: str) -> str:
     digits = _normalize_phone(value) or re.sub(r"\D", "", value)
+    if len(digits) == 8 and digits.startswith(("15", "16", "18")):
+        return f"{digits[:4]}-****"
     if digits.startswith("02") and len(digits) >= 6:
         middle = "*" * max(1, len(digits) - 6)
         return f"02-{middle}-{digits[-4:]}"
@@ -130,6 +206,8 @@ def _clean_search_text(value: object) -> str:
 
 
 def _format_phone_for_search(phone: str) -> str:
+    if len(phone) == 8 and phone.startswith(("15", "16", "18")):
+        return f"{phone[:4]}-{phone[4:]}"
     if phone.startswith("02"):
         return f"02-{phone[2:-4]}-{phone[-4:]}"
     return f"{phone[:3]}-{phone[3:-4]}-{phone[-4:]}"
@@ -141,6 +219,12 @@ def _mask_phone_mentions(text: str, phone: str) -> str:
     for variant in (phone, _format_phone_for_search(phone)):
         masked_text = masked_text.replace(variant, masked)
     return masked_text
+
+
+def _contains_phone_mention(text: str, phone: str) -> bool:
+    separator = r"[\s().-]*"
+    pattern = separator.join(re.escape(digit) for digit in phone)
+    return re.search(rf"(?<!\d){pattern}(?!\d)", text) is not None
 
 
 def _unavailable_url(value: str) -> ExternalURLResult:
@@ -157,6 +241,73 @@ def _unavailable_phone(value: str) -> ExternalPhoneResult:
         status="unavailable",
         provider=NAVER_PROVIDER,
     )
+
+
+def _trusted_organization_for_url(value: str) -> str | None:
+    host = (urlsplit(value).hostname or "").lower()
+    for domain, record in _load_trusted_financial_domains().items():
+        if host == domain or host.endswith(f".{domain}"):
+            return record.organization
+    return None
+
+
+@lru_cache(maxsize=1)
+def _trusted_organization_for_phone(phone: str) -> OfficialCustomerServiceNumber | None:
+    customer_service_number = _load_official_customer_service_numbers().get(phone)
+    if customer_service_number:
+        return customer_service_number
+    for record in _load_trusted_financial_domains().values():
+        if phone in record.phone_numbers:
+            return OfficialCustomerServiceNumber(
+                number=phone,
+                organization=record.organization,
+                source_url="",
+            )
+    return None
+
+
+def _search_phone_items(
+    phone: str,
+    query: str,
+    client_id: str,
+    client_secret: str,
+    client: object,
+) -> list[ExternalPhoneItem] | None:
+    response = client.get(  # type: ignore[attr-defined]
+        NAVER_ENDPOINT,
+        params={
+            "query": query,
+            "display": 10,
+            "start": 1,
+            "format": "json",
+        },
+        headers={
+            "X-NCP-APIGW-API-KEY-ID": client_id,
+            "X-NCP-APIGW-API-KEY": client_secret,
+        },
+    )
+    if response.status_code != 200:  # type: ignore[attr-defined]
+        return None
+
+    payload = response.json()  # type: ignore[attr-defined]
+    items: list[ExternalPhoneItem] = []
+    for item in payload.get("items") or []:
+        link = str(item.get("link", ""))
+        parsed_link = urlsplit(link)
+        if parsed_link.scheme not in {"http", "https"} or not parsed_link.hostname:
+            continue
+        title = _clean_search_text(item.get("title"))
+        description = _clean_search_text(item.get("description"))
+        if not _contains_phone_mention(f"{title}\n{description}", phone):
+            continue
+        items.append(
+            ExternalPhoneItem(
+                title=_mask_phone_mentions(title, phone),
+                link=link,
+                description=_mask_phone_mentions(description, phone),
+            )
+        )
+    return items
 
 
 def _lookup_url(
@@ -204,48 +355,55 @@ def _lookup_phone(
     client: object,
 ) -> ExternalPhoneResult:
     display_value = mask_phone_for_display(phone)
+    search_phone = _format_phone_for_search(phone)
     try:
-        response = client.get(  # type: ignore[attr-defined]
-            NAVER_ENDPOINT,
-            params={
-                "query": f'"{phone}" 사기 스팸 보이스피싱',
-                "display": 3,
-                "start": 1,
-                "format": "json",
-            },
-            headers={
-                "X-NCP-APIGW-API-KEY-ID": client_id,
-                "X-NCP-APIGW-API-KEY": client_secret,
-            },
-        )
-        if response.status_code != 200:  # type: ignore[attr-defined]
-            return _unavailable_phone(phone)
-        payload = response.json()  # type: ignore[attr-defined]
-        raw_items = payload.get("items") or []
-        items: list[ExternalPhoneItem] = []
-        for item in raw_items[:3]:
-            link = str(item.get("link", ""))
-            parsed_link = urlsplit(link)
-            if parsed_link.scheme not in {"http", "https"} or not parsed_link.hostname:
-                continue
-            items.append(
-                ExternalPhoneItem(
-                    title=_mask_phone_mentions(_clean_search_text(item.get("title")), phone),
-                    link=link,
-                    description=_mask_phone_mentions(
-                        _clean_search_text(item.get("description")),
-                        phone,
-                    ),
-                )
+        official_number = _trusted_organization_for_phone(phone)
+        if official_number:
+            return ExternalPhoneResult(
+                display_value=display_value,
+                status="official_match",
+                provider=(
+                    "공식 고객센터 안내"
+                    if official_number.source_url
+                    else "금융감독원 FINE · 공식 등록번호"
+                ),
+                organization=official_number.organization,
+                verification_url=official_number.source_url or None,
             )
-        total = payload.get("total")
-        if not isinstance(total, int):
-            total = len(items)
+        identity_items = _search_phone_items(
+            phone,
+            f'"{search_phone}"',
+            client_id,
+            client_secret,
+            client,
+        )
+        if identity_items is None:
+            return _unavailable_phone(phone)
+        for item in identity_items:
+            organization = _trusted_organization_for_url(item.link)
+            if organization:
+                return ExternalPhoneResult(
+                    display_value=display_value,
+                    status="official_match",
+                    provider="NAVER API HUB · 공식 도메인 검증",
+                    organization=organization,
+                    verification_url=item.link,
+                )
+
+        risk_items = _search_phone_items(
+            phone,
+            f'"{search_phone}" 사기 스팸 보이스피싱',
+            client_id,
+            client_secret,
+            client,
+        )
+        if risk_items is None:
+            return _unavailable_phone(phone)
         return ExternalPhoneResult(
             display_value=display_value,
-            status="mentions_found" if total > 0 else "no_public_mentions",
-            total=max(0, total),
-            items=items,
+            status="mentions_found" if risk_items else "no_public_mentions",
+            total=len(risk_items),
+            items=risk_items[:3],
             provider=NAVER_PROVIDER,
         )
     except Exception:
@@ -283,12 +441,12 @@ def lookup_external_targets(
             else _unavailable_url(url)
             for url in targets.urls
         ]
-        phones = [
-            _lookup_phone(phone, naver_client_id, naver_client_secret, http_client)
-            if naver_client_id and naver_client_secret
-            else _unavailable_phone(phone)
-            for phone in targets.phones
-        ]
+        phones = []
+        for phone in targets.phones:
+            if naver_client_id and naver_client_secret:
+                phones.append(_lookup_phone(phone, naver_client_id, naver_client_secret, http_client))
+            else:
+                phones.append(_unavailable_phone(phone))
         return ExternalLookup(consented=True, urls=urls, phones=phones)
     finally:
         if owns_client:

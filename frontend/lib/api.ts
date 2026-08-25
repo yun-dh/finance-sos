@@ -13,7 +13,7 @@ export interface GuidanceSource {
 }
 
 export type ExternalURLStatus = "detected" | "not_detected" | "unavailable";
-export type ExternalPhoneStatus = "mentions_found" | "no_public_mentions" | "unavailable";
+export type ExternalPhoneStatus = "official_match" | "mentions_found" | "no_public_mentions" | "unavailable";
 
 export interface ExternalURLResult {
   display_value: string;
@@ -34,6 +34,8 @@ export interface ExternalPhoneResult {
   total: number;
   items: ExternalPhoneItem[];
   provider: string;
+  organization?: string | null;
+  verification_url?: string | null;
 }
 
 export interface ExternalLookup {
@@ -78,9 +80,85 @@ export interface AnalysisIntake {
   attachmentCount: number;
   files: File[];
   externalLookupConsent: boolean;
+  ocrText: string;
 }
 
 export type AnalysisAnswer = string | string[];
+
+export interface TriageQuestion {
+  id: string;
+  text: string;
+  options: Array<{ id: string; label: string }>;
+  multi: boolean;
+  helper?: string | null;
+  target_fields: string[];
+}
+
+export interface TriageResult {
+  profile: Record<string, string[]>;
+  next_question: TriageQuestion | null;
+  triage_complete: boolean;
+  remaining_question_count: number;
+}
+
+interface OCRResponse {
+  combined_text: string;
+}
+
+export async function requestOCR(files: File[]): Promise<string | null> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  if (files.length === 0) return "";
+
+  const formData = new FormData();
+  files.forEach(file => formData.append("files", file, file.name));
+
+  try {
+    const response = await fetch(`${baseUrl}/api/ocr`, {
+      method: "POST",
+      body: formData,
+    });
+    if (!response.ok) return null;
+    const result = (await response.json()) as OCRResponse;
+    return result.combined_text ?? "";
+  } catch {
+    return null;
+  }
+}
+
+export async function prepareIntakeForQuestions<T extends AnalysisIntake>(
+  intake: T,
+): Promise<T> {
+  if (intake.files.length === 0 || intake.ocrText) return intake;
+  const ocrText = await requestOCR(intake.files);
+  return { ...intake, ocrText: ocrText ?? "" } as T;
+}
+
+export async function requestNextQuestion(
+  situation: SituationType,
+  answers: Record<string, AnalysisAnswer>,
+  intake: AnalysisIntake,
+  askedQuestionIds: string[],
+): Promise<TriageResult | null> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  try {
+    const response = await fetch(`${baseUrl}/api/triage/next`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        situation,
+        channels: intake.channels,
+        answers,
+        additional_info: intake.additionalInfo,
+        asked_question_ids: askedQuestionIds,
+        ocr_text: intake.ocrText,
+      }),
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as TriageResult;
+  } catch {
+    return null;
+  }
+}
 
 export async function requestAnalysis(
   situation: SituationType,
@@ -96,6 +174,7 @@ export async function requestAnalysis(
     has_attachment: intake.hasAttachment,
     attachment_count: intake.attachmentCount,
     external_lookup_consent: intake.externalLookupConsent,
+    ocr_text: intake.ocrText,
   };
 
   try {

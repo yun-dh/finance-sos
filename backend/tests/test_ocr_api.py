@@ -135,9 +135,16 @@ def test_analyze_with_attachments_uses_ocr_text_for_risk_signals(monkeypatch) ->
 
     assert response.status_code == 200
     body = response.json()
-    assert body["risk_level"] == "urgent"
+    assert body["risk_level"] == "caution"
     assert body["ocr_text"] == "이체 완료. 안전계좌로 송금하고 앱을 설치하세요."
-    assert any("OCR" in signal["title"] for signal in body["signals"])
+    assert any(
+        signal["title"] == "OCR에서 이체·결제 완료 표현을 확인했어요"
+        for signal in body["signals"]
+    )
+    assert all(
+        signal["title"] != "금전 피해가 발생했어요"
+        for signal in body["signals"]
+    )
 
 
 def test_analyze_with_attachments_uses_raw_ocr_for_external_lookup(monkeypatch) -> None:

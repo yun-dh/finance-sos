@@ -1,4 +1,4 @@
-import type { ExternalPhoneStatus, ExternalURLStatus } from './api'
+import type { ExternalLookup, ExternalPhoneStatus, ExternalURLStatus } from './api'
 
 export const ANALYSIS_MIN_DURATION_MS = 3_600
 
@@ -38,9 +38,45 @@ export function getExternalLookupTargets({
 }
 
 export type ExternalLookupStatus = ExternalURLStatus | ExternalPhoneStatus
+export type ExternalLookupViewState = 'hidden' | 'failed' | 'no_targets' | 'results'
+
+export function getExternalLookupViewState({
+  requested,
+  analysisFailed,
+  lookup,
+}: {
+  requested: boolean
+  analysisFailed: boolean
+  lookup?: ExternalLookup
+}): ExternalLookupViewState {
+  if (!requested) return 'hidden'
+  if (analysisFailed || !lookup || !lookup.consented) return 'failed'
+  if (lookup.urls.length === 0 && lookup.phones.length === 0) return 'no_targets'
+  return 'results'
+}
+
+export function getExternalLookupViewMessage(
+  state: ExternalLookupViewState,
+): { title: string; description: string } | null {
+  if (state === 'no_targets') {
+    return {
+      title: '조회 가능한 URL이나 전화번호를 찾지 못했어요',
+      description: '직접 입력한 값이나 이미지에서 조회 가능한 형식을 확인하지 못했어요. 입력값을 확인한 뒤 다시 시도해주세요.',
+    }
+  }
+  if (state === 'failed') {
+    return {
+      title: '외부 조회를 완료하지 못했어요',
+      description: '입력한 URL이나 전화번호를 외부 서비스에서 확인하지 못했어요. 잠시 후 다시 시도해주세요.',
+    }
+  }
+  return null
+}
 
 export function getExternalLookupStatusLabel(status: ExternalLookupStatus): string {
   switch (status) {
+    case 'official_match':
+      return '공식 대표번호로 확인됐어요'
     case 'detected':
       return '위험 URL이 확인됐어요'
     case 'not_detected':
