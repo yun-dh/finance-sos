@@ -160,7 +160,6 @@ uvicorn app.main:app --reload --port 8000
 
 ```bash
 cd frontend
-cp .env.example .env.local
 npm run dev
 ```
 
