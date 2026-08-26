@@ -201,10 +201,10 @@
       "title": "금융회사 유튜브·카카오톡 채널을 사칭한 사례",
       "case_summary": "금융회사의 공식 채널처럼 꾸민 계정이나 메시지로 접근해 투자·대출·확인 절차를 빌미로 링크나 개인정보를 요구하는 유형입니다.",
       "profile": {
-        "fraud_family": ["institution_impersonation"],
+        "fraud_family": ["loan_fraud"],
         "impersonated_entity": ["financial_institution"],
         "lure": ["loan_approval", "high_return", "identity_verification"],
-        "contact_channels": ["messenger", "social"],
+        "contact_channels": ["messenger", "social", "app"],
         "requested_actions": ["click_link", "identity_document", "credentials"],
         "attack_techniques": ["impersonation", "social_engineering", "phishing_link", "fake_website"],
         "target_assets": ["identity", "credentials", "bank_account"],

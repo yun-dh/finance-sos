@@ -33,7 +33,7 @@
       "title": "대출 신청을 빙자해 은행·통신 앱 삭제를 지시한 악성앱 사기",
       "case_summary": "금융회사를 사칭해 대출 신청을 위해 휴대전화 호환 문제를 해결해야 한다며 설치된 은행앱과 통화앱을 삭제하도록 지시한 수법입니다.",
       "profile": {
-        "fraud_family": ["malware_delivery"],
+        "fraud_family": ["loan_fraud"],
         "impersonated_entity": ["financial_institution"],
         "lure": ["loan_approval"],
         "contact_channels": ["phone"],

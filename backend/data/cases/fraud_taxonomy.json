@@ -55,7 +55,8 @@
         "product_sale": "상품 판매·배송",
         "identity_verification": "본인 확인·인증",
         "relationship": "연애·친분 형성",
-        "task_reward": "미션·부업 보상"
+        "task_reward": "미션·부업 보상",
+        "job_offer": "채용·구직 제안"
       }
     },
     "contact_channels": {
