@@ -11,7 +11,7 @@ TAXONOMY_PATH = Path(__file__).parents[1] / "data" / "cases" / "fraud_taxonomy.j
 def test_official_cases_have_structured_profiles() -> None:
     cases = load_case_records()
 
-    assert len(cases) == 24
+    assert len(cases) >= 40
     assert all(
         set(CASE_PROFILE_FIELDS) == set(case.profile.as_dict())
         for case in cases
