@@ -13,7 +13,8 @@
         "online_trade_fraud": "온라인 거래 사기",
         "payment_fraud": "결제·카드 사기",
         "crypto_asset_fraud": "가상자산 사기",
-        "malware_delivery": "악성 앱 유도형"
+        "malware_delivery": "악성 앱 유도형",
+        "romance_scam": "로맨스스캠"
       }
     },
     "impersonated_entity": {
@@ -29,7 +30,8 @@
         "investment_company": "투자회사·상담원",
         "celebrity": "유명인",
         "seller": "판매자",
-        "loan_provider": "대출기관·상담원"
+        "loan_provider": "대출기관·상담원",
+        "romance_profile": "연인·호감 상대"
       }
     },
     "lure": {
@@ -50,7 +52,9 @@
         "government_policy": "정부정책·지원금",
         "compensation": "환급·보상",
         "product_sale": "상품 판매·배송",
-        "identity_verification": "본인 확인·인증"
+        "identity_verification": "본인 확인·인증",
+        "relationship": "연애·친분 형성",
+        "task_reward": "미션·부업 보상"
       }
     },
     "contact_channels": {

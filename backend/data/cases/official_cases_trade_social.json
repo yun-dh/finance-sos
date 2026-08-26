@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "case_id": "fsc_no_show_proxy_purchase_001",
+      "title": "공공기관을 사칭해 특정 물품 대리구매를 유도한 노쇼사기",
+      "case_summary": "시청·학교·교도소 등 공공기관 관계자를 사칭해 대규모 납품 계약을 제안한 뒤, 특정 허위업체의 물품을 대신 구매하고 계좌로 입금하도록 유도한 사례입니다.",
+      "profile": {
+        "fraud_family": ["online_trade_fraud"],
+        "impersonated_entity": ["public_agency"],
+        "lure": ["product_sale"],
+        "contact_channels": ["phone"],
+        "requested_actions": ["purchase_product", "transfer_money"],
+        "attack_techniques": ["impersonation", "social_engineering", "fake_document"],
+        "target_assets": ["money", "product_payment"],
+        "payment_methods": ["bank_transfer"],
+        "victim_actions": ["payment_completed", "transfer_completed"],
+        "compromise_states": ["financial_loss"],
+        "urgency_tactics": ["authority_pressure", "financial_pressure"]
+      },
+      "flow": [
+        "공공기관 관계자 사칭 연락과 위조 신분증·공문서 제시",
+        "대규모 납품 계약을 가장한 특정 물품 대리구매 요청",
+        "허위업체 계좌로 조달대금 입금 유도"
+      ],
+      "features": ["공공기관 사칭", "대리구매", "특정 업체", "계좌 입금"],
+      "source_url": "https://www.fsc.go.kr/no010101/87493",
+      "institution": "금융위원회",
+      "published_at": "2026-08-10",
+      "source_type": "공식 피해사례·행동요령"
+    },
+    {
+      "case_id": "fsc_romance_cost_request_001",
+      "title": "SNS·메신저에서 친분을 만든 뒤 비용 납부를 요구한 로맨스스캠",
+      "case_summary": "유명인·전문직·특수군인 등을 사칭해 SNS나 메신저에서 감정적 유대관계를 만든 뒤, 각종 비용 납부나 허위 고수익 투자를 이유로 돈을 요구한 사례입니다.",
+      "profile": {
+        "fraud_family": ["romance_scam"],
+        "impersonated_entity": ["romance_profile"],
+        "lure": ["relationship", "high_return"],
+        "contact_channels": ["social", "messenger"],
+        "requested_actions": ["transfer_money", "pay_fee"],
+        "attack_techniques": ["impersonation", "social_engineering"],
+        "target_assets": ["money"],
+        "payment_methods": ["bank_transfer"],
+        "victim_actions": ["transfer_completed"],
+        "compromise_states": ["financial_loss"],
+        "urgency_tactics": ["financial_pressure", "high_return"]
+      },
+      "flow": [
+        "SNS·메신저로 접근해 유명인·전문직 등을 사칭",
+        "친분과 감정적 유대관계를 형성",
+        "비용 납부 또는 허위 투자 명목의 송금 요구"
+      ],
+      "features": ["SNS·메신저", "연애·친분", "비용 납부", "고수익 투자"],
+      "source_url": "https://www.fsc.go.kr/no010101/87493",
+      "institution": "금융위원회",
+      "published_at": "2026-08-10",
+      "source_type": "공식 피해사례·행동요령"
+    },
+    {
+      "case_id": "fsc_team_mission_deposit_001",
+      "title": "고수익 팀미션을 미끼로 보증금과 추가 입금을 요구한 사기",
+      "case_summary": "SNS·메신저에서 후기 작성·영화 예매·영상 시청 같은 간단한 미션으로 고수익을 약속한 뒤, 참여를 위한 보증금·투자금과 미션 실패 보상금을 먼저 입금하도록 유도한 사례입니다.",
+      "profile": {
+        "fraud_family": ["investment_fraud"],
+        "impersonated_entity": [],
+        "lure": ["task_reward", "high_return"],
+        "contact_channels": ["social", "messenger"],
+        "requested_actions": ["transfer_money", "pay_fee"],
+        "attack_techniques": ["social_engineering"],
+        "target_assets": ["money"],
+        "payment_methods": ["bank_transfer"],
+        "victim_actions": ["transfer_completed"],
+        "compromise_states": ["financial_loss"],
+        "urgency_tactics": ["financial_pressure", "high_return"]
+      },
+      "flow": [
+        "SNS·메신저에서 간단한 고수익 미션 참여 제안",
+        "참여를 위한 보증금 또는 투자금 선입금 요구",
+        "실패 보상·수익 인출 수수료 명목의 추가 입금 요구"
+      ],
+      "features": ["팀미션", "고수익", "보증금·투자금", "추가 입금"],
+      "source_url": "https://www.fsc.go.kr/no010101/87493",
+      "institution": "금융위원회",
+      "published_at": "2026-08-10",
+      "source_type": "공식 피해사례·행동요령"
+    }
+  ]
+}
