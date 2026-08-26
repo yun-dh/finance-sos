@@ -31,7 +31,8 @@
         "celebrity": "유명인",
         "seller": "판매자",
         "loan_provider": "대출기관·상담원",
-        "romance_profile": "연인·호감 상대"
+        "romance_profile": "연인·호감 상대",
+        "crypto_exchange": "가상자산 거래소"
       }
     },
     "lure": {
