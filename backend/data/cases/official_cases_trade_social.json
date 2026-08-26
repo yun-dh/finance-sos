@@ -1,0 +1,150 @@
+{
+  "cases": [
+    {
+      "case_id": "fsc_no_show_proxy_purchase_001",
+      "title": "공공기관을 사칭해 특정 물품 대리구매를 유도한 노쇼사기",
+      "case_summary": "시청·학교·교도소 등 공공기관 관계자를 사칭해 대규모 납품 계약을 제안한 뒤, 특정 허위업체의 물품을 대신 구매하고 계좌로 입금하도록 유도한 사례입니다.",
+      "profile": {
+        "fraud_family": ["online_trade_fraud"],
+        "impersonated_entity": ["public_agency"],
+        "lure": ["product_sale"],
+        "contact_channels": ["phone"],
+        "requested_actions": ["purchase_product", "transfer_money"],
+        "attack_techniques": ["impersonation", "social_engineering", "fake_document"],
+        "target_assets": ["money", "product_payment"],
+        "payment_methods": ["bank_transfer"],
+        "victim_actions": ["payment_completed", "transfer_completed"],
+        "compromise_states": ["financial_loss"],
+        "urgency_tactics": ["authority_pressure", "financial_pressure"]
+      },
+      "flow": [
+        "공공기관 관계자 사칭 연락과 위조 신분증·공문서 제시",
+        "대규모 납품 계약을 가장한 특정 물품 대리구매 요청",
+        "허위업체 계좌로 조달대금 입금 유도"
+      ],
+      "features": ["공공기관 사칭", "대리구매", "특정 업체", "계좌 입금"],
+      "source_url": "https://www.fsc.go.kr/no010101/87493",
+      "institution": "금융위원회",
+      "published_at": "2026-08-10",
+      "source_type": "공식 피해사례·행동요령"
+    },
+    {
+      "case_id": "fsc_romance_cost_request_001",
+      "title": "SNS·메신저에서 친분을 만든 뒤 비용 납부를 요구한 로맨스스캠",
+      "case_summary": "유명인·전문직·특수군인 등을 사칭해 SNS나 메신저에서 감정적 유대관계를 만든 뒤, 각종 비용 납부나 허위 고수익 투자를 이유로 돈을 요구한 사례입니다.",
+      "profile": {
+        "fraud_family": ["romance_scam"],
+        "impersonated_entity": ["romance_profile"],
+        "lure": ["relationship", "high_return"],
+        "contact_channels": ["social", "messenger"],
+        "requested_actions": ["transfer_money", "pay_fee"],
+        "attack_techniques": ["impersonation", "social_engineering"],
+        "target_assets": ["money"],
+        "payment_methods": ["bank_transfer"],
+        "victim_actions": ["transfer_completed"],
+        "compromise_states": ["financial_loss"],
+        "urgency_tactics": ["financial_pressure", "high_return"]
+      },
+      "flow": [
+        "SNS·메신저로 접근해 유명인·전문직 등을 사칭",
+        "친분과 감정적 유대관계를 형성",
+        "비용 납부 또는 허위 투자 명목의 송금 요구"
+      ],
+      "features": ["SNS·메신저", "연애·친분", "비용 납부", "고수익 투자"],
+      "source_url": "https://www.fsc.go.kr/no010101/87493",
+      "institution": "금융위원회",
+      "published_at": "2026-08-10",
+      "source_type": "공식 피해사례·행동요령"
+    },
+    {
+      "case_id": "fsc_team_mission_deposit_001",
+      "title": "고수익 팀미션을 미끼로 보증금과 추가 입금을 요구한 사기",
+      "case_summary": "SNS·메신저에서 후기 작성·영화 예매·영상 시청 같은 간단한 미션으로 고수익을 약속한 뒤, 참여를 위한 보증금·투자금과 미션 실패 보상금을 먼저 입금하도록 유도한 사례입니다.",
+      "profile": {
+        "fraud_family": ["investment_fraud"],
+        "impersonated_entity": [],
+        "lure": ["task_reward", "high_return"],
+        "contact_channels": ["social", "messenger"],
+        "requested_actions": ["transfer_money", "pay_fee"],
+        "attack_techniques": ["social_engineering"],
+        "target_assets": ["money"],
+        "payment_methods": ["bank_transfer"],
+        "victim_actions": ["transfer_completed"],
+        "compromise_states": ["financial_loss"],
+        "urgency_tactics": ["financial_pressure", "high_return"]
+      },
+      "flow": [
+        "SNS·메신저에서 간단한 고수익 미션 참여 제안",
+        "참여를 위한 보증금 또는 투자금 선입금 요구",
+        "실패 보상·수익 인출 수수료 명목의 추가 입금 요구"
+      ],
+      "features": ["팀미션", "고수익", "보증금·투자금", "추가 입금"],
+      "source_url": "https://www.fsc.go.kr/no010101/87493",
+      "institution": "금융위원회",
+      "published_at": "2026-08-10",
+      "source_type": "공식 피해사례·행동요령"
+    },
+    {
+      "case_id":"police_used_car_delivery_extra_money_001",
+      "title":"중고차 직거래에서 탁송 뒤 대금 미지급·추가금 요구를 한 사기",
+      "case_summary":"직접 방문이 어렵다며 탁송기사를 보내겠다고 제안한 뒤 차량을 인도받고도 대금을 지급하지 않거나 추가 금전을 요구하는 경찰청 중고차 거래 사기 유형입니다.",
+      "profile":{"fraud_family":["online_trade_fraud"],"impersonated_entity":["seller"],"lure":["product_sale"],"contact_channels":["marketplace","phone"],"requested_actions":["cash_delivery","transfer_money"],"attack_techniques":["social_engineering"],"target_assets":["money","product_payment"],"payment_methods":["bank_transfer"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["financial_pressure"]},
+      "flow":["중고차 판매자에게 직접 방문이 어렵다며 탁송기사 제안","차량을 인도받은 뒤 대금 미지급 또는 추가 금전 요구","비대면 인도 과정에서 거래상대 확인이 어려운 점 악용"],
+      "features":["중고차","탁송기사","차량 인도","대금 미지급","추가 금전"],
+      "source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20250617112753538","institution":"경찰청","published_at":"2025-06-17","source_type":"공식 카드뉴스"
+    },
+    {
+      "case_id":"police_used_car_fake_listing_rental_001",
+      "title":"존재하지 않거나 타인 명의인 차량을 판매하는 중고차 허위매물 사기",
+      "case_summary":"존재하지 않는 차량이나 판매자 고유 소유가 아닌 차량(예: 렌터카)을 판매 매물로 제시하고, 계약금·예약금 선입금을 유도하는 경찰청 중고차 거래 사기 유형입니다.",
+      "profile":{"fraud_family":["online_trade_fraud"],"impersonated_entity":["seller"],"lure":["product_sale"],"contact_channels":["marketplace"],"requested_actions":["transfer_money","pay_fee"],"attack_techniques":["fake_website","social_engineering"],"target_assets":["money","product_payment"],"payment_methods":["bank_transfer"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["time_pressure","financial_pressure"]},
+      "flow":["중고차 플랫폼에 존재하지 않거나 타인 명의 차량을 판매 매물로 게시","계약금·예약금 명목의 선입금 요구","차량 소유·실재 여부 확인이 어려운 점 악용"],
+      "features":["중고차","허위 매물","타인 명의 차량","렌터카","계약금"],
+      "source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20250617112753538","institution":"경찰청","published_at":"2025-06-17","source_type":"공식 카드뉴스"
+    },
+    {
+      "case_id":"police_used_car_third_party_001",
+      "title":"중고차 판매자와 구매자 모두에게 다른 거래상대인 척 접근하는 3자 사기",
+      "case_summary":"사기범이 판매자에게는 구매자인 것처럼, 구매자에게는 판매자인 것처럼 각각 접근해 거래 금액을 가로채는 경찰청 중고차 3자 사기 유형입니다.",
+      "profile":{"fraud_family":["online_trade_fraud"],"impersonated_entity":["seller"],"lure":["product_sale"],"contact_channels":["marketplace","phone","messenger"],"requested_actions":["transfer_money","off_platform_payment"],"attack_techniques":["impersonation","social_engineering","off_platform_payment"],"target_assets":["money","product_payment"],"payment_methods":["bank_transfer"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["time_pressure"]},
+      "flow":["사기범이 판매자에게 구매자인 것처럼 접근","구매자에게는 판매자인 것처럼 접근","거래 금액을 자신에게 송금하도록 만들어 가로챔"],
+      "features":["중고차","3자 사기","판매자 사칭","구매자 사칭","거래 금액 가로채기"],
+      "source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20250617112753538","institution":"경찰청","published_at":"2025-06-17","source_type":"공식 카드뉴스"
+    },
+    {
+      "case_id":"police_doorstep_business_account_retransfer_001",
+      "title":"문고리 비대면 중고거래에서 사업자 계좌를 내세워 재입금을 요구한 실제 사례",
+      "case_summary":"당근마켓에서 아이폰 문고리 거래를 약속한 뒤, 사업자 계좌라며 재입금을 요구해 총 595만원을 송금받고 판매자가 잠적한 경찰청 실제 사례입니다.",
+      "profile":{"fraud_family":["online_trade_fraud"],"impersonated_entity":["seller"],"lure":["product_sale"],"contact_channels":["marketplace","messenger"],"requested_actions":["transfer_money"],"attack_techniques":["social_engineering"],"target_assets":["money","product_payment"],"payment_methods":["bank_transfer"],"victim_actions":["transfer_completed"],"compromise_states":["financial_loss"],"urgency_tactics":["financial_pressure","time_pressure"]},
+      "flow":["당근마켓에서 아이폰 문고리 비대면 거래 약속","입금 뒤 사업자 계좌를 이유로 재입금 요구","총 595만원 송금 후 판매자 잠적"],
+      "features":["당근마켓","아이폰","문고리 거래","사업자 계좌","재입금"],
+      "source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20250716135116298","institution":"경찰청","published_at":"2025-07-16","source_type":"공식 카드뉴스·실제 사례"
+    },
+    {
+      "case_id":"police_smartstore_url_price_deception_001",
+      "title":"중고거래 게시글에서 스마트스토어 URL로 유도해 시세를 속이는 판매 사기",
+      "case_summary":"중고거래 플랫폼에 선풍기·청소기 등 전자제품이나 건강식품을 올리고, 이별·이민 같은 사유를 앞세워 스마트스토어 URL로 유도하며 시세를 속이는 경찰청 신종 사기 유형입니다.",
+      "profile":{"fraud_family":["online_trade_fraud"],"impersonated_entity":["seller"],"lure":["product_sale"],"contact_channels":["marketplace","web_qr"],"requested_actions":["click_link","purchase_product","off_platform_payment"],"attack_techniques":["social_engineering","off_platform_payment","fake_website"],"target_assets":["money","product_payment"],"payment_methods":["card_payment","bank_transfer"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["curiosity","time_pressure"]},
+      "flow":["중고거래 플랫폼에 생활용품·건강식품 판매글 게시","이별·이민 등 개인 사유로 싼 가격이라는 설명 제시","스마트스토어 URL로 유도해 시세를 속인 결제 유도"],
+      "features":["스마트스토어 URL","중고거래","시세 조작","이민","할인 판매"],
+      "source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240826142951590","institution":"경찰청","published_at":"2024-08-26","source_type":"공식 카드뉴스"
+    },
+    {
+      "case_id":"police_used_car_defect_mileage_concealment_001","title":"중고차 주행거리 조작·사고 하자를 숨겨 무사고 차량으로 판매한 사기","case_summary":"중고차의 주행거리를 조작하거나 사고·하자를 숨기고 무사고 차량으로 판매하는 경찰청 중고차 거래 사기 유형입니다.","profile":{"fraud_family":["online_trade_fraud"],"impersonated_entity":["seller"],"lure":["product_sale"],"contact_channels":["marketplace"],"requested_actions":["purchase_product"],"attack_techniques":["social_engineering"],"target_assets":["money","product_payment"],"payment_methods":["bank_transfer","card_payment"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["curiosity"]},"flow":["중고차 매물로 차량 판매 제안","주행거리 조작 또는 사고·하자 은폐","무사고 차량으로 속여 대금 결제 유도"],"features":["중고차","주행거리 조작","사고 은폐","하자 은폐","무사고 차량"],"source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20250617112753538","institution":"경찰청","published_at":"2025-06-17","source_type":"공식 카드뉴스"},
+    {
+      "case_id":"police_crypto_high_return_pyramid_001","title":"가상자산 사업을 내세워 원금 초과 수익을 보장한 유사수신 사기","case_summary":"가상자산 등 사업을 빙자하고 원금을 초과하는 수익을 보장하겠다며 투자금을 편취하는 경찰청 악성사기 유형입니다.","profile":{"fraud_family":["crypto_asset_fraud"],"impersonated_entity":[],"lure":["high_return"],"contact_channels":["social","messenger"],"requested_actions":["transfer_money","crypto_transfer"],"attack_techniques":["social_engineering"],"target_assets":["money","crypto_asset"],"payment_methods":["bank_transfer","crypto"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["high_return","financial_pressure"]},"flow":["가상자산 등 사업 참여 제안","원금 초과 수익 보장 홍보","투자금 송금 유도"],"features":["가상자산","원금 보장","고수익","유사수신","투자금"],"source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20220823180139992","institution":"경찰청","published_at":"2022-08-23","source_type":"공식 범죄유형 안내"},
+    {
+      "case_id":"police_membership_reward_purchase_fee_001","title":"하위 회원 모집·상품 구매 수당을 내세워 가입비와 대금을 편취한 사기","case_summary":"하위 회원을 모집하거나 물건을 구입하면 수당을 지급하겠다고 속여 가입비와 상품 대금을 편취하는 경찰청 악성사기 유형입니다.","profile":{"fraud_family":["investment_fraud"],"impersonated_entity":[],"lure":["task_reward","high_return"],"contact_channels":["social","messenger"],"requested_actions":["pay_fee","purchase_product","transfer_money"],"attack_techniques":["social_engineering"],"target_assets":["money"],"payment_methods":["bank_transfer","card_payment"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["high_return","financial_pressure"]},"flow":["하위 회원 모집 또는 상품 구매 시 수당 지급 제안","가입비·상품 대금 납부 요구","수당 약속을 내세워 금전 편취"],"features":["하위 회원","상품 구매","수당","가입비","대금"],"source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20220823180139992","institution":"경찰청","published_at":"2022-08-23","source_type":"공식 범죄유형 안내"},
+    {
+      "case_id":"police_game_site_item_sale_001","title":"게임사이트에서 물건을 판매한다고 속여 다수의 대금을 편취한 사이버사기","case_summary":"중고거래 사이트뿐 아니라 게임사이트에서 물건을 판매하겠다고 속여 다수에게 대금을 편취하는 경찰청 사이버사기 유형입니다.","profile":{"fraud_family":["online_trade_fraud"],"impersonated_entity":["seller"],"lure":["product_sale"],"contact_channels":["marketplace","social"],"requested_actions":["purchase_product","transfer_money"],"attack_techniques":["social_engineering"],"target_assets":["money","product_payment"],"payment_methods":["bank_transfer"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["curiosity"]},"flow":["게임사이트에 물건 판매 글 게시","구매 대금 송금 유도","다수 구매자의 대금 편취"],"features":["게임사이트","물건 판매","대금 송금","다수 피해","사이버사기"],"source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20220823180139992","institution":"경찰청","published_at":"2022-08-23","source_type":"공식 범죄유형 안내"},
+    {
+      "case_id":"kisa_job_offer_malicious_attachment_001","title":"이력서·채용 제안을 위장한 피싱메일 첨부파일로 악성코드를 감염시킨 사례","case_summary":"국가배후 해킹조직이 이력서나 채용 제안으로 위장한 피싱메일을 보내 열람을 유도하고, 첨부파일을 통해 악성코드를 감염시켜 계정정보·개인정보를 탈취하는 KISA·경찰청 합동 권고 사례입니다.","profile":{"fraud_family":["malware_delivery"],"impersonated_entity":[],"lure":["job_offer"],"contact_channels":["email"],"requested_actions":["click_link"],"attack_techniques":["phishing_link","malicious_app"],"target_assets":["credentials","identity","mobile_device"],"payment_methods":[],"victim_actions":[],"compromise_states":[],"urgency_tactics":["curiosity"]},"flow":["이력서·채용 제안으로 위장한 피싱메일 발송","첨부파일 열람 유도","악성코드 감염 뒤 계정정보·개인정보 탈취"],"features":["이력서","채용 제안","피싱메일","첨부파일","악성코드"],"source_url":"https://www.boho.or.kr/kr/bbs/view.do?bbsId=B0000133&menuNo=205020&nttId=72144&pageIndex=1","institution":"한국인터넷진흥원(KISA)·경찰청 합동","published_at":"2026-07-30","source_type":"공식 합동 보안권고"},
+    {"case_id":"police_family_phone_broken_transfer_001","title":"자녀 휴대전화 고장을 핑계로 통화를 피하며 송금을 요구한 메신저피싱","case_summary":"자녀를 사칭해 휴대전화가 고장나 컴퓨터로 메신저를 한다고 말하고, 급하게 돈이 필요하다며 먼저 송금해달라고 요구한 경찰청 메신저피싱 유형입니다.","profile":{"fraud_family":["family_impersonation"],"impersonated_entity":["family_or_friend"],"lure":["family_emergency"],"contact_channels":["messenger"],"requested_actions":["transfer_money"],"attack_techniques":["impersonation","social_engineering"],"target_assets":["money"],"payment_methods":["bank_transfer"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["time_pressure","fear"]},"flow":["자녀 사칭 메신저","휴대전화 고장으로 통화가 어렵다고 설명","급한 송금을 대신해달라고 요구"],"features":["엄마 나야","휴대전화 고장","통화 회피","급한 송금"],"source_url":"https://police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20211222092717359","institution":"경찰청","published_at":"2021-12-22","source_type":"공식 예방영상"},
+    {"case_id":"police_family_voucher_pin_001","title":"가족·지인을 사칭해 문화상품권 구매와 핀번호 전송을 요구한 메신저피싱","case_summary":"가족·지인을 사칭한 메신저에서 휴대폰 결제로 문화상품권을 구매하게 하고, 문자로 받은 상품권 핀번호를 보내달라고 요구하는 경찰청 메신저피싱 유형입니다.","profile":{"fraud_family":["family_impersonation"],"impersonated_entity":["family_or_friend"],"lure":["family_emergency"],"contact_channels":["messenger"],"requested_actions":["voucher_pin"],"attack_techniques":["impersonation","social_engineering"],"target_assets":["money"],"payment_methods":["gift_card"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["time_pressure","fear"]},"flow":["가족·지인 사칭 메신저","문화상품권 구매를 요청","핀번호를 문자로 받아 전송하라고 요구"],"features":["가족 사칭","문화상품권","휴대폰 결제","핀번호","메신저"],"source_url":"https://police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20211222092717359","institution":"경찰청","published_at":"2021-12-22","source_type":"공식 예방영상"},
+    {"case_id":"police_family_profile_app_account_theft_001","title":"자녀 사칭 대화로 개인정보를 얻은 뒤 원격조정 앱으로 계좌를 빼낸 실제 메신저피싱","case_summary":"자녀를 사칭해 피해자와 대화하며 개인정보를 확보한 뒤 휴대전화를 원격조정할 수 있는 앱을 설치해 계좌의 돈을 빼낸 경찰청 검거 사례입니다.","profile":{"fraud_family":["family_impersonation"],"impersonated_entity":["family_or_friend"],"lure":["family_emergency"],"contact_channels":["sms","messenger"],"requested_actions":["credentials","install_app","remote_control"],"attack_techniques":["impersonation","social_engineering","malicious_app","remote_control"],"target_assets":["identity","bank_account","mobile_device"],"payment_methods":[],"victim_actions":[],"compromise_states":["device_compromised","identity_exposed"],"urgency_tactics":["fear","time_pressure"]},"flow":["자녀 사칭 문자·메신저 대화","개인정보 확보","원격조정 앱 설치 뒤 계좌 자금 탈취"],"features":["자녀 사칭","개인정보","원격조정 앱","계좌","검거 사례"],"source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20211230162159657","institution":"경찰청","published_at":"2021-12-30","source_type":"공식 카드뉴스·검거 사례"},
+    {"case_id":"police_holiday_gift_address_smishing_001","title":"지인 추석선물 수령을 사칭해 주소 입력 링크를 보낸 배송 스미싱","case_summary":"지인이 보낸 추석선물세트 수령을 가장해 주소를 입력하라는 인터넷 주소를 보내는 경찰청 명절 배송 스미싱 유형입니다.","profile":{"fraud_family":["delivery_scam"],"impersonated_entity":["family_or_friend","delivery_company"],"lure":["delivery_notice"],"contact_channels":["sms"],"requested_actions":["click_link","credentials"],"attack_techniques":["impersonation","smishing","phishing_link","fake_website"],"target_assets":["identity"],"payment_methods":[],"victim_actions":[],"compromise_states":[],"urgency_tactics":["curiosity"]},"flow":["지인이 보낸 명절 선물세트 사칭 문자","수령 주소를 입력하라는 링크 제공","개인정보 입력 피싱사이트로 유도"],"features":["추석선물","수령 주소","배송 문자","인터넷 주소"],"source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240909105350961","institution":"경찰청","published_at":"2024-09-09","source_type":"공식 카드뉴스"},
+    {"case_id":"police_delivery_cancel_refund_account_001","title":"구매하지 않은 상품의 배송취소·환불을 사칭해 계좌 입력을 요구한 스미싱","case_summary":"본인이 구매하지 않았거나 사전 연락이 없는 상품의 배송 취소 안내를 보내고, 환불받을 계좌를 입력하라며 링크를 제공하는 경찰청 배송 스미싱 유형입니다.","profile":{"fraud_family":["delivery_scam"],"impersonated_entity":["delivery_company","seller"],"lure":["delivery_notice","compensation"],"contact_channels":["sms"],"requested_actions":["click_link","credentials"],"attack_techniques":["impersonation","smishing","phishing_link","fake_website"],"target_assets":["bank_account","identity"],"payment_methods":[],"victim_actions":[],"compromise_states":[],"urgency_tactics":["time_pressure","curiosity"]},"flow":["구매하지 않은 상품의 배송 취소 사칭 문자","환불 계좌 입력을 요구하는 링크","피싱 사이트의 금융정보 입력 유도"],"features":["배송 취소","환불 계좌","구매하지 않은 상품","문자 링크"],"source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240909105350961","institution":"경찰청","published_at":"2024-09-09","source_type":"공식 카드뉴스"},
+    {"case_id":"police_stock_leading_room_spam_001","title":"주식 리딩방 고수익 보장 문자로 채팅방 참여를 유도한 투자사기","case_summary":"주식 리딩으로 매일 고수익을 얻을 수 있다고 홍보하고 링크를 눌러 채팅방에서 정보를 받으라고 유도하는 경찰청 투자사기 유형입니다.","profile":{"fraud_family":["investment_fraud"],"impersonated_entity":["investment_company"],"lure":["high_return"],"contact_channels":["sms","social"],"requested_actions":["click_link","transfer_money"],"attack_techniques":["social_engineering","phishing_link","fake_hts"],"target_assets":["money"],"payment_methods":["bank_transfer"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["high_return","time_pressure"]},"flow":["주식 리딩 고수익 보장 스팸문자","링크를 통해 채팅방 참여 유도","허위 투자정보·가짜 투자 프로그램으로 금전 탈취"],"features":["주식 리딩","고수익 보장","스팸문자","채팅방","가짜 투자 프로그램"],"source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240909105350961","institution":"경찰청","published_at":"2024-09-09","source_type":"공식 카드뉴스"},
+    {"case_id":"police_review_job_prepayment_001","title":"쇼핑몰 리뷰 아르바이트 고수익을 내세워 물건 선결제를 유도한 사기","case_summary":"쇼핑몰 리뷰 아르바이트로 고수익을 보장한다는 문자에 응답하게 한 뒤 물건 선결제를 유도하는 경찰청 투자·부업 사기 유형입니다.","profile":{"fraud_family":["investment_fraud"],"impersonated_entity":[],"lure":["task_reward","high_return"],"contact_channels":["sms","messenger"],"requested_actions":["purchase_product","transfer_money"],"attack_techniques":["social_engineering"],"target_assets":["money"],"payment_methods":["bank_transfer","card_payment"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["high_return","financial_pressure"]},"flow":["쇼핑몰 리뷰 아르바이트 고수익 보장 문자","메신저·채팅으로 참여 유도","물건 선결제 요구로 금전 편취"],"features":["리뷰 아르바이트","고수익","물건 선결제","부업","문자"],"source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240909105350961","institution":"경찰청","published_at":"2024-09-09","source_type":"공식 카드뉴스"}
+  ]
+}

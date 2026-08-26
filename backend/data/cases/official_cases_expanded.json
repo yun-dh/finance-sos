@@ -2,11 +2,11 @@
   "cases": [
     {
       "case_id": "police_investigator_secrecy_transfer_001",
-      "title": "검사·수사관을 사칭해 비밀 유지를 요구한 뒤 송금을 유도한 사례",
-      "case_summary": "수사 중인 사건이라고 속이고 가족·은행 직원에게도 알리지 말라고 압박한 뒤, 안전조치 명목의 송금을 요구하는 기관사칭 유형입니다.",
-      "profile": {"fraud_family":["institution_impersonation"],"impersonated_entity":["law_enforcement"],"lure":["criminal_involvement","asset_protection"],"contact_channels":["phone","messenger"],"requested_actions":["transfer_money"],"attack_techniques":["impersonation","social_engineering"],"target_assets":["money","bank_account"],"payment_methods":["bank_transfer"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["authority_pressure","secrecy","fear","time_pressure"]},
-      "flow":["검사·수사관 사칭 연락","수사 보안·비밀 유지 요구","안전조치 명목 계좌이체 요구"],
-      "features":["전화","수사기관 사칭","비밀 유지","안전계좌","송금"],
+      "title": "검사 사칭으로 비밀 유지를 강요해 신고를 막은 사례",
+      "case_summary": "검사를 사칭해 사건 연루를 언급하고 누구에게도 말하지 말라고 겁을 주며 피해자의 신고와 도움 요청을 막는 유형입니다.",
+      "profile": {"fraud_family":["institution_impersonation"],"impersonated_entity":["law_enforcement"],"lure":["criminal_involvement"],"contact_channels":["phone"],"requested_actions":[],"attack_techniques":["impersonation","social_engineering"],"target_assets":[],"payment_methods":[],"victim_actions":[],"compromise_states":[],"urgency_tactics":["authority_pressure","secrecy","fear"]},
+      "flow":["검사 사칭 연락","사건 연루를 언급하며 공포 조성","누구에게도 말하지 말라고 비밀 유지 강요"],
+      "features":["전화","수사기관 사칭","비밀 유지","통화 유지·비밀 유지"],
       "source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20260402132206882","institution":"경찰청","published_at":"2026-04-02","source_type":"경찰청 공식 사례 안내"
     },
     {
@@ -110,20 +110,20 @@
     },
     {
       "case_id": "fsc_tax_refund_smishing_001",
-      "title": "세금 환급·지원금 신청을 빙자한 스미싱 사례",
-      "case_summary": "세금 환급이나 정부 지원금 신청 대상이라고 알린 뒤 링크를 통해 개인정보·계좌정보를 입력하게 하거나 앱 설치를 유도하는 유형입니다.",
-      "profile": {"fraud_family":["institution_impersonation"],"impersonated_entity":["public_agency"],"lure":["government_policy","compensation"],"contact_channels":["sms"],"requested_actions":["click_link","identity_document","install_app"],"attack_techniques":["impersonation","smishing","phishing_link","malicious_app","fake_website"],"target_assets":["identity","bank_account","mobile_device"],"payment_methods":[],"victim_actions":[],"compromise_states":[],"urgency_tactics":["time_pressure","curiosity"]},
-      "flow":["세금 환급·지원금 대상 문자","신청 링크 접속 유도","개인정보 입력 또는 앱 설치 요구"],
-      "features":["문자·메신저","정부정책·지원금","공공기관 사칭","링크","앱 설치"],
-      "source_url":"https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=","institution":"금융위원회","published_at":"2023-07-13","source_type":"금융당국 소비자 경보"
+      "title": "연말정산 환급액 조회를 빙자한 공공기관 사칭 스미싱",
+      "case_summary": "연초·연말정산 시기의 환급액 조회를 가장한 공공기관 사칭 문자로 악성앱 감염을 유도하는 금융위 안내 사례입니다.",
+      "profile": {"fraud_family":["institution_impersonation"],"impersonated_entity":["public_agency"],"lure":["government_policy","compensation"],"contact_channels":["sms"],"requested_actions":["click_link","install_app"],"attack_techniques":["impersonation","smishing","phishing_link","malicious_app"],"target_assets":["identity","bank_account","mobile_device"],"payment_methods":[],"victim_actions":[],"compromise_states":["device_compromised"],"urgency_tactics":["time_pressure","curiosity"]},
+      "flow":["연말정산 환급액 조회를 가장한 문자","출처가 확인되지 않은 URL 접속 유도","악성앱 감염으로 개인정보·금융정보 탈취 위험"],
+      "features":["연말정산", "환급액 조회", "공공기관 사칭", "문자 URL", "악성앱"],
+      "source_url":"https://www.fsc.go.kr/no010101/83889","institution":"금융위원회","published_at":"2025-01-20","source_type":"정부 합동 공식 주의 안내"
     },
     {
       "case_id": "police_fake_hts_withdrawal_fee_001",
-      "title": "가짜 HTS에서 수익을 보여준 뒤 출금 수수료를 요구한 사례",
-      "case_summary": "가짜 거래소·HTS 화면에서 수익이 난 것처럼 보이게 하고, 출금·세금·보증금 명목의 추가 입금을 요구하는 투자사기 유형입니다.",
-      "profile": {"fraud_family":["investment_fraud"],"impersonated_entity":["investment_company"],"lure":["high_return","compensation"],"contact_channels":["messenger","social"],"requested_actions":["pay_fee","transfer_money"],"attack_techniques":["fake_hts","fake_website","social_engineering"],"target_assets":["money","crypto_asset"],"payment_methods":["bank_transfer","crypto"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["high_return","time_pressure"]},
-      "flow":["리딩방·투자상담 채널 초대","가짜 HTS 수익 화면 제시","출금 수수료·세금 명목 추가 입금 요구"],
-      "features":["문자·메신저","SNS·온라인 거래","투자·고수익","리딩방","가짜 HTS","출금 수수료","투자"],
+      "title": "가짜 HTS의 허위 수익금으로 투자금을 유도한 뒤 잠적한 사례",
+      "case_summary": "허위 수익금 사진과 가짜 HTS·MTS 화면으로 투자금을 유도하고 피해자가 수익금 인출을 요구하면 잠적하는 유형입니다.",
+      "profile": {"fraud_family":["investment_fraud"],"impersonated_entity":["investment_company"],"lure":["high_return"],"contact_channels":["messenger","social"],"requested_actions":["transfer_money"],"attack_techniques":["fake_hts","fake_website","social_engineering"],"target_assets":["money"],"payment_methods":["bank_transfer"],"victim_actions":[],"compromise_states":[],"urgency_tactics":["high_return"]},
+      "flow":["허위 수익금 사진으로 투자자를 현혹","가짜 HTS·MTS에 가입시켜 허위 수익금 표시","수익금 인출 요구 시 잠적"],
+      "features":["문자·메신저","SNS·온라인 거래","투자·고수익","리딩방","가짜 HTS","투자"],
       "source_url":"https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598","institution":"경찰청","published_at":"2024-05-13","source_type":"경찰청 투자사기 유형"
     },
     {

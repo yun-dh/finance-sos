@@ -1,0 +1,16 @@
+{
+  "minimum_total": 100,
+  "minimum_by_fraud_family": {
+    "institution_impersonation": 18,
+    "family_impersonation": 8,
+    "delivery_scam": 8,
+    "loan_fraud": 10,
+    "investment_fraud": 14,
+    "online_trade_fraud": 14,
+    "payment_fraud": 10,
+    "crypto_asset_fraud": 8,
+    "malware_delivery": 10
+  },
+  "required_contact_channels": ["phone", "sms", "messenger", "email", "social", "marketplace", "web_qr", "app"],
+  "required_requested_actions": ["transfer_money", "cash_delivery", "voucher_pin", "card_details", "identity_document", "credentials", "verification_code", "click_link", "scan_qr", "install_app", "allow_permission", "remote_control", "repay_loan", "pay_fee", "crypto_transfer", "purchase_product", "off_platform_payment"]
+}

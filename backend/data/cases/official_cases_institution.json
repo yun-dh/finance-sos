@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "case_id": "fsc_account_crime_secrecy_001",
+      "title": "검사·금감원 사칭 후 계좌 범죄 연루와 비밀 수사를 내세운 사기",
+      "case_summary": "검찰·금감원을 사칭해 피해자 명의의 계좌가 대포통장·자금세탁에 이용됐다고 겁을 주고, 은행·통신사·경찰도 연루됐다며 누구에게도 알리지 말라고 한 수법입니다.",
+      "profile": {
+        "fraud_family": ["institution_impersonation"],
+        "impersonated_entity": ["law_enforcement", "financial_institution"],
+        "lure": ["criminal_involvement"],
+        "contact_channels": ["phone"],
+        "requested_actions": [],
+        "attack_techniques": ["impersonation", "social_engineering"],
+        "target_assets": [],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": ["threat", "secrecy", "authority_pressure", "fear"]
+      },
+      "flow": [
+        "검찰·금감원 사칭 전화",
+        "명의 계좌의 대포통장·자금세탁 연루 주장",
+        "특급 보안사건이라며 비밀 유지와 통화 지속 강요"
+      ],
+      "features": ["검찰·금감원", "명의도용", "대포통장", "비밀수사"],
+      "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2026-02-10",
+      "source_type": "공식 수법 예시"
+    },
+    {
+      "case_id": "fsc_bank_app_deletion_001",
+      "title": "대출 신청을 빙자해 은행·통신 앱 삭제를 지시한 악성앱 사기",
+      "case_summary": "금융회사를 사칭해 대출 신청을 위해 휴대전화 호환 문제를 해결해야 한다며 설치된 은행앱과 통화앱을 삭제하도록 지시한 수법입니다.",
+      "profile": {
+        "fraud_family": ["loan_fraud"],
+        "impersonated_entity": ["financial_institution"],
+        "lure": ["loan_approval"],
+        "contact_channels": ["phone"],
+        "requested_actions": ["install_app"],
+        "attack_techniques": ["impersonation", "social_engineering", "malicious_app"],
+        "target_assets": ["mobile_device", "bank_account"],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": ["device_compromised"],
+        "urgency_tactics": ["financial_pressure"]
+      },
+      "flow": [
+        "금융회사 사칭으로 대출 신청 안내",
+        "휴대전화 호환 문제를 이유로 은행·통화앱 삭제 지시",
+        "악성앱 설치가 가능한 상태로 유도"
+      ],
+      "features": ["대출 신청", "은행앱 삭제", "통화앱 삭제", "악성앱"],
+      "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2026-02-10",
+      "source_type": "공식 수법 예시"
+    },
+    {
+      "case_id": "fsc_court_mail_link_001",
+      "title": "법원 등기 반송을 가장한 링크로 악성앱 설치를 유도한 배송사기",
+      "case_summary": "법원 등기가 반송됐다는 연락을 가장해 링크 접속을 유도하고, 가짜 사이트 또는 악성앱 설치로 이어지게 하는 수법입니다.",
+      "profile": {
+        "fraud_family": ["delivery_scam"],
+        "impersonated_entity": ["law_enforcement", "delivery_company"],
+        "lure": ["delivery_notice"],
+        "contact_channels": ["sms"],
+        "requested_actions": ["click_link", "install_app"],
+        "attack_techniques": ["impersonation", "smishing", "phishing_link", "malicious_app", "fake_website"],
+        "target_assets": ["identity", "credentials", "mobile_device"],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": ["device_compromised"],
+        "urgency_tactics": ["fear", "curiosity"]
+      },
+      "flow": [
+        "법원 등기 반송을 가장한 문자·연락",
+        "반송 확인용 링크 접속 유도",
+        "가짜 사이트 또는 악성앱 설치로 연결"
+      ],
+      "features": ["법원 등기", "반송", "문자 링크", "악성앱"],
+      "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2026-02-10",
+      "source_type": "공식 수법 안내"
+    }
+  ]
+}
