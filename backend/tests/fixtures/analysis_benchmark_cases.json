@@ -1,0 +1,451 @@
+[
+  {
+    "case_id": "delivery_smishing",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "message"
+      ],
+      "answers": {
+        "digital_action": [
+          "link_clicked"
+        ]
+      },
+      "ocr_text": "택배 배송조회 링크를 눌렀어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "kisa_smishing_delivery_001"
+    ],
+    "expected_action_topics": [
+      "smishing_quishing"
+    ],
+    "expected_action_chunk_ids": [
+      "fsc_smishing_security_2025:link_stop",
+      "kisa_smishing_quishing:smishing_report_118"
+    ]
+  },
+  {
+    "case_id": "quishing",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "web_qr"
+      ],
+      "answers": {
+        "digital_action": [
+          "qr_scanned"
+        ]
+      },
+      "ocr_text": "QR코드를 스캔하면 앱을 설치하라고 했어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "kisa_quishing_qr_001"
+    ],
+    "expected_action_topics": [
+      "smishing_quishing"
+    ],
+    "expected_action_chunk_ids": [
+      "kisa_smishing_quishing:quishing_stop"
+    ]
+  },
+  {
+    "case_id": "phone_hijacking_app",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "message"
+      ],
+      "answers": {
+        "digital_action": [
+          "link_clicked"
+        ],
+        "app_action": [
+          "installed"
+        ]
+      },
+      "ocr_text": "간편대출 본인인증 링크에서 앱을 설치했고 전화가 가로채졌어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "fsc_phone_hijacking_001"
+    ],
+    "expected_action_topics": [
+      "malicious_app"
+    ],
+    "expected_action_chunk_ids": [
+      "police_malicious_app:malicious_app_stop"
+    ]
+  },
+  {
+    "case_id": "safe_account_impersonation",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "phone"
+      ],
+      "answers": {
+        "caller_claim": "law_enforcement",
+        "requested_action": [
+          "transfer_or_withdrawal",
+          "secrecy_or_isolation"
+        ]
+      },
+      "ocr_text": "범죄 연루라며 안전계좌로 송금하라고 했어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "fsc_safety_account_001",
+      "police_government_impersonation_001"
+    ],
+    "expected_action_topics": [
+      "impersonation_verification"
+    ],
+    "expected_action_chunk_ids": [
+      "fsc_voice_phishing_2026:official_verification",
+      "police_voice_reconstruction:institution_verify"
+    ]
+  },
+  {
+    "case_id": "loan_advance_fee",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "phone"
+      ],
+      "answers": {
+        "caller_claim": "loan_or_investment",
+        "requested_action": [
+          "upfront_fee"
+        ]
+      },
+      "ocr_text": "저금리 대출 전에 보증금과 수수료를 보내라고 했어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "fsc_loan_fee_001",
+      "police_loan_impersonation_001"
+    ],
+    "expected_action_topics": [
+      "loan_fee"
+    ],
+    "expected_action_chunk_ids": [
+      "fsc_loan_voice_webtoon:loan_advance_fee",
+      "fsc_voice_phishing_2026:guarantee_fee_warning"
+    ]
+  },
+  {
+    "case_id": "family_secret_transfer",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "message"
+      ],
+      "answers": {
+        "caller_claim": "family_or_friend",
+        "requested_action": [
+          "transfer_or_withdrawal",
+          "secrecy_or_isolation"
+        ]
+      },
+      "ocr_text": "엄마 휴대폰이 고장났다며 비밀로 하고 급히 송금해달라고 했어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "fsc_family_impersonation_001"
+    ],
+    "expected_action_topics": [
+      "impersonation_verification"
+    ],
+    "expected_action_chunk_ids": [
+      "fsc_voice_phishing_2026:official_verification",
+      "police_voice_reconstruction:institution_verify"
+    ]
+  },
+  {
+    "case_id": "off_platform_trade",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "social_trade"
+      ],
+      "answers": {
+        "caller_claim": "trade_seller",
+        "trade_status": [
+          "seller_off_platform"
+        ]
+      },
+      "ocr_text": "중고거래 판매자가 안전결제 대신 계좌이체를 요구했어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "police_direct_trade_001"
+    ],
+    "expected_action_topics": [
+      "online_trade"
+    ],
+    "expected_action_chunk_ids": [
+      "kca_used_trade:safe_payment"
+    ]
+  },
+  {
+    "case_id": "trade_missing_delivery",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "social_trade"
+      ],
+      "answers": {
+        "trade_status": [
+          "payment_sent",
+          "delivery_missing",
+          "seller_disappeared"
+        ]
+      },
+      "ocr_text": "대금을 보냈지만 상품이 오지 않고 판매자가 연락을 끊었어요."
+    },
+    "expected_risk": "urgent",
+    "expected_case_ids": [
+      "police_shopping_mall_001"
+    ],
+    "expected_action_topics": [
+      "online_trade"
+    ],
+    "expected_action_chunk_ids": [
+      "police_ecrm_cyber_types:shopping_mall_classification",
+      "kca_used_trade:victim_evidence"
+    ]
+  },
+  {
+    "case_id": "fake_card_payment_remote",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "message"
+      ],
+      "answers": {
+        "digital_action": [
+          "link_clicked",
+          "app_downloaded"
+        ],
+        "app_action": [
+          "remote_control"
+        ],
+        "caller_claim": "law_enforcement"
+      },
+      "ocr_text": "해외결제 완료 문자 뒤 경찰이라며 원격제어 앱을 설치시켰어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "fsc_fake_payment_remote_001"
+    ],
+    "expected_action_topics": [
+      "malicious_app"
+    ],
+    "expected_action_chunk_ids": [
+      "police_malicious_app:malicious_app_stop"
+    ]
+  },
+  {
+    "case_id": "overseas_payment_link",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "message"
+      ],
+      "answers": {
+        "digital_action": [
+          "link_clicked"
+        ],
+        "caller_claim": "financial_institution"
+      },
+      "ocr_text": "해외결제 승인 취소를 위해 링크에서 카드번호를 입력하라고 했어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "fsc_overseas_payment_smishing_001"
+    ],
+    "expected_action_topics": [
+      "smishing_quishing"
+    ],
+    "expected_action_chunk_ids": [
+      "fsc_smishing_security_2025:link_stop",
+      "kisa_smishing_quishing:smishing_report_118"
+    ]
+  },
+  {
+    "case_id": "wedding_invitation",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "message"
+      ],
+      "answers": {
+        "digital_action": [
+          "link_clicked"
+        ]
+      },
+      "ocr_text": "모바일 청첩장 링크를 받았어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "fsc_wedding_birthday_001"
+    ],
+    "expected_action_topics": [
+      "smishing_quishing"
+    ],
+    "expected_action_chunk_ids": [
+      "fsc_smishing_security_2025:link_stop",
+      "kisa_smishing_quishing:smishing_report_118"
+    ]
+  },
+  {
+    "case_id": "investment_fake_document",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "social_trade"
+      ],
+      "answers": {
+        "requested_action": [
+          "transfer_or_withdrawal"
+        ]
+      },
+      "ocr_text": "유명인 투자회사와 금융위원회 공문서를 보여주며 손실보상 코인 투자를 권했어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "police_investment_fake_document_001"
+    ],
+    "expected_action_topics": [
+      "investment_crypto"
+    ],
+    "expected_action_chunk_ids": [
+      "fsc_new_scam_2026:investment_scam_hold",
+      "fsc_new_scam_tf_2026:investment_romance_warning"
+    ]
+  },
+  {
+    "case_id": "investment_fake_hts",
+    "kind": "fraud",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "social_trade"
+      ],
+      "answers": {
+        "requested_action": [
+          "transfer_or_withdrawal"
+        ]
+      },
+      "ocr_text": "원금보장 고수익 오픈채팅방에서 가짜 HTS를 보여주며 입금을 요구했어요."
+    },
+    "expected_risk": "caution",
+    "expected_case_ids": [
+      "police_investment_openchat_hts_001"
+    ],
+    "expected_action_topics": [
+      "investment_crypto"
+    ],
+    "expected_action_chunk_ids": [
+      "fsc_new_scam_2026:investment_scam_hold"
+    ]
+  },
+  {
+    "case_id": "normal_phone_no_request",
+    "kind": "normal",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "phone"
+      ],
+      "answers": {
+        "financial_loss": "none",
+        "exposed_info": [
+          "none"
+        ],
+        "requested_action": [
+          "none"
+        ]
+      }
+    },
+    "expected_risk": "unclear",
+    "expected_case_ids": [],
+    "expected_action_topics": [
+      "general_stop"
+    ],
+    "expected_action_chunk_ids": [
+      "police_integrated_1394:integrated_contact"
+    ]
+  },
+  {
+    "case_id": "normal_message_no_action",
+    "kind": "normal",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "message"
+      ],
+      "answers": {
+        "financial_loss": "none",
+        "exposed_info": [
+          "none"
+        ],
+        "requested_action": [
+          "none"
+        ],
+        "digital_action": [
+          "none"
+        ]
+      }
+    },
+    "expected_risk": "unclear",
+    "expected_case_ids": [],
+    "expected_action_topics": [
+      "general_stop"
+    ],
+    "expected_action_chunk_ids": [
+      "police_integrated_1394:integrated_contact"
+    ]
+  },
+  {
+    "case_id": "normal_unknown_contact",
+    "kind": "normal",
+    "request": {
+      "situation": "suspicious",
+      "channels": [
+        "other"
+      ],
+      "answers": {
+        "financial_loss": "none",
+        "exposed_info": [
+          "unknown"
+        ],
+        "requested_action": [
+          "unknown"
+        ]
+      }
+    },
+    "expected_risk": "unclear",
+    "expected_case_ids": [],
+    "expected_action_topics": [
+      "general_stop"
+    ],
+    "expected_action_chunk_ids": [
+      "police_integrated_1394:integrated_contact"
+    ]
+  }
+]

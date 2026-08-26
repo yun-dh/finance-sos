@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.schemas import ExternalCheck
+from app.services import analysis as analysis_module
 
 
 client = TestClient(app)
@@ -290,3 +292,153 @@ def test_analyze_returns_case_flow_and_match_reasons() -> None:
     assert case.get("case_id")
     assert case.get("flow")
     assert case.get("matched_features")
+
+
+def test_online_trade_risk_mapping_matches_safety_contract() -> None:
+    expected = {
+        "seller_off_platform": "caution",
+        "payment_sent": "urgent",
+        "delivery_missing": "urgent",
+        "seller_disappeared": "urgent",
+    }
+
+    for trade_status, risk_level in expected.items():
+        response = client.post(
+            "/api/analyze",
+            json={
+                "situation": "suspicious",
+                "channels": ["social_trade"],
+                "answers": {"trade_status": [trade_status]},
+            },
+        )
+        assert response.status_code == 200
+        assert response.json()["risk_level"] == risk_level, trade_status
+
+
+def test_external_checks_are_opt_in() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "additional_info": {"url": "https://example.com"},
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["external_checks"] == []
+
+
+def test_dangerous_web_risk_result_escalates_suspicious_flow(monkeypatch) -> None:
+    class FakeExternalCheckClient:
+        def check(self, *_: object, **__: object) -> list[ExternalCheck]:
+            return [
+                ExternalCheck(
+                    kind="url_reputation",
+                    target_label="danger.example",
+                    status="dangerous",
+                    title="위험 URL 목록에서 일치했어요",
+                    description="피싱 유형으로 확인했습니다.",
+                    provider="Google Web Risk",
+                    checked_at="2026-08-26T00:00:00Z",
+                )
+            ]
+
+    monkeypatch.setattr(
+        analysis_module,
+        "external_check_client",
+        FakeExternalCheckClient(),
+    )
+
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["web_qr"],
+            "answers": {},
+            "additional_info": {"url": "https://danger.example/login"},
+            "perform_external_checks": True,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "urgent"
+    assert any("Google Web Risk" in signal["title"] for signal in body["signals"])
+
+
+def test_naver_scam_context_is_caution_not_a_fraud_verdict(monkeypatch) -> None:
+    class FakeExternalCheckClient:
+        def check(self, *_: object, **__: object) -> list[ExternalCheck]:
+            return [
+                ExternalCheck(
+                    kind="phone_mentions",
+                    target_label="전화번호 끝 2858",
+                    status="suspicious_mentions",
+                    title="공개 문서에서 사기 관련 문맥을 찾았어요",
+                    description="사기 확정이 아닌 보조 신호입니다.",
+                    provider="NAVER 검색 API",
+                    checked_at="2026-08-26T00:00:00Z",
+                    matched_keywords=["보이스피싱"],
+                )
+            ]
+
+    monkeypatch.setattr(
+        analysis_module,
+        "external_check_client",
+        FakeExternalCheckClient(),
+    )
+
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "answers": {},
+            "additional_info": {"phone": "070-4499-2858"},
+            "perform_external_checks": True,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "caution"
+    assert any("사기 관련 문맥" in signal["title"] for signal in body["signals"])
+
+
+def test_victimized_flow_returns_external_lookup_without_overriding_response_priority(
+    monkeypatch,
+) -> None:
+    class FakeExternalCheckClient:
+        def check(self, *_: object, **__: object) -> list[ExternalCheck]:
+            return [
+                ExternalCheck(
+                    kind="url_reputation",
+                    target_label="danger.example",
+                    status="dangerous",
+                    title="위험 URL 목록에서 일치했어요",
+                    description="피해 신고용 보조 증거입니다.",
+                    provider="Google Web Risk",
+                    checked_at="2026-08-26T00:00:00Z",
+                )
+            ]
+
+    monkeypatch.setattr(
+        analysis_module,
+        "external_check_client",
+        FakeExternalCheckClient(),
+    )
+
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {},
+            "additional_info": {"url": "https://example.com"},
+            "perform_external_checks": True,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "caution"
+    assert body["external_checks"][0]["status"] == "dangerous"
+    assert not any("Google Web Risk" in signal["title"] for signal in body["signals"])

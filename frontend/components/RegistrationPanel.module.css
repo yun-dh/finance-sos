@@ -271,6 +271,88 @@
   gap: 7px;
 }
 
+.phoneField {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.phoneField > label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.phoneCandidates {
+  margin: 0;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+}
+
+.phoneCandidates legend {
+  padding: 0 5px;
+  color: #1e3a8a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.phoneCandidates > p {
+  margin: 0 0 10px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.phoneCandidateList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.phoneCandidateList label {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  flex-direction: row;
+  gap: 7px;
+  padding: 8px 11px;
+  color: #1e293b;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.phoneCandidateList label:has(input:checked) {
+  color: #12348f;
+  background: #eef3ff;
+  border-color: #1b4fd8;
+}
+
+.phoneCandidateList input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #1b4fd8;
+}
+
+.clearCandidateButton {
+  margin-top: 10px;
+  padding: 0;
+  color: #475569;
+  background: transparent;
+  border: 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .formGrid label > span {
   color: #334155;
   font-size: 14px;
@@ -299,6 +381,13 @@
 .formGrid input {
   height: 48px;
   padding: 0 13px;
+}
+
+.formGrid .phoneCandidateList input {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0;
 }
 
 .formGrid textarea {

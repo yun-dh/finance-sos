@@ -18,7 +18,22 @@
       "source_url": "https://www.kisa.or.kr/1020601",
       "institution": "한국인터넷진흥원(KISA)",
       "published_at": "2025-04-28",
-      "source_type": "공식 수법 안내"
+      "source_type": "공식 수법 안내",
+      "verified_at": "2026-08-25",
+      "profile": {
+        "contact_channels": [
+          "문자·메신저"
+        ],
+        "impersonated_entities": [],
+        "lures": [
+          "택배·배송"
+        ],
+        "requested_actions": [
+          "링크",
+          "개인정보·인증정보"
+        ],
+        "outcomes": []
+      }
     },
     {
       "case_id": "kisa_quishing_qr_001",
@@ -38,7 +53,21 @@
       "source_url": "https://www.kisa.or.kr/1020601",
       "institution": "한국인터넷진흥원(KISA)",
       "published_at": "2025-04-28",
-      "source_type": "공식 수법 안내"
+      "source_type": "공식 수법 안내",
+      "verified_at": "2026-08-25",
+      "profile": {
+        "contact_channels": [
+          "웹사이트·QR코드"
+        ],
+        "impersonated_entities": [],
+        "lures": [],
+        "requested_actions": [
+          "QR코드",
+          "앱 설치·원격제어",
+          "개인정보·인증정보"
+        ],
+        "outcomes": []
+      }
     },
     {
       "case_id": "police_malicious_app_001",
@@ -60,7 +89,24 @@
       "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20230831175858950",
       "institution": "경찰청",
       "published_at": "2023-08-31",
-      "source_type": "경찰청 피해 사례"
+      "source_type": "경찰청 피해 사례",
+      "verified_at": "2026-08-25",
+      "profile": {
+        "contact_channels": [
+          "문자·메신저"
+        ],
+        "impersonated_entities": [
+          "택배·공공기관 사칭",
+          "수사기관 사칭"
+        ],
+        "lures": [],
+        "requested_actions": [
+          "앱 설치·원격제어",
+          "원격제어",
+          "개인정보·인증정보"
+        ],
+        "outcomes": []
+      }
     },
     {
       "case_id": "fsc_safety_account_001",
@@ -81,7 +127,24 @@
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2026-02-10",
-      "source_type": "공식 수법 안내"
+      "source_type": "공식 수법 안내",
+      "verified_at": "2026-08-25",
+      "profile": {
+        "contact_channels": [
+          "전화"
+        ],
+        "impersonated_entities": [
+          "금융기관 사칭",
+          "수사기관 사칭"
+        ],
+        "lures": [
+          "긴급함·안전계좌"
+        ],
+        "requested_actions": [
+          "송금"
+        ],
+        "outcomes": []
+      }
     },
     {
       "case_id": "fsc_loan_fee_001",
@@ -101,7 +164,23 @@
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2026-02-10",
-      "source_type": "공식 수법 안내"
+      "source_type": "공식 수법 안내",
+      "verified_at": "2026-08-25",
+      "profile": {
+        "contact_channels": [
+          "전화"
+        ],
+        "impersonated_entities": [
+          "대출·투자 상담원"
+        ],
+        "lures": [
+          "대출·수수료"
+        ],
+        "requested_actions": [
+          "송금"
+        ],
+        "outcomes": []
+      }
     },
     {
       "case_id": "fsc_family_impersonation_001",
@@ -122,7 +201,24 @@
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2026-02-10",
-      "source_type": "공식 수법 안내"
+      "source_type": "공식 수법 안내",
+      "verified_at": "2026-08-25",
+      "profile": {
+        "contact_channels": [
+          "문자·메신저"
+        ],
+        "impersonated_entities": [
+          "가족·지인 사칭"
+        ],
+        "lures": [
+          "긴급함·안전계좌"
+        ],
+        "requested_actions": [
+          "통화 유지·비밀 유지",
+          "송금"
+        ],
+        "outcomes": []
+      }
     },
     {
       "case_id": "police_direct_trade_001",
@@ -143,7 +239,24 @@
       "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/cyber1",
       "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
       "published_at": "",
-      "source_type": "공식 사이버사기 유형"
+      "source_type": "공식 사이버사기 유형",
+      "verified_at": "2026-08-25",
+      "profile": {
+        "contact_channels": [
+          "SNS·온라인 거래"
+        ],
+        "impersonated_entities": [
+          "판매자"
+        ],
+        "lures": [],
+        "requested_actions": [
+          "플랫폼 밖 결제",
+          "대금 송금"
+        ],
+        "outcomes": [
+          "판매자 연락 두절"
+        ]
+      }
     },
     {
       "case_id": "police_shopping_mall_001",
@@ -164,7 +277,24 @@
       "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/cyber1",
       "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
       "published_at": "",
-      "source_type": "공식 사이버사기 유형"
+      "source_type": "공식 사이버사기 유형",
+      "verified_at": "2026-08-25",
+      "profile": {
+        "contact_channels": [
+          "SNS·온라인 거래"
+        ],
+        "impersonated_entities": [
+          "판매자"
+        ],
+        "lures": [],
+        "requested_actions": [
+          "대금 송금"
+        ],
+        "outcomes": [
+          "상품 미배송",
+          "판매자 연락 두절"
+        ]
+      }
     }
   ]
 }

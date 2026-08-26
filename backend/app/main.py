@@ -9,7 +9,14 @@ from starlette.concurrency import run_in_threadpool
 
 from app.schemas import AnalyzeRequest, AnalyzeResponse, OCRDocument, OCRResponse
 from app.services.analysis import analyze_case
-from app.services.ocr import InvalidImageError, OCRService, OCRUnavailableError, mask_sensitive_data
+from app.services.ocr import (
+    InvalidImageError,
+    OCRService,
+    OCRUnavailableError,
+    extract_phone_candidates,
+    extract_url_candidates,
+    mask_sensitive_data,
+)
 
 
 app = FastAPI(
@@ -72,6 +79,8 @@ async def _extract_uploaded_documents(files: list[UploadFile]) -> list[OCRDocume
             OCRDocument(
                 filename=file.filename or "uploaded-image",
                 text=mask_sensitive_data(text),
+                url_candidates=extract_url_candidates(text),
+                phone_candidates=extract_phone_candidates(text),
             )
         )
 
@@ -81,9 +90,25 @@ async def _extract_uploaded_documents(files: list[UploadFile]) -> list[OCRDocume
 @app.post("/api/ocr", response_model=OCRResponse)
 async def ocr(files: list[UploadFile] = File(...)) -> OCRResponse:
     documents = await _extract_uploaded_documents(files)
+    url_candidates = list(
+        dict.fromkeys(
+            candidate
+            for document in documents
+            for candidate in document.url_candidates
+        )
+    )
+    phone_candidates = list(
+        dict.fromkeys(
+            candidate
+            for document in documents
+            for candidate in document.phone_candidates
+        )
+    )
     return OCRResponse(
         documents=documents,
         combined_text="\n\n".join(document.text for document in documents),
+        url_candidates=url_candidates,
+        phone_candidates=phone_candidates,
     )
 
 
@@ -98,11 +123,35 @@ async def analyze_with_attachments(
         raise HTTPException(status_code=422, detail="분석 요청 형식이 올바르지 않아요.") from exc
 
     documents = await _extract_uploaded_documents(files)
+    url_candidates = list(
+        dict.fromkeys(
+            candidate
+            for document in documents
+            for candidate in document.url_candidates
+        )
+    )
+    phone_candidates = list(
+        dict.fromkeys(
+            candidate
+            for document in documents
+            for candidate in document.phone_candidates
+        )
+    )
     request = request.model_copy(
         update={
             "has_attachment": True,
             "attachment_count": len(documents),
             "ocr_text": "\n\n".join(document.text for document in documents),
+            "ocr_url_candidates": url_candidates,
+            "ocr_phone_candidates": phone_candidates,
+            "perform_external_checks": request.perform_external_checks
+            or bool(url_candidates or phone_candidates),
         }
     )
-    return analyze_case(request)
+    result = await run_in_threadpool(analyze_case, request)
+    return result.model_copy(
+        update={
+            "ocr_url_candidates": url_candidates,
+            "ocr_phone_candidates": phone_candidates,
+        }
+    )

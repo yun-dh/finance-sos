@@ -138,6 +138,48 @@ GUIDANCE_CALLER_CLAIM_TOPICS: dict[str, tuple[str, ...]] = {
 
 GUIDANCE_DEVICE_COMPROMISE_VALUES = frozenset({"app_still_present", "phone_abnormal"})
 
+GUIDANCE_QUERY_HINTS: dict[tuple[str, str], str] = {
+    ("financial_loss", "transfer"): "송금 완료 계좌이체 거래 금융회사 지급정지 이체내역서",
+    ("financial_loss", "payment"): "모르는 카드 결제 승인내역 부정사용 카드사 신고",
+    ("financial_loss", "cash_or_asset"): "현금 전달 상품권 핀번호 요구 중단",
+    ("exposed_info", "identity_document"): "신분증 사진 개인정보노출자 사고예방시스템 재발급",
+    ("exposed_info", "card_details"): "카드정보 노출 카드 재발급 사용 차단",
+    ("exposed_info", "account_number"): "모르는 계좌 대출 개설 조회 본인계좌 일괄지급정지",
+    ("exposed_info", "credentials"): "금융앱 로그인 아이디 비밀번호 계정정보 노출 변경",
+    ("exposed_info", "verification_code"): "인증번호 OTP 개인정보노출자 사고예방시스템",
+    ("app_action", "installed"): "악성 앱 설치 보안점검 의심 앱 삭제",
+    ("app_action", "permission_allowed"): "악성 앱 접근 권한 허용 보안점검 앱 삭제",
+    ("app_action", "remote_control"): "원격제어 화면공유 금융거래 중단 휴대전화 점검",
+    ("app_action", "security_app_deleted"): "보안 앱 삭제 악성 앱 보안점검 재설치",
+    ("device_status", "app_still_present"): "악성 앱 남아 있음 보안점검 의심 앱 삭제",
+    ("device_status", "phone_abnormal"): "기기 이상 휴대전화 재설정 초기화 전문 점검",
+    ("digital_action", "link_clicked"): "문자 링크 URL 클릭 금지 공식 앱 공식 주소",
+    ("digital_action", "qr_scanned"): "QR코드 큐싱 가짜 사이트 앱 설치 중단",
+    ("digital_action", "attachment_opened"): "스미싱 첨부파일 악성 앱 118 신고 보안점검",
+    ("digital_action", "app_downloaded"): "문자 앱 다운로드 악성 앱 설치 보안점검",
+    ("caller_claim", "law_enforcement"): "수사기관 경찰 법원 사칭 공식 대표번호 확인",
+    ("caller_claim", "financial_institution"): "금융기관 은행 사칭 안전계좌 공식 대표번호 확인",
+    ("caller_claim", "family_or_friend"): "가족 지인 사칭 급한 송금 기존 연락처 재확인",
+    ("caller_claim", "delivery_or_public"): "택배 공공기관 사칭 공식 대표번호 확인",
+    ("requested_action", "loan_repayment"): "대출 사칭 기존 대출 상환 대환대출 송금 중단",
+    ("requested_action", "upfront_fee"): "저금리 대출 보증금 수수료 선입금 선수수료 중단",
+    ("trade_status", "payment_sent"): "중고거래 대금 송금 피해 대화내역 판매자 정보 증빙",
+    ("trade_status", "delivery_missing"): "중고거래 상품 미배송 판매자 연락두절 피해 증빙",
+    ("trade_status", "seller_disappeared"): "중고거래 판매자 연락두절 피해 대화내역 증빙",
+    ("trade_status", "seller_off_platform"): "중고거래 플랫폼 밖 결제 안전결제 공식 플랫폼",
+}
+
+GUIDANCE_QUERY_TEXT_HINTS: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("투자리딩방", "리딩방", "원금 보장"), "투자 사기 추가 입금 중단 거래 금융회사 지급정지"),
+    (("코인 오지급", "코인 보상", "가상자산 보상"), "가상자산 보상 사칭 URL 링크 중단"),
+    (("현금 전달", "직원에게 현금"), "기관 직원 현금 직접 전달 중단"),
+    (("상품권 핀", "핀번호 전송"), "상품권 구매 핀번호 전송 중단"),
+    (("내 명의 휴대폰", "휴대폰 개통"), "명의도용 엠세이퍼 가입제한서비스 신규 개통 차단"),
+    (("모르는 계좌", "대출이 개설", "대출 개설"), "모르는 계좌 대출 개설 계좌정보통합관리 지급정지"),
+    (("ECRM", "온라인 신고 후 경찰서"), "ECRM 온라인 접수 경찰서 방문 조사 절차"),
+    (("이체내역서", "대화내역"), "경찰 신고 이체내역서 대화내역 증거자료 준비"),
+)
+
 GUIDANCE_KEYWORD_TOPICS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
     (("투자", "리딩방", "원금보장", "가상자산", "코인", "손실복구"), ("investment_crypto",)),
     (("상품권", "핀번호", "현금 전달"), ("cash_voucher",)),
@@ -187,6 +229,11 @@ class CaseRecord:
     institution: str
     published_at: str
     source_type: str
+    contact_channels: tuple[str, ...]
+    impersonated_entities: tuple[str, ...]
+    lures: tuple[str, ...]
+    requested_actions: tuple[str, ...]
+    outcomes: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -196,6 +243,7 @@ class CaseResult:
     description: str
     flow: tuple[str, ...]
     matched_features: tuple[str, ...]
+    matched_profile: tuple[str, ...]
     source_url: str
     institution: str
     published_at: str
@@ -237,16 +285,24 @@ def build_guidance_query(request: AnalyzeRequest) -> str:
         for key, value in request.answers.items()
     }
 
-    if any(value in {"transfer", "payment", "cash_or_asset"} for value in answer_values.get("financial_loss", [])):
-        parts.append("금융회사 지급정지 이체내역서 결제내역 피해 금액")
-    if any(value in {"identity_document", "card_details", "account_number", "credentials", "verification_code"} for value in answer_values.get("exposed_info", [])):
-        parts.append("비밀번호 인증수단 개인정보 노출 변경")
-    if any(value in {"installed", "permission_allowed", "remote_control", "security_app_deleted"} for value in answer_values.get("app_action", [])):
-        parts.append("악성 앱 원격제어 금융앱 휴대폰 이상")
-    if any(value in {"app_still_present", "phone_abnormal"} for value in answer_values.get("device_status", [])):
-        parts.append("악성 앱 원격제어 기기 점검")
-    if any(value in {"payment_sent", "seller_off_platform", "delivery_missing", "seller_disappeared"} for value in answer_values.get("trade_status", [])):
-        parts.append("온라인 거래 피해 신고 증빙자료")
+    for key, values in answer_values.items():
+        for value in values:
+            hint = GUIDANCE_QUERY_HINTS.get((key, str(value)))
+            if hint:
+                parts.append(hint)
+
+    if request.answers.get("transfer") == "네, 보냈어요":
+        parts.append("송금 완료 계좌이체 거래 금융회사 지급정지 이체내역서")
+
+    free_text = "\n".join(
+        [
+            *(mask_sensitive_data(value) for value in request.additional_info.values()),
+            mask_sensitive_data(request.ocr_text),
+        ]
+    ).casefold()
+    for terms, hint in GUIDANCE_QUERY_TEXT_HINTS:
+        if any(term.casefold() in free_text for term in terms):
+            parts.append(hint)
 
     return "\n".join(parts)[:12000]
 
@@ -340,7 +396,6 @@ OCR_CASE_FEATURE_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("청첩장",), "청첩장"),
     (("공문서", "수사기관", "경찰", "검찰", "법원"), "수사기관 사칭"),
     (("은행", "카드사", "금융감독원", "금융기관"), "금융기관 사칭"),
-    (("가족", "엄마", "아빠", "아들", "딸", "지인"), "가족·지인 사칭"),
     (("안전계좌", "보증금", "수수료", "대출금", "긴급"), "긴급함·안전계좌"),
     (("링크", "http://", "https://", "url"), "링크"),
     (("qr", "큐알", "qr코드"), "QR코드"),
@@ -358,6 +413,24 @@ OCR_CASE_FEATURE_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("납치", "사고가 났", "구속"), "납치·협박"),
     (("대출", "정부정책자금", "저금리", "대출 승인"), "대출·수수료"),
 )
+FAMILY_RELATION_TERMS = ("가족", "엄마", "아빠", "아들", "딸", "지인")
+FAMILY_IMPERSONATION_CONTEXT_TERMS = (
+    "사칭",
+    "휴대폰 고장",
+    "전화번호가 바뀌",
+    "돈 보내",
+    "송금",
+    "비밀",
+    "급히",
+    "급한",
+    "납치",
+    "사고가 났",
+    "구속",
+)
+TRADE_CONTEXT_TERMS = ("중고거래", "온라인 거래", "판매자", "상품", "대금")
+TRADE_MISSING_TERMS = ("미배송", "상품이 오지", "상품을 못 받", "물건이 오지", "물건을 못 받")
+TRADE_DISAPPEARANCE_TERMS = ("연락 두절", "연락이 끊", "연락을 끊", "판매자 잠적")
+TRADE_PAYMENT_TERMS = ("대금을 보냈", "대금 송금", "거래 대금", "결제 완료")
 
 
 def case_features_for(request: AnalyzeRequest) -> tuple[str, ...]:
@@ -377,12 +450,44 @@ def case_features_for(request: AnalyzeRequest) -> tuple[str, ...]:
             if feature:
                 add(feature)
 
+    if request.answers.get("transfer") == "네, 보냈어요":
+        add("송금")
+    if request.answers.get("personal_info") in {"네, 입력했어요", "네, 요구했어요"}:
+        add("개인정보·인증정보")
+
     free_text = "\n".join(request.additional_info.values())
     free_text += f"\n{request.ocr_text}"
     normalized_text = mask_sensitive_data(free_text).casefold()
     for terms, feature in OCR_CASE_FEATURE_RULES:
         if any(term.casefold() in normalized_text for term in terms):
             add(feature)
+    if (
+        any(term.casefold() in normalized_text for term in FAMILY_RELATION_TERMS)
+        and any(
+            term.casefold() in normalized_text
+            for term in FAMILY_IMPERSONATION_CONTEXT_TERMS
+        )
+    ):
+        add("가족·지인 사칭")
+    has_trade_context = any(
+        term.casefold() in normalized_text for term in TRADE_CONTEXT_TERMS
+    )
+    if has_trade_context and any(
+        term.casefold() in normalized_text for term in TRADE_MISSING_TERMS
+    ):
+        add("SNS·온라인 거래")
+        add("판매자")
+        add("상품 미배송")
+    if has_trade_context and any(
+        term.casefold() in normalized_text for term in TRADE_DISAPPEARANCE_TERMS
+    ):
+        add("SNS·온라인 거래")
+        add("판매자")
+        add("판매자 연락 두절")
+    if has_trade_context and any(
+        term.casefold() in normalized_text for term in TRADE_PAYMENT_TERMS
+    ):
+        add("대금 송금")
 
     return tuple(features)
 
@@ -395,6 +500,85 @@ def _as_string_tuple(value: Any) -> tuple[str, ...]:
     if not isinstance(value, list):
         return ()
     return tuple(item for item in (_as_text(item) for item in value) if item)
+
+
+CASE_PROFILE_FEATURE_GROUPS: dict[str, frozenset[str]] = {
+    "contact_channels": frozenset(CHANNEL_LABELS.values()),
+    "impersonated_entities": frozenset(
+        {
+            "금융기관 사칭",
+            "수사기관 사칭",
+            "택배·공공기관 사칭",
+            "가족·지인 사칭",
+            "대출·투자 상담원",
+            "판매자",
+            "허위 결제·카드사 사칭",
+            "유명인·기관 사칭",
+        }
+    ),
+    "lures": frozenset(
+        {
+            "택배·배송",
+            "청첩장",
+            "긴급함·안전계좌",
+            "대출·수수료",
+            "납치·협박",
+            "투자·고수익",
+            "손실보상·복구",
+            "원금보장",
+            "가짜 공문서",
+            "가짜 HTS",
+            "가상자산",
+        }
+    ),
+    "requested_actions": frozenset(
+        {
+            "링크",
+            "QR코드",
+            "첨부파일",
+            "앱 설치·원격제어",
+            "원격제어",
+            "송금",
+            "대금 송금",
+            "플랫폼 밖 결제",
+            "개인정보·인증정보",
+            "카드정보",
+            "현금·상품권·가상자산",
+            "통화 유지·비밀 유지",
+        }
+    ),
+    "outcomes": frozenset(
+        {
+            "전화 가로채기",
+            "상품 미배송",
+            "판매자 연락 두절",
+        }
+    ),
+}
+CASE_PROFILE_FIELD_LABELS = {
+    "contact_channels": "접촉 경로",
+    "impersonated_entities": "사칭 대상",
+    "lures": "유인 수법",
+    "requested_actions": "요구 행동",
+    "outcomes": "피해 결과",
+}
+CASE_PROFILE_WEIGHTS = {
+    "contact_channels": 0.10,
+    "impersonated_entities": 0.25,
+    "lures": 0.25,
+    "requested_actions": 0.30,
+    "outcomes": 0.10,
+}
+
+
+def _profile_values(source: dict[str, Any], features: tuple[str, ...], field: str) -> tuple[str, ...]:
+    profile = source.get("profile", {})
+    if isinstance(profile, dict):
+        explicit = _as_string_tuple(profile.get(field, []))
+        if explicit:
+            return explicit
+    allowed = CASE_PROFILE_FEATURE_GROUPS[field]
+    return tuple(feature for feature in features if feature in allowed)
 
 
 def load_case_records(cases_dir: str | Path = DEFAULT_CASES_DIR) -> list[CaseRecord]:
@@ -434,6 +618,11 @@ def load_case_records(cases_dir: str | Path = DEFAULT_CASES_DIR) -> list[CaseRec
                     institution=_as_text(item.get("institution", "")),
                     published_at=_as_text(item.get("published_at", "")),
                     source_type=_as_text(item.get("source_type", "공식 자료")),
+                    contact_channels=_profile_values(item, features, "contact_channels"),
+                    impersonated_entities=_profile_values(item, features, "impersonated_entities"),
+                    lures=_profile_values(item, features, "lures"),
+                    requested_actions=_profile_values(item, features, "requested_actions"),
+                    outcomes=_profile_values(item, features, "outcomes"),
                 )
             )
     return cases
@@ -477,6 +666,12 @@ class CaseRetriever:
         query_features = set(case_features_for(request))
         channel_features = set(CHANNEL_LABELS.values())
         specific_query_features = query_features.difference(channel_features)
+        if not specific_query_features:
+            return []
+        query_profile = {
+            field: query_features.intersection(allowed)
+            for field, allowed in CASE_PROFILE_FEATURE_GROUPS.items()
+        }
         ranked: list[CaseResult] = []
 
         for index, case in enumerate(self._cases):
@@ -493,8 +688,36 @@ class CaseRetriever:
             else:
                 feature_score = 0.0
 
+            profile_scores: list[tuple[float, float]] = []
+            matched_profile: list[str] = []
+            for field, weight in CASE_PROFILE_WEIGHTS.items():
+                query_values = query_profile[field]
+                if not query_values:
+                    continue
+                case_values = set(getattr(case, field))
+                overlap = query_values.intersection(case_values)
+                field_score = len(overlap) / len(query_values)
+                profile_scores.append((weight, field_score))
+                if overlap:
+                    matched_profile.append(
+                        f"{CASE_PROFILE_FIELD_LABELS[field]} · {', '.join(sorted(overlap))}"
+                    )
+
+            profile_score = (
+                sum(weight * score for weight, score in profile_scores)
+                / sum(weight for weight, _ in profile_scores)
+                if profile_scores
+                else 0.0
+            )
+            high_signal_profile_match = any(
+                query_profile[field].intersection(set(getattr(case, field)))
+                for field in ("impersonated_entities", "lures", "requested_actions", "outcomes")
+            )
+            if not high_signal_profile_match:
+                continue
+
             lexical_score = float(lexical_scores[index])
-            combined_score = (0.45 * lexical_score) + (0.55 * feature_score)
+            combined_score = (0.20 * lexical_score) + (0.20 * feature_score) + (0.60 * profile_score)
             if combined_score < MIN_CASE_SCORE:
                 continue
             ranked.append(
@@ -504,6 +727,7 @@ class CaseRetriever:
                     description=case.case_summary,
                     flow=case.flow,
                     matched_features=matched_features,
+                    matched_profile=tuple(matched_profile),
                     source_url=case.source_url,
                     institution=case.institution,
                     published_at=case.published_at,

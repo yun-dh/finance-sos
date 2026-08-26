@@ -1,0 +1,44 @@
+[
+  {
+    "case_id": "message_intake",
+    "situation": "suspicious",
+    "channels": ["message"],
+    "answers": {},
+    "expected_question_ids": ["financial_loss","exposed_info","requested_action","digital_action","caller_claim"]
+  },
+  {
+    "case_id": "online_trade_intake",
+    "situation": "suspicious",
+    "channels": ["social_trade"],
+    "answers": {},
+    "expected_question_ids": ["financial_loss","exposed_info","requested_action","caller_claim","trade_status"]
+  },
+  {
+    "case_id": "app_compromise_followup",
+    "situation": "suspicious",
+    "channels": ["app"],
+    "answers": {"requested_action":["app_or_remote"],"app_action":["remote_control"]},
+    "expected_question_ids": ["financial_loss","exposed_info","requested_action","caller_claim","app_action","device_status","additional_demand"]
+  },
+  {
+    "case_id": "victim_minimum",
+    "situation": "victimized",
+    "channels": ["other"],
+    "answers": {},
+    "expected_question_ids": ["financial_loss","exposed_info","requested_action"]
+  },
+  {
+    "case_id": "victim_transfer_followup",
+    "situation": "victimized",
+    "channels": ["other"],
+    "answers": {"financial_loss":"transfer"},
+    "expected_question_ids": ["financial_loss","exposed_info","requested_action","transaction_timing","additional_demand"]
+  },
+  {
+    "case_id": "victim_identity_and_remote_followup",
+    "situation": "victimized",
+    "channels": ["other"],
+    "answers": {"exposed_info":["identity_document"],"requested_action":["app_or_remote"],"app_action":["permission_allowed"]},
+    "expected_question_ids": ["financial_loss","exposed_info","requested_action","app_action","info_delivery","device_status","additional_demand"]
+  }
+]

@@ -19,7 +19,7 @@ def test_loads_atomic_guidance_chunks(tmp_path) -> None:
         "document_id": "official_transfer",
         "title": "송금 피해 대응",
         "institution": "공식기관",
-        "source_url": "https://official.example/transfer",
+        "source_url": "https://www.fsc.go.kr/transfer",
         "published_at": "2026-01-01",
         "verified_at": "2026-08-09",
         "guidance_chunks": [
@@ -53,7 +53,7 @@ def test_legacy_content_array_remains_readable(tmp_path) -> None:
     source = {
         "title": "기존 문서",
         "institution": "공식기관",
-        "source_url": "https://official.example/legacy",
+        "source_url": "https://www.fsc.go.kr/legacy",
         "content": ["기존 문단도 읽을 수 있어야 한다."],
     }
     (tmp_path / "legacy.json").write_text(
@@ -89,7 +89,7 @@ def test_invalid_new_schema_chunk_adds_issue_and_skips_only_bad_chunk(tmp_path) 
         "document_id": "official_transfer",
         "title": "송금 피해 대응",
         "institution": "공식기관",
-        "source_url": "https://official.example/transfer",
+        "source_url": "https://www.fsc.go.kr/transfer",
         "verified_at": "2026-08-09",
         "guidance_chunks": [
             {
@@ -128,7 +128,7 @@ def test_guidance_chunks_wrong_container_adds_issue_and_skips_file(tmp_path) -> 
         "document_id": "official_transfer",
         "title": "송금 피해 대응",
         "institution": "공식기관",
-        "source_url": "https://official.example/transfer",
+        "source_url": "https://www.fsc.go.kr/transfer",
         "verified_at": "2026-08-09",
         "guidance_chunks": {"chunk_id": "not-a-list"},
         "content": ["이 레거시 문단으로 폴백하면 안 된다."],
@@ -149,7 +149,7 @@ def test_legacy_branch_does_not_apply_new_schema_validation(tmp_path) -> None:
         "document_id": "",
         "title": "기존 문서",
         "institution": "공식기관",
-        "source_url": "https://official.example/legacy",
+        "source_url": "https://www.fsc.go.kr/legacy",
         "verified_at": "",
         "content": ["기존 문단"],
     }
@@ -338,7 +338,7 @@ def test_validation_rejects_duplicate_document_ids(tmp_path) -> None:
             "document_id": "duplicate",
             "title": name,
             "institution": "공식기관",
-            "source_url": f"https://official.example/{name}",
+            "source_url": f"https://www.fsc.go.kr/{name}",
             "verified_at": "2026-08-09",
             "guidance_chunks": [
                 {
@@ -397,7 +397,7 @@ def test_runtime_loader_excludes_invalid_new_schema_chunks(tmp_path) -> None:
         "document_id": "invalid_runtime",
         "title": "잘못된 문서",
         "institution": "공식기관",
-        "source_url": "https://official.example/invalid-runtime",
+        "source_url": "https://www.fsc.go.kr/invalid-runtime",
         "verified_at": "2026-08-09",
         "guidance_chunks": [
             {
@@ -422,6 +422,44 @@ def test_runtime_loader_excludes_invalid_new_schema_chunks(tmp_path) -> None:
 
 
 @pytest.mark.parametrize(
+    "source_url",
+    (
+        "http://www.fsc.go.kr/unsafe",
+        "https://user:password@www.fsc.go.kr/credential",
+        "https://fsc.go.kr.evil.example/deceptive",
+        "https://example.com/unreviewed",
+    ),
+)
+def test_runtime_loader_rejects_untrusted_source_hosts(tmp_path, source_url) -> None:
+    source = {
+        "document_id": "untrusted_source",
+        "title": "허용되지 않은 출처",
+        "institution": "공식기관",
+        "source_url": source_url,
+        "verified_at": "2026-08-09",
+        "guidance_chunks": [
+            {
+                "chunk_id": "invalid_source",
+                "action_topics": ["general_stop"],
+                "situations": ["suspicious"],
+                "trigger_features": ["의심 연락"],
+                "summary": "공식 출처 확인",
+                "content": "허용된 공식기관 주소만 사용한다.",
+                "steps": ["공식 대표 홈페이지에서 확인한다."],
+            }
+        ],
+    }
+    (tmp_path / "untrusted_source.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+    chunks, issues = load_knowledge_catalog(tmp_path)
+
+    assert chunks == []
+    assert "invalid_source_url" in {issue.code for issue in issues}
+
+
+@pytest.mark.parametrize(
     "field",
     ("action_topics", "situations", "trigger_features", "steps"),
 )
@@ -430,7 +468,7 @@ def test_runtime_loader_rejects_whitespace_required_list_items(tmp_path, field) 
         "document_id": "blank_list_item",
         "title": "빈 목록 항목",
         "institution": "공식기관",
-        "source_url": "https://official.example/blank-list-item",
+        "source_url": "https://www.fsc.go.kr/blank-list-item",
         "verified_at": "2026-08-09",
         "guidance_chunks": [
             {
@@ -464,7 +502,7 @@ def test_runtime_loader_rejects_non_string_required_document_fields(tmp_path, fi
         "document_id": "strict_document",
         "title": "엄격 검증 문서",
         "institution": "공식기관",
-        "source_url": "https://official.example/strict-document",
+        "source_url": "https://www.fsc.go.kr/strict-document",
         "verified_at": "2026-08-09",
         "guidance_chunks": [],
     }
@@ -485,7 +523,7 @@ def test_runtime_loader_rejects_non_string_required_chunk_fields(tmp_path, field
         "document_id": "strict_chunk",
         "title": "엄격 검증 청크",
         "institution": "공식기관",
-        "source_url": "https://official.example/strict-chunk",
+        "source_url": "https://www.fsc.go.kr/strict-chunk",
         "verified_at": "2026-08-09",
         "guidance_chunks": [
             {
@@ -517,7 +555,7 @@ def test_runtime_loader_rejects_non_strict_dates(tmp_path, field, value) -> None
         "document_id": "strict_date",
         "title": "엄격 날짜 문서",
         "institution": "공식기관",
-        "source_url": "https://official.example/strict-date",
+        "source_url": "https://www.fsc.go.kr/strict-date",
         "published_at": "2026-01-01",
         "verified_at": "2026-08-09",
         "guidance_chunks": [],
@@ -539,7 +577,7 @@ def test_runtime_loader_rejects_non_string_published_at(tmp_path, value) -> None
         "document_id": "non_string_published",
         "title": "게시일 타입 문서",
         "institution": "공식기관",
-        "source_url": "https://official.example/non-string-published",
+        "source_url": "https://www.fsc.go.kr/non-string-published",
         "published_at": value,
         "verified_at": "2026-08-09",
         "guidance_chunks": [],

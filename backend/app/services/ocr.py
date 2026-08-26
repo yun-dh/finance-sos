@@ -6,6 +6,7 @@ import tempfile
 from collections.abc import Mapping
 from io import BytesIO
 from typing import Any, Callable
+from urllib.parse import urlsplit, urlunsplit
 
 from PIL import Image, UnidentifiedImageError
 
@@ -28,11 +29,143 @@ PHONE_PATTERN = re.compile(
     r"|(?:060|080)[- ]?\d{3,4}[- ]?\d{4}"
     r")(?!\d)"
 )
+URL_PATTERN = re.compile(
+    r"(?<![@\w])(?:"
+    r"(?:https?://|www\.)[^\s<>\[\]{}\"']+"
+    r"|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}"
+    r"(?::\d{2,5})?(?:/[^\s<>\[\]{}\"']*)?"
+    r")",
+    re.IGNORECASE,
+)
 RESIDENT_ID_PATTERN = re.compile(r"(?<!\d)\d{6}[- ]?[1-4]\d{6}(?!\d)")
 CARD_PATTERN = re.compile(r"(?<!\d)(?:\d{4}[- ]?){3}\d{4}(?!\d)")
 ACCOUNT_PATTERN = re.compile(r"(?<!\d)\d{2,4}[- ]\d{2,6}[- ]\d{2,8}(?!\d)")
 EMAIL_PATTERN = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?![\w.-])")
 OFFICIAL_SHORT_CONTACTS = {"112", "118", "1332", "1394"}
+MAX_PHONE_CANDIDATES = 50
+MAX_URL_CANDIDATES = 20
+TRAILING_URL_PUNCTUATION = ".,;:!?\u2026\u3002\uff0c\uff01\uff1f)]}>\"'"
+NON_URL_FILE_SUFFIXES = {
+    "doc",
+    "docx",
+    "gif",
+    "jpeg",
+    "jpg",
+    "js",
+    "jsx",
+    "pdf",
+    "png",
+    "ppt",
+    "pptx",
+    "py",
+    "ts",
+    "tsx",
+    "txt",
+    "xls",
+    "xlsx",
+}
+
+
+def _format_domestic_phone_number(value: str) -> str:
+    digits = re.sub(r"\D", "", value)
+    if digits.startswith("02"):
+        prefix_length = 2
+    elif digits.startswith("050") and len(digits) >= 4:
+        prefix_length = 4
+    else:
+        prefix_length = 3
+
+    subscriber = digits[prefix_length:]
+    if len(subscriber) == 7:
+        middle, last = subscriber[:3], subscriber[3:]
+    elif len(subscriber) == 8:
+        middle, last = subscriber[:4], subscriber[4:]
+    else:
+        return value.strip().replace(" ", "-")
+    return f"{digits[:prefix_length]}-{middle}-{last}"
+
+
+def normalize_phone_candidate(value: str) -> str | None:
+    """Normalize one domestic phone value, rejecting surrounding free text."""
+
+    stripped = value.strip()
+    match = PHONE_PATTERN.fullmatch(stripped)
+    return _format_domestic_phone_number(match.group(0)) if match else None
+
+
+def extract_phone_candidates(text: str) -> list[str]:
+    """Return ordered, de-duplicated phone candidates before OCR text masking."""
+
+    candidates: list[str] = []
+    seen: set[str] = set()
+    for match in PHONE_PATTERN.finditer(text):
+        candidate = _format_domestic_phone_number(match.group(0))
+        if candidate in seen:
+            continue
+        seen.add(candidate)
+        candidates.append(candidate)
+        if len(candidates) >= MAX_PHONE_CANDIDATES:
+            break
+    return candidates
+
+
+def normalize_url_candidate(value: str) -> str | None:
+    """Normalize an HTTP(S) URL without inventing paths or query values."""
+
+    candidate = value.strip().rstrip(TRAILING_URL_PUNCTUATION)
+    if not candidate:
+        return None
+    has_explicit_location = bool(
+        re.match(r"^(?:https?://|www\.)", candidate, re.IGNORECASE)
+    )
+    if (
+        not has_explicit_location
+        and candidate.rsplit(".", 1)[-1].casefold() in NON_URL_FILE_SUFFIXES
+    ):
+        return None
+    if not re.match(r"^https?://", candidate, re.IGNORECASE):
+        candidate = f"https://{candidate}"
+
+    try:
+        parsed = urlsplit(candidate)
+        port = parsed.port
+    except ValueError:
+        return None
+    if parsed.scheme.casefold() not in {"http", "https"} or not parsed.hostname:
+        return None
+    if parsed.username or parsed.password:
+        return None
+    if "." not in parsed.hostname:
+        return None
+
+    try:
+        hostname = parsed.hostname.encode("idna").decode("ascii").casefold()
+    except UnicodeError:
+        return None
+    host = f"[{hostname}]" if ":" in hostname else hostname
+    default_port = (parsed.scheme.casefold() == "http" and port == 80) or (
+        parsed.scheme.casefold() == "https" and port == 443
+    )
+    netloc = host if port is None or default_port else f"{host}:{port}"
+    return urlunsplit(
+        (parsed.scheme.casefold(), netloc, parsed.path, parsed.query, "")
+    )
+
+
+def extract_url_candidates(text: str) -> list[str]:
+    """Return ordered, normalized URL candidates before OCR text reuse."""
+
+    candidates: list[str] = []
+    seen: set[str] = set()
+    for match in URL_PATTERN.finditer(text):
+        candidate = normalize_url_candidate(match.group(0))
+        if not candidate or candidate in seen:
+            continue
+        seen.add(candidate)
+        candidates.append(candidate)
+        if len(candidates) >= MAX_URL_CANDIDATES:
+            break
+    return candidates
 
 
 def _mask_account_number(match: re.Match[str]) -> str:

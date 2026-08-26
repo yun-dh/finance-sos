@@ -5,6 +5,7 @@ frontend/.env*
 frontend/.env.local
 frontend/tsconfig.tsbuildinfo
 backend/.pytest_cache/
+backend/.venv/
 .env
 .env.*
 !.env.example

@@ -17,7 +17,7 @@ def write_case_fixture(tmp_path, case_id: str, features: list[str]) -> None:
         "case_summary": f"{' '.join(features)} 관련 공식 자료 기반 사례입니다.",
         "flow": ["연락", "요구", "피해"],
         "features": features,
-        "source_url": f"https://official.example/{case_id}",
+        "source_url": f"https://www.fsc.go.kr/{case_id}",
         "institution": "공식기관",
         "published_at": "2026-01-01",
         "source_type": "공식 수법 안내",
@@ -40,7 +40,7 @@ def write_guidance_fixture(
         "document_id": document_id,
         "title": f"{document_id} 안내",
         "institution": "공식기관",
-        "source_url": f"https://official.example/{document_id}",
+        "source_url": f"https://www.fsc.go.kr/{document_id}",
         "verified_at": "2026-08-09",
         "guidance_chunks": [
             {
@@ -82,7 +82,7 @@ def test_retrieval_query_combines_answers_and_masked_ocr() -> None:
 
 def test_retriever_returns_matching_official_document(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/smishing",
+        "source_url": "https://www.fsc.go.kr/smishing",
         "institution": "공식기관",
         "title": "스미싱 대응 안내",
         "published_at": "2026-01-01",
@@ -101,13 +101,13 @@ def test_retriever_returns_matching_official_document(tmp_path) -> None:
 
     assert len(results) == 1
     assert results[0].title == "스미싱 대응 안내"
-    assert results[0].source_url == "https://official.example/smishing"
+    assert results[0].source_url == "https://www.fsc.go.kr/smishing"
     assert results[0].similarity > 0
 
 
 def test_retriever_returns_one_result_per_official_source(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/smishing",
+        "source_url": "https://www.fsc.go.kr/smishing",
         "institution": "공식기관",
         "title": "스미싱·큐싱 공격 대응",
         "content": [
@@ -124,12 +124,12 @@ def test_retriever_returns_one_result_per_official_source(tmp_path) -> None:
     results = retriever.search("스미싱 링크 악성 앱 설치 큐싱 QR코드", top_k=3)
 
     assert len(results) == 1
-    assert results[0].source_url == "https://official.example/smishing"
+    assert results[0].source_url == "https://www.fsc.go.kr/smishing"
 
 
 def test_retriever_uses_case_summary_instead_of_response_guidance(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/phishing",
+        "source_url": "https://www.fsc.go.kr/phishing",
         "institution": "공식기관",
         "title": "기관 사칭 송금 유도 사례",
         "case_summary": "기관을 사칭해 긴급함을 강조하고 송금을 유도하는 유형입니다.",
@@ -152,7 +152,7 @@ def test_retriever_uses_case_summary_instead_of_response_guidance(tmp_path) -> N
 
 def test_retriever_excludes_documents_not_marked_as_similar_cases(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/evidence",
+        "source_url": "https://www.fsc.go.kr/evidence",
         "institution": "공식기관",
         "title": "피해 신고 증빙자료 안내",
         "include_in_similar_cases": False,
@@ -173,7 +173,7 @@ def test_retriever_excludes_documents_not_marked_as_similar_cases(tmp_path) -> N
 
 def test_guidance_retriever_can_include_documents_excluded_from_similar_cases(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/evidence",
+        "source_url": "https://www.fsc.go.kr/evidence",
         "institution": "공식기관",
         "title": "피해 신고 증빙자료 안내",
         "include_in_similar_cases": False,
@@ -191,7 +191,7 @@ def test_guidance_retriever_can_include_documents_excluded_from_similar_cases(tm
     results = retriever.search("이체내역서 신고 증빙자료", top_k=1)
 
     assert len(results) == 1
-    assert results[0].source_url == "https://official.example/evidence"
+    assert results[0].source_url == "https://www.fsc.go.kr/evidence"
 
 
 def test_guidance_search_filters_by_topic_and_situation(tmp_path) -> None:
@@ -240,7 +240,7 @@ def test_guidance_search_uses_general_stop_only_when_specific_topic_is_missing(t
 
 def test_legacy_unfiltered_search_keeps_tfidf_similarity_semantics(tmp_path) -> None:
     source = {
-        "source_url": "https://official.example/smishing",
+        "source_url": "https://www.fsc.go.kr/smishing",
         "institution": "공식기관",
         "title": "스미싱 대응 안내",
         "published_at": "2026-01-01",
@@ -276,6 +276,36 @@ def test_guidance_query_adds_concrete_victim_response_terms() -> None:
     assert "이체내역서" in query
     assert "비밀번호" in query
     assert "원격제어" in query
+
+
+def test_guidance_query_does_not_add_bank_transfer_terms_for_cash_request() -> None:
+    query = build_guidance_query(
+        AnalyzeRequest(
+            situation="suspicious",
+            answers={"financial_loss": "cash_or_asset"},
+            ocr_text="기관 직원에게 현금 전달",
+        )
+    )
+
+    assert "현금 직접 전달 중단" in query
+    assert "이체내역서 결제내역" not in query
+
+
+def test_guidance_query_maps_structured_answers_to_specific_response_terms() -> None:
+    query = build_guidance_query(
+        AnalyzeRequest(
+            situation="victimized",
+            answers={
+                "exposed_info": ["identity_document"],
+                "device_status": "phone_abnormal",
+                "trade_status": "delivery_missing",
+            },
+        )
+    )
+
+    assert "개인정보노출자 사고예방시스템" in query
+    assert "휴대전화 재설정 초기화" in query
+    assert "상품 미배송" in query
 
 
 def test_guidance_topics_cover_combined_victim_actions() -> None:
@@ -455,3 +485,103 @@ def test_case_retriever_finds_phone_hijacking_pattern_from_ocr() -> None:
 
     assert results[0].case_id == "fsc_phone_hijacking_001"
     assert "전화 가로채기" in results[0].matched_features
+
+
+def test_case_retriever_uses_structured_profile_to_separate_shared_link_patterns(tmp_path) -> None:
+    write_case_fixture(tmp_path, "delivery", ["문자·메신저", "택배·배송", "링크"])
+    write_case_fixture(tmp_path, "wedding", ["문자·메신저", "청첩장", "링크"])
+
+    results = retrieval_module.CaseRetriever(tmp_path).search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={"digital_action": ["link_clicked"]},
+            ocr_text="택배 배송조회 링크를 받았습니다.",
+        ),
+        top_k=2,
+    )
+
+    assert [result.case_id for result in results] == ["delivery", "wedding"]
+    assert "유인 수법 · 택배·배송" in results[0].matched_profile
+
+
+def test_case_retriever_returns_no_case_for_channel_only_normal_input() -> None:
+    results = retrieval_module.CaseRetriever().search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["phone"],
+            answers={
+                "financial_loss": "none",
+                "exposed_info": ["none"],
+                "requested_action": ["none"],
+            },
+        ),
+        top_k=3,
+    )
+
+    assert results == []
+
+
+def test_contact_list_family_names_do_not_trigger_family_impersonation_cases() -> None:
+    request = AnalyzeRequest(
+        situation="victimized",
+        channels=["phone"],
+        answers={
+            "financial_loss": "none",
+            "exposed_info": ["none"],
+            "requested_action": ["none"],
+        },
+        ocr_text=(
+            "최근 통화 엄마 휴대전화 아빠 휴대전화 박준수 휴대전화 "
+            "[전화번호] [전화번호]"
+        ),
+    )
+
+    assert "가족·지인 사칭" not in retrieval_module.case_features_for(request)
+    assert retrieval_module.CaseRetriever().search(request) == []
+
+
+def test_family_terms_require_scam_context_before_matching_impersonation() -> None:
+    request = AnalyzeRequest(
+        situation="suspicious",
+        channels=["message"],
+        ocr_text="엄마라며 휴대폰이 고장났으니 비밀로 하고 급히 송금해달라고 했어요.",
+    )
+
+    assert "가족·지인 사칭" in retrieval_module.case_features_for(request)
+    assert (
+        retrieval_module.CaseRetriever().search(request)[0].case_id
+        == "fsc_family_impersonation_001"
+    )
+
+
+def test_trade_harm_ocr_matches_missing_delivery_without_structured_trade_answer() -> None:
+    request = AnalyzeRequest(
+        situation="victimized",
+        channels=["other"],
+        answers={"financial_loss": "transfer"},
+        ocr_text="대금을 보냈지만 상품이 오지 않고 판매자가 연락을 끊었어요.",
+    )
+
+    features = retrieval_module.case_features_for(request)
+    assert "상품 미배송" in features
+    assert "판매자 연락 두절" in features
+    assert (
+        retrieval_module.CaseRetriever().search(request)[0].case_id
+        == "police_shopping_mall_001"
+    )
+
+
+def test_case_catalog_has_reviewed_structured_profiles() -> None:
+    for path in retrieval_module.DEFAULT_CASES_DIR.glob("*.json"):
+        source = json.loads(path.read_text(encoding="utf-8"))
+        for case in source["cases"]:
+            assert case["verified_at"]
+            assert set(case["profile"]) == {
+                "contact_channels",
+                "impersonated_entities",
+                "lures",
+                "requested_actions",
+                "outcomes",
+            }
+            assert any(case["profile"].values())

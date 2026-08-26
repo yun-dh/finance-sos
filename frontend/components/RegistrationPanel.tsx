@@ -31,10 +31,12 @@ const EMPTY_REPORT_INPUT: DamageReportInput = {
   currentSituation: '',
   evidenceMaterials: [],
 }
+const EMPTY_PHONE_CANDIDATES: string[] = []
 
 interface RegistrationPanelProps {
   answers: RegistrationAnswers
   analysis: AnalysisResult | null
+  initialPhone?: string
 }
 
 type OperationState = 'idle' | 'success' | 'error'
@@ -75,8 +77,15 @@ function localDateStamp(date: Date): string {
   return `${year}${month}${day}`
 }
 
-export default function RegistrationPanel({ answers, analysis }: RegistrationPanelProps) {
-  const [reportInput, setReportInput] = useState<DamageReportInput>(EMPTY_REPORT_INPUT)
+export default function RegistrationPanel({
+  answers,
+  analysis,
+  initialPhone = '',
+}: RegistrationPanelProps) {
+  const [reportInput, setReportInput] = useState<DamageReportInput>(() => ({
+    ...EMPTY_REPORT_INPUT,
+    phone: initialPhone,
+  }))
   const [counterpartyConfirmed, setCounterpartyConfirmed] = useState(false)
   const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [copyState, setCopyState] = useState<OperationState>('idle')
@@ -89,6 +98,7 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
     () => countMaskedSensitiveData(analysis?.ocr_text),
     [analysis?.ocr_text],
   )
+  const phoneCandidates = analysis?.ocr_phone_candidates ?? EMPTY_PHONE_CANDIDATES
   const reportDraft = useMemo(
     () => createDamageReportDraft(answers, reportInput),
     [answers, reportInput],
@@ -192,7 +202,7 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
             </p>
           )}
           <p className={styles.noticeDetail}>
-            감지 개수만 표시하며 가려지기 전 번호는 복원하지 않습니다. OCR에서 발견한 값을 상대방 정보로 자동 지정하지도 않습니다.
+            OCR 원문 전체는 계속 가립니다. 아래 전화번호 후보는 상대방 번호라고 자동 판단한 값이 아니므로, 원본 사진과 대조한 뒤 직접 선택해주세요.
           </p>
         </div>
       </section>
@@ -229,17 +239,51 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
               placeholder="직접 확인한 이름·닉네임·아이디"
             />
           </label>
-          <label>
-            <span>상대방 전화번호</span>
-            <input
-              type="tel"
-              inputMode="tel"
-              autoComplete="off"
-              value={reportInput.phone}
-              onChange={event => updateReportInput('phone', event.target.value)}
-              placeholder="직접 확인한 경우에만 입력"
-            />
-          </label>
+          <div className={styles.phoneField}>
+            <label htmlFor="counterparty-phone">
+              <span>상대방 전화번호</span>
+              <input
+                id="counterparty-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                value={reportInput.phone}
+                onChange={event => updateReportInput('phone', event.target.value)}
+                placeholder="직접 확인한 경우에만 입력"
+              />
+            </label>
+            {phoneCandidates.length > 0 && (
+              <fieldset className={styles.phoneCandidates}>
+                <legend>사진에서 읽은 전화번호 후보</legend>
+                <p>
+                  모르는 번호나 의심되는 번호를 원본 사진에서 확인한 뒤 선택하세요. 선택하면 위 입력란에 자동으로 들어갑니다.
+                </p>
+                <div className={styles.phoneCandidateList}>
+                  {phoneCandidates.map(candidate => (
+                    <label key={candidate}>
+                      <input
+                        type="radio"
+                        name="ocr-phone-candidate"
+                        value={candidate}
+                        checked={reportInput.phone === candidate}
+                        onChange={() => updateReportInput('phone', candidate)}
+                      />
+                      <span>{candidate}</span>
+                    </label>
+                  ))}
+                </div>
+                {phoneCandidates.includes(reportInput.phone) && (
+                  <button
+                    type="button"
+                    className={styles.clearCandidateButton}
+                    onClick={() => updateReportInput('phone', '')}
+                  >
+                    후보 선택 해제
+                  </button>
+                )}
+              </fieldset>
+            )}
+          </div>
           <label>
             <span>상대방 계좌번호</span>
             <input

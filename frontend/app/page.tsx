@@ -3,8 +3,10 @@
 import { useState, useEffect, useRef } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import ImagePreviewGallery from '../components/ImagePreviewGallery'
+import ExternalChecksPanel from '../components/ExternalChecksPanel'
 import RegistrationPanel from '../components/RegistrationPanel'
 import { requestAnalysis, type AnalysisResult } from '../lib/api'
+import { getAdaptiveQuestionIds } from '../lib/question-planner'
 
 type Screen = 'home' | 'upload' | 'questions' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
@@ -180,6 +182,15 @@ const CONDITIONAL_QUESTIONS = {
   },
 } satisfies Record<string, Question>
 
+const QUESTIONS_BY_ID: Record<string, Question> = {
+  ...Object.fromEntries(COMMON_QUESTIONS.map(question => [question.id, question])),
+  [DIGITAL_QUESTION.id]: DIGITAL_QUESTION,
+  [PHONE_QUESTION.id]: PHONE_QUESTION,
+  [APP_QUESTION.id]: APP_QUESTION,
+  [TRADE_QUESTION.id]: TRADE_QUESTION,
+  ...Object.fromEntries(Object.values(CONDITIONAL_QUESTIONS).map(question => [question.id, question])),
+}
+
 function answerValues(answers: Answers, key: string): string[] {
   const value = answers[key]
   return Array.isArray(value) ? value : value ? [value] : []
@@ -221,40 +232,7 @@ function hasDeviceCompromise(answers: Answers): boolean {
 }
 
 function getQuestions(situation: SituationType, channels: IntakeChannel[], answers: Answers): Question[] {
-  const questions = [...COMMON_QUESTIONS]
-  const hasDigitalChannel = channels.some(channel => ['message', 'email', 'web_qr'].includes(channel))
-  const hasContactChannel = channels.some(channel => channel !== 'other')
-
-  if (situation === 'suspicious') {
-    if (hasDigitalChannel) questions.push(DIGITAL_QUESTION)
-    if (hasContactChannel) questions.push(PHONE_QUESTION)
-    if (channels.includes('app')) questions.push(APP_QUESTION)
-    if (channels.includes('social_trade')) questions.push(TRADE_QUESTION)
-  }
-
-  const hasFinancialLoss = hasAnswer(answers, 'financial_loss', 'transfer', 'payment', 'cash_or_asset')
-  const hasSensitiveExposure = hasSensitiveInfoExposure(answers)
-  const hasRiskyDigitalAction = hasAnswer(
-    answers,
-    'digital_action',
-    'link_clicked',
-    'qr_scanned',
-    'attachment_opened',
-    'app_downloaded',
-  ) || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
-  const hasRiskyRequest = hasMeaningfulSelection(answers, 'requested_action')
-
-  // 피해 흐름은 연락 경로를 다시 묻지 않고, 앱·원격제어를 선택한 경우에만
-  // 기기 관련 질문을 추가해 질문 수를 최소화한다.
-  if (situation === 'victimized' && hasAnswer(answers, 'requested_action', 'app_or_remote')) {
-    questions.push(APP_QUESTION)
-  }
-  if (hasFinancialLoss) questions.push(CONDITIONAL_QUESTIONS.transactionTiming)
-  if (hasSensitiveExposure) questions.push(CONDITIONAL_QUESTIONS.infoDelivery)
-  if (hasRiskyDigitalAction) questions.push(CONDITIONAL_QUESTIONS.deviceStatus)
-  if (hasFinancialLoss || hasRiskyRequest) questions.push(CONDITIONAL_QUESTIONS.additionalDemand)
-
-  return questions
+  return getAdaptiveQuestionIds(situation, channels, answers).map(id => QUESTIONS_BY_ID[id])
 }
 
 function deriveResult(situation: SituationType, answers: Answers): 'urgent' | 'caution' | 'unclear' {
@@ -270,13 +248,15 @@ function deriveResult(situation: SituationType, answers: Answers): 'urgent' | 'c
   ) || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
   const hasRiskyRequest = hasMeaningfulSelection(answers, 'requested_action')
   const hasVictimizedDeviceCompromise = hasDeviceCompromise(answers)
+  const hasTradeHarm = hasAnswer(answers, 'trade_status', 'payment_sent', 'delivery_missing', 'seller_disappeared')
+  const hasOffPlatformDemand = hasAnswer(answers, 'trade_status', 'seller_off_platform')
   const hasLegacyVictim = answers['transfer'] === '네, 보냈어요' || answers['personal_info'] === '네, 입력했어요'
   const hasLegacySuspicion = answers['link'] === '네, 했어요'
     || answers['personal_info'] === '네, 요구했어요'
     || answers['impersonation'] === '네, 그런 것 같아요'
 
-  if (hasFinancialLoss || hasSensitiveExposure || (situation === 'victimized' && (hasVictimizedDeviceCompromise || hasLegacyVictim))) return 'urgent'
-  if ([hasRiskyDigitalAction, hasRiskyRequest, hasLegacySuspicion].filter(Boolean).length >= 2) return 'caution'
+  if (hasFinancialLoss || hasSensitiveExposure || hasTradeHarm || (situation === 'victimized' && (hasVictimizedDeviceCompromise || hasLegacyVictim))) return 'urgent'
+  if (hasOffPlatformDemand || [hasRiskyDigitalAction, hasRiskyRequest, hasLegacySuspicion].filter(Boolean).length >= 2) return 'caution'
   return 'unclear'
 }
 
@@ -794,6 +774,8 @@ function UploadScreen({
                 업로드 전에 <strong>주민등록번호, 계좌 비밀번호</strong> 등
                 민감한 개인정보가 포함되어 있는지 확인해 주세요.
                 가능하면 해당 부분을 가리거나 지운 후 올려주세요.
+                {' '}사진에서 읽은 URL과 전화번호 후보는 정규화한 뒤
+                Google Web Risk와 NAVER 검색 API에 보조 조회합니다.
               </p>
             </div>
 
@@ -900,10 +882,14 @@ function UploadScreen({
                 <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
                   {extraFields.map(({ key, label, value, set, placeholder }) => (
                     <div key={key}>
-                      <label style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+                      <label
+                        htmlFor={`additional-${key}`}
+                        style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#475569', marginBottom: 6 }}
+                      >
                         {label}
                       </label>
                       <input
+                        id={`additional-${key}`}
                         type="text"
                         value={value}
                         onChange={e => set(e.target.value)}
@@ -924,10 +910,14 @@ function UploadScreen({
                     </div>
                   ))}
                   <div>
-                    <label style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+                    <label
+                      htmlFor="additional-description"
+                      style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#475569', marginBottom: 6 }}
+                    >
                       상황 설명
                     </label>
                     <textarea
+                      id="additional-description"
                       value={extraText}
                       onChange={e => setExtraText(e.target.value)}
                       placeholder="상대방이 무엇을 요구했는지 간단히 적어주세요"
@@ -1251,6 +1241,7 @@ function ResultsScreen({
   answers,
   analysis,
   analysisError,
+  initialPhone,
   onRestart,
   onHome,
 }: {
@@ -1258,6 +1249,7 @@ function ResultsScreen({
   answers: Answers
   analysis: AnalysisResult | null
   analysisError: boolean
+  initialPhone?: string
   onRestart: () => void
   onHome: () => void
 }) {
@@ -1313,7 +1305,10 @@ function ResultsScreen({
       : '',
   ].filter(Boolean)
 
-  const signals = analysis?.signals.map(signal => signal.title) ?? fallbackSignals
+  const signals = analysis?.signals ?? fallbackSignals.map(title => ({
+    title,
+    description: '입력하신 답변을 기준으로 우선 확인해야 하는 항목이에요.',
+  }))
 
   const similarCases = analysis?.similar_cases.map(item => ({
     caseId: item.case_id,
@@ -1321,19 +1316,13 @@ function ResultsScreen({
     desc: item.description,
     flow: item.flow ?? [],
     matchedFeatures: item.matched_features ?? [],
+    matchedProfile: item.matched_profile ?? [],
     sourceType: item.source_type,
     sourceUrl: item.source_url,
     institution: item.institution,
     publishedAt: item.published_at,
-  })) ?? (situation === 'victimized'
-    ? [
-        { caseId: undefined, title: '메신저 피싱', desc: '가족·지인을 사칭해 급하게 송금을 요청하는 수법이에요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
-        { caseId: undefined, title: '보이스 피싱', desc: '검찰·경찰을 사칭해 계좌 이동을 요구하는 수법이에요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
-      ]
-    : [
-        { caseId: undefined, title: '스미싱', desc: '택배·공공기관 문자로 악성 링크를 클릭하게 유도해요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
-        { caseId: undefined, title: '파밍', desc: '가짜 사이트로 유도해 금융 정보를 빼가는 수법이에요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
-      ])
+    similarity: item.similarity,
+  })) ?? []
 
   const actions = analysis?.actions.map((action, index) => ({
     priority: index + 1,
@@ -1522,12 +1511,12 @@ function ResultsScreen({
         {/* Section 1: Signals */}
         {signals.length > 0 && (
           <section style={{ marginBottom: 48 }}>
-            <h3 style={sectionTitle}>확인된 의심 신호</h3>
+            <h3 style={sectionTitle}>위험도 판단 근거</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {signals.map(sig => (
-                <div key={sig} style={{
+                <div key={`${sig.title}-${sig.description}`} style={{
                   display: 'flex',
-                  alignItems: 'center',
+                  alignItems: 'flex-start',
                   gap: 12,
                   padding: '14px 18px',
                   backgroundColor: '#FFFFFF',
@@ -1541,33 +1530,61 @@ function ResultsScreen({
                     backgroundColor: level === 'urgent' ? '#EF4444' : '#F59E0B',
                     flexShrink: 0,
                   }} />
-                  <span style={{ fontSize: 17, color: '#1E293B' }}>{sig}</span>
+                  <div>
+                    <div style={{ fontSize: 17, color: '#1E293B', fontWeight: 700, lineHeight: 1.5 }}>
+                      {sig.title}
+                    </div>
+                    <p style={{ margin: '4px 0 0', fontSize: 15, color: '#64748B', lineHeight: 1.65 }}>
+                      {sig.description}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
           </section>
         )}
 
-        {analysis?.ocr_text && (
+        {(analysis?.ocr_phone_candidates?.length ?? 0) > 0 && (
           <section style={{ marginBottom: 48 }}>
-            <h3 style={sectionTitle}>자료에서 읽은 내용</h3>
+            <h3 style={sectionTitle}>사진에서 확인한 번호 후보</h3>
             <div style={{
               padding: '18px 20px',
               backgroundColor: '#F8FAFC',
               border: '1px solid #E2E8F0',
               borderRadius: 12,
-              whiteSpace: 'pre-wrap',
               fontSize: 15,
               color: '#475569',
               lineHeight: 1.7,
             }}>
-              {analysis.ocr_text}
-              <p style={{ margin: '12px 0 0', fontSize: 13, color: '#94A3B8' }}>
-                개인정보는 화면에 표시하기 전에 가려졌어요. OCR 결과는 참고용이며 원본 자료를 대신하지 않아요.
+              <p style={{ margin: '0 0 12px' }}>
+                OCR에서 전화번호 형태로 읽힌 값만 표시해요. 통화목록에서 연락처 이름으로만 표시된 항목은 번호가 이미지에 없어 포함할 수 없어요.
+              </p>
+              <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: 0, padding: 0, listStyle: 'none' }}>
+                {analysis?.ocr_phone_candidates?.map(phone => (
+                  <li
+                    key={phone}
+                    style={{
+                      padding: '8px 12px',
+                      color: '#12348F',
+                      backgroundColor: '#EEF3FF',
+                      border: '1px solid #C7D7FE',
+                      borderRadius: 999,
+                      fontSize: 15,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {phone}
+                  </li>
+                ))}
+              </ul>
+              <p style={{ margin: '12px 0 0', fontSize: 13, color: '#64748B' }}>
+                연락처와 자동 대조한 결과가 아니므로, 실제로 모르는 번호인지 원본 사진에서 직접 확인해주세요.
               </p>
             </div>
           </section>
         )}
+
+        <ExternalChecksPanel checks={analysis?.external_checks ?? []} />
 
         {/* Section 2: Similar scam patterns and cases */}
         <section style={{ marginBottom: 48 }}>
@@ -1575,6 +1592,20 @@ function ResultsScreen({
           <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
             입력하신 내용과 공식 자료에서 공통으로 발견된 특징을 비교해 보여드려요.
           </p>
+          {similarCases.length === 0 ? (
+            <div style={{
+              padding: '20px 22px',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: 12,
+              color: '#475569',
+              fontSize: 15,
+              lineHeight: 1.7,
+            }}>
+              현재 입력과 충분히 겹치는 공식 사례를 찾지 못했어요. 비슷한 사례가 없다는 뜻이 아니라,
+              억지로 낮은 관련성의 사례를 보여주지 않는 상태예요.
+            </div>
+          ) : (
           <div style={{
             display: 'flex',
             flexDirection: 'row',
@@ -1604,19 +1635,26 @@ function ResultsScreen({
                 }}>
                   {c.title}
                 </div>
+                {typeof c.similarity === 'number' && (
+                  <p style={{ margin: '-2px 0 8px', fontSize: 12, color: '#64748B', fontWeight: 700 }}>
+                    매칭 점수 {Math.round(c.similarity * 100)} / 100 · 사기 확률이 아닙니다
+                  </p>
+                )}
                 {(c.sourceType || c.institution || c.publishedAt) && (
                   <p style={{ margin: '-2px 0 10px', fontSize: 12, color: '#94A3B8', lineHeight: 1.4 }}>
                     {[c.sourceType, c.institution, c.publishedAt].filter(Boolean).join(' · ')}
                   </p>
                 )}
                 <p style={{ margin: 0, fontSize: 16, color: '#334155', lineHeight: 1.65 }}>{c.desc}</p>
-                {c.matchedFeatures.length > 0 && (
+                {(c.matchedProfile.length > 0 || c.matchedFeatures.length > 0) && (
                   <div style={{ marginTop: 16 }}>
                     <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: '#64748B' }}>
                       유사한 이유
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {c.matchedFeatures.map(feature => (
+                      {[...c.matchedProfile, ...c.matchedFeatures.filter(feature => (
+                        !c.matchedProfile.some(profile => profile.includes(feature))
+                      ))].map(feature => (
                         <span key={`${c.caseId ?? c.title}-${feature}`} style={{
                           padding: '4px 8px',
                           borderRadius: 6,
@@ -1686,6 +1724,7 @@ function ResultsScreen({
               </div>
             ))}
           </div>
+          )}
         </section>
 
         {/* Section 3: Urgent action (single emphasis button) */}
@@ -1839,6 +1878,53 @@ function ResultsScreen({
           </div>
         </section>
 
+        {situation === 'victimized' && (
+          <section style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 20,
+            padding: '24px 28px',
+            marginBottom: 48,
+            color: '#FFFFFF',
+            backgroundColor: '#12348F',
+            borderRadius: 14,
+          }}>
+            <div>
+              <p style={{ margin: '0 0 5px', fontSize: 13, fontWeight: 800, color: '#BFDBFE' }}>
+                신고 준비
+              </p>
+              <h3 style={{ margin: 0, fontSize: 20, lineHeight: 1.45 }}>
+                증거 목록과 피해 신고 내용 초안을 준비할 수 있어요
+              </h3>
+              <p style={{ margin: '7px 0 0', fontSize: 14, lineHeight: 1.6, color: 'rgba(255,255,255,0.82)' }}>
+                자동 신고가 아니라, 사실관계를 확인해 복사·다운로드하는 안전한 준비 단계예요.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('registration')
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
+              style={{
+                flexShrink: 0,
+                minHeight: 48,
+                padding: '10px 18px',
+                color: '#12348F',
+                backgroundColor: '#FFFFFF',
+                border: 'none',
+                borderRadius: 9,
+                fontSize: 15,
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              신고 준비 열기 →
+            </button>
+          </section>
+        )}
+
         {/* Section 4: Additional checks */}
         <section style={{
           padding: '24px 28px',
@@ -1855,8 +1941,7 @@ function ResultsScreen({
               '거래 은행 앱에서 최근 이체 내역을 확인하세요.',
               situation === 'victimized'
                 ? '비밀번호를 요구받은 경우 즉시 변경하세요.'
-                : '링크를 클릭했다면 해당 기기를 바이러스 검사하세요.',
-              '주변에 믿을 수 있는 사람과 함께 진행하세요.',
+                : '링크를 클릭했다면 1) Wi-Fi·데이터 끄기 2) 운영체제·공식 보안 앱 업데이트 3) 전체 검사를 순서대로 하세요. 앱 설치·권한 허용까지 했다면 금융거래를 멈추고 118에 상담하세요.',
             ].map(item => (
               <li key={item} style={{ fontSize: 16, color: '#475569', lineHeight: 1.6 }}>
                 {item}
@@ -1930,7 +2015,11 @@ function ResultsScreen({
             aria-labelledby="result-tab-registration"
             hidden={activeTab !== 'registration'}
           >
-            <RegistrationPanel answers={answers} analysis={analysis} />
+            <RegistrationPanel
+              answers={answers}
+              analysis={analysis}
+              initialPhone={initialPhone}
+            />
           </div>
         )}
       </div>
@@ -2076,6 +2165,7 @@ export default function App() {
       answers={answers}
       analysis={analysis}
       analysisError={analysisError}
+      initialPhone={intakeData.additionalInfo.phone}
       onRestart={goHome}
       onHome={goHome}
     />
