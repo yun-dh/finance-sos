@@ -103,32 +103,30 @@
     },
     {
       "case_id": "fsc_safety_account_001",
-      "title": "금융기관·수사기관 사칭 후 안전계좌 송금을 요구한 사례",
-      "case_summary": "금융기관이나 수사기관을 사칭하고 긴급함을 강조해 안전계좌로 송금하도록 유도하는 유형입니다.",
+      "title": "검사·금감원 사칭 후 모텔 투숙으로 고립을 유도한 사례",
+      "case_summary": "검사나 금융감독원을 사칭해 구속수사를 피하려면 혼자 숙박업소에 머물러야 한다고 요구하며 외부 도움을 차단하는 유형입니다.",
       "profile": {
         "fraud_family": ["institution_impersonation"],
-        "impersonated_entity": ["financial_institution", "law_enforcement"],
-        "lure": ["criminal_involvement", "asset_protection"],
+        "impersonated_entity": ["law_enforcement", "financial_institution"],
+        "lure": ["criminal_involvement"],
         "contact_channels": ["phone"],
-        "requested_actions": ["transfer_money"],
+        "requested_actions": [],
         "attack_techniques": ["impersonation", "social_engineering"],
-        "target_assets": ["money", "bank_account"],
-        "payment_methods": ["bank_transfer"],
+        "target_assets": [],
+        "payment_methods": [],
         "victim_actions": [],
         "compromise_states": [],
         "urgency_tactics": ["time_pressure", "fear", "authority_pressure"]
       },
       "flow": [
-        "금융기관·수사기관 사칭",
-        "긴급한 상황 연출",
-        "안전계좌 송금 요구"
+        "검사·금감원 사칭 연락",
+        "구속수사 회피를 이유로 혼자 숙박업소 투숙 요구",
+        "가족·지인과 분리해 외부 도움 차단"
       ],
       "features": [
         "전화",
-        "금융기관 사칭",
         "수사기관 사칭",
-        "긴급함·안전계좌",
-        "송금"
+        "통화 유지·비밀 유지"
       ],
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
@@ -137,25 +135,25 @@
     },
     {
       "case_id": "fsc_loan_fee_001",
-      "title": "대출 승인·상환을 빌미로 선입금을 요구한 사례",
-      "case_summary": "대출 상담이나 상환 절차를 빌미로 보증금·수수료·상환금을 먼저 보내도록 유도하는 유형입니다.",
+      "title": "대출 승인을 빌미로 공탁금·보증금 선입금을 요구한 사례",
+      "case_summary": "금융회사를 사칭해 대출 승인에 공탁금·보증금·보험료·예탁금이 필요하다고 속이고 먼저 이체를 요구하는 유형입니다.",
       "profile": {
         "fraud_family": ["loan_fraud"],
         "impersonated_entity": ["loan_provider"],
-        "lure": ["loan_approval", "loan_repayment", "low_interest_loan"],
+        "lure": ["loan_approval", "low_interest_loan"],
         "contact_channels": ["phone"],
-        "requested_actions": ["transfer_money", "repay_loan", "pay_fee"],
+        "requested_actions": ["transfer_money", "pay_fee"],
         "attack_techniques": ["impersonation", "social_engineering"],
-        "target_assets": ["money", "bank_account", "loan_account"],
-        "payment_methods": ["bank_transfer", "loan_payment"],
+        "target_assets": ["money", "bank_account"],
+        "payment_methods": ["bank_transfer"],
         "victim_actions": [],
         "compromise_states": [],
         "urgency_tactics": ["financial_pressure"]
       },
       "flow": [
-        "대출 상담원 사칭",
-        "승인·상환 절차를 이유로 선입금 요구",
-        "보증금·수수료 송금"
+        "금융회사·대출상담원 사칭",
+        "대출 승인에 공탁금·보증금 등이 필요하다고 주장",
+        "지정 계좌로 선입금 요구"
       ],
       "features": [
         "전화",
@@ -170,31 +168,30 @@
     },
     {
       "case_id": "fsc_family_impersonation_001",
-      "title": "가족·지인을 사칭해 비밀 송금을 요구한 사례",
-      "case_summary": "가족이나 지인을 사칭해 급한 사정을 설명하고 주변에 알리지 말라며 송금을 요구하는 유형입니다.",
+      "title": "AI로 조작한 자녀 목소리로 납치를 빙자해 송금을 요구한 사례",
+      "case_summary": "자녀 이름과 학교·학원 정보를 언급하고 AI로 조작한 자녀 목소리를 들려준 뒤 납치를 빙자해 금전을 요구하는 유형입니다.",
       "profile": {
         "fraud_family": ["family_impersonation"],
         "impersonated_entity": ["family_or_friend"],
         "lure": ["family_emergency"],
-        "contact_channels": ["messenger"],
+        "contact_channels": ["phone"],
         "requested_actions": ["transfer_money"],
         "attack_techniques": ["impersonation", "social_engineering"],
         "target_assets": ["money", "bank_account"],
         "payment_methods": ["bank_transfer"],
         "victim_actions": [],
         "compromise_states": [],
-        "urgency_tactics": ["time_pressure", "secrecy"]
+        "urgency_tactics": ["time_pressure", "fear", "threat"]
       },
       "flow": [
-        "가족·지인 사칭",
-        "급한 사정과 비밀 유지 요구",
-        "송금 요청"
+        "자녀 이름·학교 정보를 언급한 전화",
+        "AI로 조작한 자녀 목소리와 납치 상황 제시",
+        "통화를 유지한 채 금전 이체 요구"
       ],
       "features": [
-        "문자·메신저",
+        "전화",
         "가족·지인 사칭",
-        "긴급함·안전계좌",
-        "통화 유지·비밀 유지",
+        "납치·협박",
         "송금"
       ],
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",

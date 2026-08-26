@@ -27,11 +27,11 @@ def test_official_cases_have_structured_profiles() -> None:
 def test_structured_profiles_capture_core_case_dimensions() -> None:
     cases = {case.case_id: case for case in load_case_records()}
 
-    safety_account = cases["fsc_safety_account_001"].profile
-    assert "institution_impersonation" in safety_account.fraud_family
-    assert "law_enforcement" in safety_account.impersonated_entity
-    assert "transfer_money" in safety_account.requested_actions
-    assert "bank_transfer" in safety_account.payment_methods
+    isolation_case = cases["fsc_safety_account_001"].profile
+    assert "institution_impersonation" in isolation_case.fraud_family
+    assert "law_enforcement" in isolation_case.impersonated_entity
+    assert isolation_case.requested_actions == ()
+    assert "criminal_involvement" in isolation_case.lure
 
     malicious_app = cases["police_malicious_app_001"].profile
     assert "malicious_app" in malicious_app.attack_techniques

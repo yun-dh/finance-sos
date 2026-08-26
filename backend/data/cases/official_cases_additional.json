@@ -114,25 +114,25 @@
     },
     {
       "case_id": "fsc_overseas_payment_smishing_001",
-      "title": "해외결제 승인 문자를 빙자해 링크를 유도한 사례",
-      "case_summary": "해외결제가 승인됐다는 문자로 불안을 유발한 뒤 가짜 고객센터나 링크로 연결하는 유형입니다.",
+      "title": "해외결제 승인 문자 후 원격조정 악성 앱 설치를 유도한 사례",
+      "case_summary": "해외구매 승인 문자를 보낸 뒤 쇼핑몰 직원을 사칭해 구매내역 확인을 이유로 원격조정 악성 앱 설치를 유도하는 유형입니다.",
       "profile": {
         "fraud_family": ["payment_fraud"],
         "impersonated_entity": ["card_company"],
         "lure": ["payment_alert"],
         "contact_channels": ["sms"],
-        "requested_actions": ["click_link", "card_details", "credentials"],
-        "attack_techniques": ["impersonation", "smishing", "phishing_link", "fake_website", "payment_alert_spoofing"],
-        "target_assets": ["card", "identity", "credentials"],
+        "requested_actions": ["click_link", "install_app", "allow_permission"],
+        "attack_techniques": ["impersonation", "smishing", "phishing_link", "malicious_app", "remote_control", "payment_alert_spoofing"],
+        "target_assets": ["identity", "credentials", "mobile_device", "bank_account"],
         "payment_methods": [],
         "victim_actions": [],
         "compromise_states": [],
         "urgency_tactics": ["fear"]
       },
       "flow": [
-        "해외결제 승인 문자",
-        "결제 취소·확인 명목의 링크 유도",
-        "카드·개인정보 입력 요구"
+        "해외구매 승인내역 문자 또는 통화 유도",
+        "쇼핑몰 직원 사칭 후 구매내역 확인 명목 제시",
+        "원격조정 악성 앱 설치 유도"
       ],
       "features": ["문자·메신저", "허위 결제·카드사 사칭", "링크", "카드정보", "개인정보·인증정보"],
       "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
@@ -282,25 +282,25 @@
     },
     {
       "case_id": "police_investment_loss_recovery_001",
-      "title": "투자 손실보상·복구를 미끼로 다시 접근한 사례",
-      "case_summary": "기존 투자 피해자에게 손실을 복구해주겠다고 접근한 뒤 추가 금전이나 개인정보를 요구하는 유형입니다.",
+      "title": "리딩방 투자 손실보상을 미끼로 가상자산 투자를 권유한 사례",
+      "case_summary": "과거 리딩방 손실을 보상해주겠다고 접근해 가상자산 투자를 권유하는 유형입니다.",
       "profile": {
         "fraud_family": ["investment_fraud"],
         "impersonated_entity": ["investment_company"],
         "lure": ["loss_recovery", "compensation"],
         "contact_channels": ["phone", "messenger"],
-        "requested_actions": ["transfer_money", "identity_document"],
+        "requested_actions": ["crypto_transfer"],
         "attack_techniques": ["impersonation", "social_engineering"],
-        "target_assets": ["money", "identity", "credentials"],
-        "payment_methods": ["bank_transfer"],
+        "target_assets": ["crypto_asset"],
+        "payment_methods": ["crypto"],
         "victim_actions": [],
         "compromise_states": [],
         "urgency_tactics": ["high_return", "time_pressure"]
       },
       "flow": [
-        "기존 투자 피해자 선별",
-        "손실보상·투자복구 제안",
-        "추가 금전 또는 개인정보 요구"
+        "과거 리딩방 투자 손실을 언급하며 접근",
+        "손실보상 명목을 제시",
+        "가상자산 투자 권유"
       ],
       "features": ["전화", "문자·메신저", "투자·고수익", "손실보상·복구", "개인정보·인증정보"],
       "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
