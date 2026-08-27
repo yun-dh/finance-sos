@@ -2314,32 +2314,11 @@ function ResultsScreen({
           </p>
         </div>
 
-        {/* Restart */}
-        <div style={{ display: 'flex', gap: 12 }}>
+        <div>
           <button
-            onClick={onRestart}
+            onClick={onHome}
             style={{
-              flex: 1,
-              height: 56,
-              backgroundColor: '#FFFFFF',
-              color: '#334155',
-              border: '1.5px solid #E2E8F0',
-              borderRadius: 12,
-              fontSize: 16,
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontFamily: "'Noto Sans KR', sans-serif",
-              transition: 'border-color 0.15s',
-            }}
-            onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.borderColor = '#94A3B8'}
-            onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.borderColor = '#E2E8F0'}
-          >
-            처음부터 다시하기
-          </button>
-          <button
-            onClick={onRestart}
-            style={{
-              flex: 1,
+              width: '100%',
               height: 56,
               backgroundColor: '#1B4FD8',
               color: '#FFFFFF',
