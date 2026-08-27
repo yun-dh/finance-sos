@@ -1467,10 +1467,12 @@ function ExternalLookupResults({
   lookup,
   requested,
   analysisFailed,
+  order,
 }: {
   lookup?: AnalysisResult['external_lookup']
   requested: boolean
   analysisFailed: boolean
+  order?: number
 }) {
   const viewState = getExternalLookupViewState({ requested, analysisFailed, lookup })
   if (viewState === 'hidden') return null
@@ -1498,7 +1500,7 @@ function ExternalLookupResults({
   }
 
   return (
-    <section style={{ marginBottom: 48 }}>
+    <section style={{ marginBottom: 48, order }}>
       <h3 style={sectionTitle}>외부 안전성 조회</h3>
       <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
         외부 서비스의 최신 공개 정보와 위험 목록을 확인한 결과예요. 발견되지 않았다는 결과가 안전을 보장하지는 않아요.
@@ -1867,10 +1869,12 @@ function ResultsScreen({
           role={situation === 'victimized' ? 'tabpanel' : undefined}
           aria-labelledby={situation === 'victimized' ? 'result-tab-analysis' : undefined}
           hidden={situation === 'victimized' && activeTab !== 'analysis'}
+          style={{ display: 'flex', flexDirection: 'column' }}
         >
 
         {/* Summary banner */}
         <div style={{
+          order: RESULT_SECTION_ORDER.summary,
           backgroundColor: colors.bg,
           border: `1.5px solid ${colors.border}`,
           borderRadius: 16,
@@ -1924,6 +1928,29 @@ function ResultsScreen({
           </div>
         </div>
 
+        <section style={{ order: RESULT_SECTION_ORDER.immediate, marginBottom: 48 }}>
+          <h3 style={sectionTitle}>지금 당장 할 일</h3>
+          <div style={{
+            padding: '22px 24px',
+            backgroundColor: level === 'urgent' ? '#FEF2F2' : '#FFFFFF',
+            border: `1px solid ${level === 'urgent' ? '#FECACA' : '#E2E8F0'}`,
+            borderLeft: `4px solid ${level === 'urgent' ? '#EF4444' : '#1B4FD8'}`,
+            borderRadius: 12,
+          }}>
+            <div style={{ fontSize: 19, fontWeight: 800, color: '#0F1923', marginBottom: 6 }}>
+              {actions[0].label}
+            </div>
+            <p style={{ margin: 0, fontSize: 16, color: '#475569', lineHeight: 1.6 }}>
+              {actions[0].desc}
+            </p>
+            {actions[0].contact && (
+              <p style={{ margin: '12px 0 0', fontSize: 15, fontWeight: 800, color: '#1B4FD8' }}>
+                📞 {actions[0].contact}
+              </p>
+            )}
+          </div>
+        </section>
+
         {analysisError && (
           <div
             role="alert"
@@ -1944,8 +1971,9 @@ function ResultsScreen({
 
         {/* Section 1: Signals */}
         {signals.length > 0 && (
-          <section style={{ marginBottom: 48 }}>
-            <h3 style={sectionTitle}>확인된 의심 신호</h3>
+          <details style={{ order: RESULT_SECTION_ORDER.signals, marginBottom: 24, padding: '16px 18px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12 }}>
+            <summary style={{ cursor: 'pointer', fontSize: 16, fontWeight: 700, color: '#334155' }}>이렇게 판단한 이유 보기</summary>
+            <div style={{ marginTop: 16 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {signals.map(sig => (
                 <div key={sig} style={{
@@ -1968,13 +1996,15 @@ function ResultsScreen({
                 </div>
               ))}
             </div>
-          </section>
+            </div>
+          </details>
         )}
 
         {analysis?.ocr_text && (
-          <section style={{ marginBottom: 48 }}>
-            <h3 style={sectionTitle}>자료에서 읽은 내용</h3>
+          <details style={{ order: RESULT_SECTION_ORDER.ocr, marginBottom: 48, padding: '16px 18px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12 }}>
+            <summary style={{ cursor: 'pointer', fontSize: 16, fontWeight: 700, color: '#334155' }}>자료에서 읽은 내용 보기</summary>
             <div style={{
+              marginTop: 16,
               padding: '18px 20px',
               backgroundColor: '#F8FAFC',
               border: '1px solid #E2E8F0',
@@ -1989,17 +2019,18 @@ function ResultsScreen({
                 개인정보는 화면에 표시하기 전에 가려졌어요. OCR 결과는 참고용이며 원본 자료를 대신하지 않아요.
               </p>
             </div>
-          </section>
+          </details>
         )}
 
         <ExternalLookupResults
           lookup={analysis?.external_lookup}
           requested={externalLookupRequested}
           analysisFailed={analysisError}
+          order={RESULT_SECTION_ORDER.externalLookup}
         />
 
         {/* Section 2: Similar scam patterns and cases */}
-        <section style={{ marginBottom: 48 }}>
+        <section style={{ order: RESULT_SECTION_ORDER.similarCases, marginBottom: 48 }}>
           <h3 style={sectionTitle}>비슷한 사기 수법과 사례</h3>
           <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
             입력하신 내용과 공식 자료에서 공통으로 발견된 특징을 비교해 보여드려요.
@@ -2124,55 +2155,8 @@ function ResultsScreen({
           )}
         </section>
 
-        {/* Section 3: Urgent action (single emphasis button) */}
-        {level === 'urgent' && (
-          <div style={{
-            backgroundColor: '#EF4444',
-            borderRadius: 14,
-            padding: '28px 32px',
-            marginBottom: 48,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 24,
-          }}>
-            <div>
-              <p style={{ margin: '0 0 4px', fontSize: 14, color: 'rgba(255,255,255,0.8)', fontWeight: 500 }}>
-                지금 즉시
-              </p>
-              <p style={{ margin: 0, fontSize: 20, fontWeight: 800, color: '#FFFFFF' }}>
-                전기통신금융사기 통합대응단 · 금융회사에 연락하세요
-              </p>
-              <p style={{ margin: '6px 0 0', fontSize: 15, color: 'rgba(255,255,255,0.85)' }}>
-                금전 피해 직후일수록 지급정지 가능성이 높아요.
-              </p>
-            </div>
-            <a
-              href="tel:1394"
-              style={{
-                flexShrink: 0,
-                height: 56,
-                padding: '0 28px',
-                backgroundColor: '#FFFFFF',
-                color: '#EF4444',
-                border: 'none',
-                borderRadius: 10,
-                fontSize: 17,
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                textDecoration: 'none',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              1394 통합 신고·상담
-            </a>
-          </div>
-        )}
-
-        {/* Section 3: Response actions */}
-        <section style={{ marginBottom: 48 }}>
+        {/* Response details for the one priority action */}
+        <section style={{ order: RESULT_SECTION_ORDER.response, marginBottom: 48 }}>
           <h3 style={sectionTitle}>대응 방안</h3>
           <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
             아래 순서대로 추가 피해를 막고 필요한 기관에 확인하세요.
@@ -2277,6 +2261,7 @@ function ResultsScreen({
 
         {/* Section 4: Additional checks */}
         <section style={{
+          order: RESULT_SECTION_ORDER.additional,
           padding: '24px 28px',
           backgroundColor: '#F8FAFC',
           border: '1px solid #E2E8F0',
@@ -2303,6 +2288,7 @@ function ResultsScreen({
 
         {/* Disclaimer */}
         <div style={{
+          order: RESULT_SECTION_ORDER.disclaimer,
           padding: '16px 20px',
           backgroundColor: '#F8FAFC',
           borderRadius: 10,
@@ -2314,7 +2300,7 @@ function ResultsScreen({
           </p>
         </div>
 
-        <div>
+        <div style={{ order: RESULT_SECTION_ORDER.home }}>
           <button
             onClick={onHome}
             style={{
@@ -2360,6 +2346,19 @@ const sectionTitle: CSSProperties = {
   marginBottom: 16,
   letterSpacing: '-0.3px',
 }
+
+const RESULT_SECTION_ORDER = {
+  summary: 1,
+  immediate: 2,
+  response: 3,
+  externalLookup: 4,
+  similarCases: 5,
+  signals: 6,
+  ocr: 7,
+  additional: 8,
+  disclaimer: 9,
+  home: 10,
+} as const
 
 // ─── Root ─────────────────────────────────────────────────────────────────────
 export default function App() {
