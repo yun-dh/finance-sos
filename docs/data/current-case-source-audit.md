@@ -54,3 +54,37 @@ A record is **verified** only when the accessible official source text directly 
 3. Read each official PDF/card attachment. If it directly supports the record, mark it verified and record the evidence summary; otherwise replace the source or retire the record.
 4. Replace the three KISA records that are not supported by the current KISA page.
 5. Only after this baseline passes source validation, start adding new cases. Every new source will be entered in the provenance manifest before its case JSON is written.
+
+## 2026-08-27 duplicate merger decisions
+
+| Retired ID | Canonical ID | Decision |
+| --- | --- | --- |
+| kisa_oil_support_fake_pdf_001 | kisa_government_support_pdf_malware_001 | Both records use the same KISA source (nttId=72060) and describe government24/high-oil support SMS, a fake PDF viewer, and a second malicious app. The canonical record retains the shared searchable high-oil-support feature. |
+| kisa_hotel_booking_card_verification_001 | kisa_travel_booking_card_phishing_001 | Both records use the same KISA source (nttId=72049) and describe leaked lodging reservation information, hotel impersonation, payment or cancellation pretext, a similar URL, and card-information entry. |
+
+## 2026-08-27 quarantine decisions
+
+The following records were moved from the active RAG catalog to `backend/data/case_quarantine/unverified_cases.json`. Each retains its prior source URL and a review date, but is not eligible for similar-case retrieval until an official primary source directly supports its detailed flow.
+
+| Case IDs | Reason |
+| --- | --- |
+| kisa_parking_fine_quishing_001, kisa_recruitment_malicious_file_001, kisa_mobile_delivery_app_001 | The cited KISA general smishing/quishing page supports generic delivery/invitation and QR malware patterns, not the recorded specific variants. |
+| fsc_loan_refinance_fee_001, fsc_loan_repayment_account_001, fsc_gift_card_pin_001, fsc_insurance_refund_phishing_001 | The cited FSC 2023 source does not directly support these detailed flows under their recorded source URL. |
+| fsc_family_credit_card_001, fsc_phone_hijacking_001, fsc_fake_payment_remote_001 | The cited FSC webtoon attachment was not available as text evidence for the detailed flows. |
+| police_sim_swap_loan_001, police_messenger_romance_crypto_001, police_ticket_resale_offplatform_001, police_delivery_buyer_phishing_001 | The cited police card sources do not state these variants. |
+| police_fake_warrant_video_call_001, police_cash_pickup_financial_impersonation_001 | The cited police integrated-response card supports secrecy and fear in prosecutor impersonation, not the recorded fake-warrant/video-call or cash-pickup details. |
+
+## 2026-08-27 submission-gap coverage decisions
+
+The coverage rule is based on independently meaningful scenarios, not on creating several near-identical records from one warning page.
+
+| Coverage area | Active case ID | Official evidence decision |
+| --- | --- | --- |
+| 대포통장·현금수거책 모집 | police_cash_collector_high_pay_job_001 | New police case: high-pay job ad, financial-institution impersonation, and direct cash collection are all stated. |
+| 전세·허위매물 | police_jeonse_fake_contract_001 | New police enforcement case: internet false advertisements, recruited fake lessor/lessee, and forged lease contracts used for jeonse loans are stated. |
+| 불법사금융·불법추심 | fsc_illegal_lending_openchat_harassment_001 | New FSC support case: SNS open-chat lending, repeat borrowing/repayment, and dissemination threats using family contacts are stated. |
+| 피해환급 2차 사기 | kisa_crypto_refund_wallet_fee_001 | Existing KISA record directly describes KISA impersonation, crypto-loss refund promise, fabricated evidence, and wallet fee demand; tagged rather than duplicated. |
+| 기업 이메일 계정탈취 | kisa_erp_mailbox_hold_phishing_001 | Existing KISA record directly describes ERP/groupware/webmail impersonation, mailbox-hold lure, and credential phishing; tagged rather than converted into an unsupported invoice-change claim. |
+| AI·딥페이크 가족 사칭 | fsc_family_impersonation_001 | Existing FSC guidance directly describes AI-altered child voice, kidnapping pretext, and transfer demand; tagged rather than duplicated. |
+| 유심·모바일 결제 연계 피싱 | kisa_usim_search_redirect_001 | Existing KISA warning directly describes SIM-service search abuse and the mobile-payment risk of submitted authentication information; tagged as a warning. |
+| 로맨스스캠 | fsc_romance_cost_request_001 | Existing FSC incident material directly describes SNS/messenger relationship building and payment or investment requests; tagged rather than duplicated. |

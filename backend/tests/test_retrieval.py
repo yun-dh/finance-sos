@@ -436,12 +436,13 @@ def test_case_catalog_contains_expanded_official_patterns() -> None:
     case_ids = {case.case_id for case in cases}
 
     assert len(cases) >= 20
-    assert "fsc_phone_hijacking_001" in case_ids
+    assert "fsc_phone_hijacking_001" not in case_ids
+    assert "police_malicious_app_001" in case_ids
     assert "police_investment_fake_document_001" in case_ids
     assert "fsc_crypto_asset_001" in case_ids
 
 
-def test_case_retriever_finds_phone_hijacking_pattern_from_ocr() -> None:
+def test_case_retriever_does_not_return_quarantined_phone_hijacking_case() -> None:
     retriever = retrieval_module.CaseRetriever()
     results = retriever.search(
         AnalyzeRequest(
@@ -453,5 +454,5 @@ def test_case_retriever_finds_phone_hijacking_pattern_from_ocr() -> None:
         top_k=1,
     )
 
-    assert results[0].case_id == "fsc_phone_hijacking_001"
-    assert "전화 가로채기" in results[0].matched_features
+    assert results
+    assert results[0].case_id != "fsc_phone_hijacking_001"

@@ -1,0 +1,206 @@
+{
+  "cases": [
+    {
+      "case_id": "police_cash_collector_high_pay_job_001",
+      "title": "고액 아르바이트 광고로 모집한 보이스피싱 현금수거책",
+      "case_summary": "경찰청이 공개한 사례로, 고액 아르바이트 구인광고를 보고 가담한 사람이 저금리 대출 전환을 빌미로 준비된 현금을 수거하는 보이스피싱 현금수거책 역할을 수행했습니다.",
+      "profile": {
+        "fraud_family": [
+          "money_mule_recruitment"
+        ],
+        "impersonated_entity": [
+          "financial_institution"
+        ],
+        "lure": [
+          "job_offer",
+          "low_interest_loan"
+        ],
+        "contact_channels": [
+          "phone"
+        ],
+        "requested_actions": [
+          "cash_delivery"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "money"
+        ],
+        "payment_methods": [
+          "cash"
+        ],
+        "victim_actions": [
+          "cash_delivered"
+        ],
+        "compromise_states": [
+          "financial_loss"
+        ],
+        "urgency_tactics": [
+          "financial_pressure",
+          "time_pressure"
+        ]
+      },
+      "flow": [
+        "고액 아르바이트 구인광고로 현금수거 업무 가담자를 모집",
+        "금융기관을 사칭해 기존 대출 상환·저금리 전환을 안내",
+        "피해자가 준비한 현금을 수거책에게 직접 전달"
+      ],
+      "features": [
+        "고액 알바",
+        "현금수거책",
+        "저금리 대출 전환",
+        "대면 현금 전달"
+      ],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20210421160526316",
+      "institution": "경찰청",
+      "published_at": "2021-04-21",
+      "source_type": "경찰청 피해 사례",
+      "evidence_type": "observed_incident",
+      "evidence_summary": "고액알바 구인광고를 보고 가담한 현금수거책, 금융기관 사칭 전화의 저금리 대출 전환 안내, 피해자의 현금 전달을 원문에서 확인했습니다.",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27",
+      "coverage_tags": [
+        "money_mule_recruitment"
+      ]
+    },
+    {
+      "case_id": "police_jeonse_fake_contract_001",
+      "title": "인터넷 허위광고로 가짜 임대인·임차인을 모집한 전세대출 사기",
+      "case_summary": "경찰청 특별단속 사례로, 인터넷 허위광고로 가짜 임대인과 임차인을 모집하고 허위 전세계약서를 이용해 전세자금대출을 편취한 조직이 검거됐습니다.",
+      "profile": {
+        "fraud_family": [
+          "rental_fraud"
+        ],
+        "impersonated_entity": [
+          "seller"
+        ],
+        "lure": [
+          "rental_listing"
+        ],
+        "contact_channels": [
+          "marketplace"
+        ],
+        "requested_actions": [
+          "identity_document",
+          "transfer_money"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "fake_document"
+        ],
+        "target_assets": [
+          "identity",
+          "money",
+          "loan_account"
+        ],
+        "payment_methods": [
+          "bank_transfer",
+          "loan_payment"
+        ],
+        "victim_actions": [
+          "identity_shared",
+          "transfer_completed"
+        ],
+        "compromise_states": [
+          "financial_loss",
+          "account_or_loan_opened"
+        ],
+        "urgency_tactics": [
+          "financial_pressure"
+        ]
+      },
+      "flow": [
+        "인터넷 허위광고로 가짜 임대인·임차인을 모집",
+        "허위 전세계약서 작성과 전세대출 신청",
+        "금융기관 전세자금대출을 편취"
+      ],
+      "features": [
+        "전세사기",
+        "허위광고",
+        "가짜 임대인",
+        "가짜 임차인",
+        "허위 전세계약서"
+      ],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20230213105820327",
+      "institution": "경찰청",
+      "published_at": "2023-02-13",
+      "source_type": "공식 카드뉴스·검거 사례",
+      "evidence_type": "observed_incident",
+      "evidence_summary": "인터넷 허위광고, 가짜 임대인·임차인 모집, 허위 전세계약서를 이용한 전세자금대출 편취와 검거 사실을 원문에서 확인했습니다.",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27",
+      "coverage_tags": [
+        "rental_listing"
+      ]
+    },
+    {
+      "case_id": "fsc_illegal_lending_openchat_harassment_001",
+      "title": "SNS 오픈채팅 불법사금융 대출 뒤 가족·지인에게 피해사실을 유포한 불법추심",
+      "case_summary": "금융위원회 원스톱 지원 사례로, SNS 오픈채팅방에서 불법사금융을 이용한 뒤 반복 차입·상환이 이어지고, 대출 과정에서 제공한 사진과 가족·지인 연락처를 이용한 피해사실 유포형 불법추심이 발생했습니다.",
+      "profile": {
+        "fraud_family": [
+          "loan_fraud"
+        ],
+        "impersonated_entity": [],
+        "lure": [
+          "loan_approval"
+        ],
+        "contact_channels": [
+          "social"
+        ],
+        "requested_actions": [
+          "repay_loan"
+        ],
+        "attack_techniques": [
+          "social_engineering"
+        ],
+        "target_assets": [
+          "money",
+          "identity",
+          "loan_account"
+        ],
+        "payment_methods": [
+          "loan_payment",
+          "bank_transfer"
+        ],
+        "victim_actions": [
+          "transfer_completed",
+          "identity_shared"
+        ],
+        "compromise_states": [
+          "financial_loss",
+          "identity_exposed"
+        ],
+        "urgency_tactics": [
+          "threat",
+          "financial_pressure"
+        ]
+      },
+      "flow": [
+        "SNS 오픈채팅방에서 불법사금융업자에게 대출",
+        "상환과 재차입이 반복되며 피해금 확대",
+        "제공한 사진·가족·지인 연락처를 이용해 유포를 빌미로 불법추심"
+      ],
+      "features": [
+        "불법사금융",
+        "SNS 오픈채팅",
+        "재차입",
+        "가족·지인 연락처",
+        "불법추심"
+      ],
+      "source_url": "https://www.fsc.go.kr/edu/news/86898?curPage=&srchCtgry=&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2026-04-28",
+      "source_type": "공식 피해사례·행동요령",
+      "evidence_type": "observed_incident",
+      "evidence_summary": "SNS 오픈채팅 대출, 반복 상환·재차입, 대출 중 제공한 사진과 가족·지인 연락처를 이용한 유포형 불법추심을 원문 사례에서 확인했습니다.",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27",
+      "coverage_tags": [
+        "illegal_lending"
+      ]
+    }
+  ]
+}

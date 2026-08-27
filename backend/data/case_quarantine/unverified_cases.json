@@ -1,0 +1,1023 @@
+{
+  "cases": [
+    {
+      "case_id": "fsc_family_credit_card_001",
+      "title": "가족·지인 사칭 후 신용카드·신분증 정보를 요구한 사례",
+      "case_summary": "가족이나 지인을 사칭해 휴대전화 고장 같은 사정을 설명한 뒤 신분증이나 신용카드 정보를 요구하는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "family_impersonation"
+        ],
+        "impersonated_entity": [
+          "family_or_friend"
+        ],
+        "lure": [
+          "family_emergency"
+        ],
+        "contact_channels": [
+          "messenger"
+        ],
+        "requested_actions": [
+          "identity_document",
+          "card_details"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "identity",
+          "card"
+        ],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "time_pressure",
+          "fear"
+        ]
+      },
+      "flow": [
+        "가족·지인 사칭",
+        "휴대전화 고장 등 급한 사정 설명",
+        "신분증·신용카드 정보 요구"
+      ],
+      "features": [
+        "문자·메신저",
+        "가족·지인 사칭",
+        "개인정보·인증정보",
+        "카드정보"
+      ],
+      "source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2022-09-13",
+      "source_type": "공식 수법 안내",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "fsc_phone_hijacking_001",
+      "title": "간편대출 본인인증을 빙자한 전화 가로채기 앱",
+      "case_summary": "간편대출 본인인증을 이유로 링크에서 앱을 내려받게 하고, 이후 피해자의 통화를 사기 조직으로 연결하는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "loan_fraud"
+        ],
+        "impersonated_entity": [
+          "loan_provider"
+        ],
+        "lure": [
+          "loan_approval",
+          "identity_verification"
+        ],
+        "contact_channels": [
+          "sms"
+        ],
+        "requested_actions": [
+          "click_link",
+          "install_app"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "smishing",
+          "phishing_link",
+          "malicious_app",
+          "phone_hijacking"
+        ],
+        "target_assets": [
+          "mobile_device",
+          "phone_line",
+          "credentials"
+        ],
+        "payment_methods": [],
+        "victim_actions": [
+          "app_installed"
+        ],
+        "compromise_states": [
+          "device_compromised",
+          "phone_line_compromised"
+        ],
+        "urgency_tactics": [
+          "financial_pressure"
+        ]
+      },
+      "flow": [
+        "간편대출 본인인증 안내",
+        "링크에서 앱 다운로드·설치",
+        "피해자가 거는 전화 가로채기"
+      ],
+      "features": [
+        "문자·메신저",
+        "링크",
+        "앱 설치·원격제어",
+        "전화 가로채기",
+        "대출·수수료"
+      ],
+      "source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2022-09-13",
+      "source_type": "공식 수법 안내",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "fsc_fake_payment_remote_001",
+      "title": "허위 카드 결제 문자 후 원격제어 앱 설치를 유도한 사례",
+      "case_summary": "카드 결제가 완료됐다는 허위 문자를 보낸 뒤 수사기관을 사칭해 원격제어 앱 설치를 유도하고 금융정보에 접근하는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "payment_fraud"
+        ],
+        "impersonated_entity": [
+          "card_company",
+          "law_enforcement"
+        ],
+        "lure": [
+          "payment_alert",
+          "criminal_involvement"
+        ],
+        "contact_channels": [
+          "sms"
+        ],
+        "requested_actions": [
+          "click_link",
+          "install_app",
+          "allow_permission",
+          "remote_control"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "smishing",
+          "phishing_link",
+          "malicious_app",
+          "remote_control",
+          "payment_alert_spoofing"
+        ],
+        "target_assets": [
+          "card",
+          "mobile_device",
+          "credentials",
+          "bank_account"
+        ],
+        "payment_methods": [],
+        "victim_actions": [
+          "app_installed",
+          "permission_allowed",
+          "remote_control_allowed"
+        ],
+        "compromise_states": [
+          "device_compromised",
+          "financial_info_exposed"
+        ],
+        "urgency_tactics": [
+          "fear",
+          "authority_pressure"
+        ]
+      },
+      "flow": [
+        "허위 카드 결제 문자",
+        "명의도용을 빌미로 수사기관 사칭",
+        "원격제어 앱 설치와 금융정보 접근"
+      ],
+      "features": [
+        "문자·메신저",
+        "허위 결제·카드사 사칭",
+        "수사기관 사칭",
+        "앱 설치·원격제어",
+        "원격제어",
+        "개인정보·인증정보"
+      ],
+      "source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
+      "institution": "금융위원회·금융감독원",
+      "published_at": "2022-09-13",
+      "source_type": "공식 수법 안내",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.fsc.go.kr/no040104?cnId=1349&curPage=12&pastPage=12&srchKey=&srchText=",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "police_fake_warrant_video_call_001",
+      "title": "가짜 영장·사건서류를 보여주며 영상통화를 유도한 사례",
+      "case_summary": "수사기관을 사칭해 가짜 영장이나 사건서류를 제시하고 영상통화·본인확인을 요구하며 개인정보와 금융정보를 확보하려는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "institution_impersonation"
+        ],
+        "impersonated_entity": [
+          "law_enforcement"
+        ],
+        "lure": [
+          "criminal_involvement",
+          "identity_verification"
+        ],
+        "contact_channels": [
+          "phone",
+          "messenger"
+        ],
+        "requested_actions": [
+          "identity_document",
+          "credentials",
+          "remote_control"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "fake_document",
+          "social_engineering",
+          "remote_control"
+        ],
+        "target_assets": [
+          "identity",
+          "credentials",
+          "mobile_device"
+        ],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "authority_pressure",
+          "fear",
+          "secrecy"
+        ]
+      },
+      "flow": [
+        "수사기관 사칭 연락",
+        "가짜 영장·사건서류 제시",
+        "영상통화·신분증·금융정보 요구"
+      ],
+      "features": [
+        "전화",
+        "수사기관 사칭",
+        "가짜 공문서",
+        "영상통화",
+        "신분증"
+      ],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20260402132206882",
+      "institution": "경찰청",
+      "published_at": "2026-04-02",
+      "source_type": "경찰청 공식 사례 안내",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20260402132206882",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "fsc_loan_refinance_fee_001",
+      "title": "대환대출 승인을 빌미로 보증금·수수료 선입금을 요구한 사례",
+      "case_summary": "저금리 대환대출이나 한도 증액이 가능하다고 접근한 뒤 신용등급 조정비·보증료·수수료를 먼저 보내라고 요구하는 대출사기 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "loan_fraud"
+        ],
+        "impersonated_entity": [
+          "loan_provider",
+          "financial_institution"
+        ],
+        "lure": [
+          "loan_approval",
+          "low_interest_loan"
+        ],
+        "contact_channels": [
+          "phone",
+          "sms"
+        ],
+        "requested_actions": [
+          "pay_fee",
+          "transfer_money"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "money",
+          "loan_account"
+        ],
+        "payment_methods": [
+          "bank_transfer"
+        ],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "financial_pressure",
+          "time_pressure"
+        ]
+      },
+      "flow": [
+        "저금리·대환대출 제안",
+        "승인·신용조정 비용 제시",
+        "보증금·수수료 선입금 요구"
+      ],
+      "features": [
+        "전화",
+        "대출 상담원 사칭",
+        "대출·수수료",
+        "대환대출",
+        "보증금·수수료",
+        "송금"
+      ],
+      "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2023-07-13",
+      "source_type": "금융당국 소비자 경보",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "fsc_loan_repayment_account_001",
+      "title": "기존 대출 상환계좌 변경을 사칭해 송금을 유도한 사례",
+      "case_summary": "금융회사나 대부업체를 사칭해 연체·상환 문제를 알리고, 기존과 다른 계좌로 대출금을 상환하라고 요구하는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "loan_fraud"
+        ],
+        "impersonated_entity": [
+          "loan_provider",
+          "financial_institution"
+        ],
+        "lure": [
+          "loan_repayment"
+        ],
+        "contact_channels": [
+          "phone",
+          "sms"
+        ],
+        "requested_actions": [
+          "repay_loan",
+          "transfer_money"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "money",
+          "loan_account"
+        ],
+        "payment_methods": [
+          "loan_payment",
+          "bank_transfer"
+        ],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "threat",
+          "financial_pressure",
+          "time_pressure"
+        ]
+      },
+      "flow": [
+        "연체·상환 문제 문자 또는 전화",
+        "상환계좌 변경 안내",
+        "새 계좌로 대출금 송금 요구"
+      ],
+      "features": [
+        "문자·메신저",
+        "대출·수수료",
+        "대출 상환",
+        "계좌 변경",
+        "송금"
+      ],
+      "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2023-07-13",
+      "source_type": "금융당국 소비자 경보",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "fsc_gift_card_pin_001",
+      "title": "기관 사칭 후 상품권 구매와 핀번호 전달을 요구한 사례",
+      "case_summary": "수사기관·금융기관 등을 사칭해 자금 확인이나 손해 보상 절차라고 속이고 상품권을 구매한 뒤 번호를 전달하게 하는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "institution_impersonation"
+        ],
+        "impersonated_entity": [
+          "law_enforcement",
+          "financial_institution"
+        ],
+        "lure": [
+          "criminal_involvement",
+          "compensation"
+        ],
+        "contact_channels": [
+          "phone",
+          "messenger"
+        ],
+        "requested_actions": [
+          "voucher_pin"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "money"
+        ],
+        "payment_methods": [
+          "gift_card"
+        ],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "authority_pressure",
+          "secrecy",
+          "time_pressure"
+        ]
+      },
+      "flow": [
+        "기관 사칭 연락",
+        "상품권 구매 지시",
+        "핀번호·사진 전달 요구"
+      ],
+      "features": [
+        "전화",
+        "기관 사칭",
+        "현금·상품권·가상자산",
+        "상품권",
+        "핀번호",
+        "비밀 유지"
+      ],
+      "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2023-07-13",
+      "source_type": "금융당국 소비자 경보",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "kisa_parking_fine_quishing_001",
+      "title": "주정차 과태료 안내 QR코드로 가짜 납부 화면에 연결한 사례",
+      "case_summary": "주정차 위반이나 과태료 고지서처럼 보이는 QR코드를 스캔하게 한 뒤 가짜 납부 사이트에서 카드정보·개인정보 입력을 유도하는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "payment_fraud"
+        ],
+        "impersonated_entity": [
+          "public_agency"
+        ],
+        "lure": [
+          "government_policy",
+          "payment_alert"
+        ],
+        "contact_channels": [
+          "web_qr",
+          "sms"
+        ],
+        "requested_actions": [
+          "scan_qr",
+          "card_details",
+          "credentials"
+        ],
+        "attack_techniques": [
+          "quishing",
+          "impersonation",
+          "fake_website",
+          "phishing_link"
+        ],
+        "target_assets": [
+          "card",
+          "identity",
+          "credentials"
+        ],
+        "payment_methods": [
+          "card_payment"
+        ],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "fear",
+          "time_pressure"
+        ]
+      },
+      "flow": [
+        "과태료·고지서 안내",
+        "QR코드 스캔 유도",
+        "가짜 납부 화면에서 카드정보 입력 요구"
+      ],
+      "features": [
+        "웹사이트·QR코드",
+        "공공기관 사칭",
+        "과태료",
+        "QR코드",
+        "카드정보"
+      ],
+      "source_url": "https://www.kisa.or.kr/1020601",
+      "institution": "한국인터넷진흥원(KISA)",
+      "published_at": "2025-04-28",
+      "source_type": "공식 수법 안내",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.kisa.or.kr/1020601",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "kisa_recruitment_malicious_file_001",
+      "title": "채용·구직 안내 첨부파일로 악성 앱 설치를 유도한 사례",
+      "case_summary": "채용 담당자나 구직 플랫폼을 사칭해 이력서 확인·면접 안내 파일을 열도록 유도하고 악성 앱 설치나 인증정보 탈취로 이어지는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "malware_delivery"
+        ],
+        "impersonated_entity": [],
+        "lure": [
+          "identity_verification"
+        ],
+        "contact_channels": [
+          "sms",
+          "email",
+          "messenger"
+        ],
+        "requested_actions": [
+          "click_link",
+          "install_app",
+          "allow_permission"
+        ],
+        "attack_techniques": [
+          "smishing",
+          "phishing_link",
+          "malicious_app",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "mobile_device",
+          "credentials",
+          "identity"
+        ],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "curiosity",
+          "time_pressure"
+        ]
+      },
+      "flow": [
+        "채용·면접 안내 메시지",
+        "첨부파일·링크 실행 유도",
+        "악성 앱 설치 또는 인증정보 탈취"
+      ],
+      "features": [
+        "이메일",
+        "문자·메신저",
+        "첨부파일",
+        "앱 설치·원격제어",
+        "인증정보"
+      ],
+      "source_url": "https://www.kisa.or.kr/1020601",
+      "institution": "한국인터넷진흥원(KISA)",
+      "published_at": "2025-04-28",
+      "source_type": "공식 수법 안내",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.kisa.or.kr/1020601",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "police_sim_swap_loan_001",
+      "title": "휴대전화 개통·유심 변경을 빌미로 인증정보를 탈취한 사례",
+      "case_summary": "본인 명의 휴대전화가 개통되었거나 유심 변경이 필요하다고 속인 뒤 인증번호와 개인정보를 받아 계좌·대출을 부정 이용하려는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "institution_impersonation"
+        ],
+        "impersonated_entity": [
+          "public_agency",
+          "financial_institution"
+        ],
+        "lure": [
+          "identity_verification",
+          "criminal_involvement"
+        ],
+        "contact_channels": [
+          "phone",
+          "sms"
+        ],
+        "requested_actions": [
+          "verification_code",
+          "identity_document",
+          "install_app"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering",
+          "malicious_app"
+        ],
+        "target_assets": [
+          "phone_line",
+          "identity",
+          "credentials",
+          "loan_account"
+        ],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [
+          "phone_line_compromised",
+          "account_or_loan_opened"
+        ],
+        "urgency_tactics": [
+          "fear",
+          "authority_pressure"
+        ]
+      },
+      "flow": [
+        "휴대전화 개통·유심 변경 알림",
+        "명의도용 확인 명목 인증 요구",
+        "인증정보 탈취 후 계좌·대출 부정 이용"
+      ],
+      "features": [
+        "문자·메신저",
+        "명의도용",
+        "휴대전화 개통",
+        "인증번호",
+        "대출"
+      ],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20230831175858950",
+      "institution": "경찰청",
+      "published_at": "2023-08-31",
+      "source_type": "경찰청 피해 사례",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20230831175858950",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "police_messenger_romance_crypto_001",
+      "title": "메신저 친분 형성 뒤 가상자산 투자를 권유한 사례",
+      "case_summary": "메신저나 SNS에서 친분을 쌓은 뒤 안전한 거래소·고수익 투자라고 소개하고 가상자산 전송이나 투자금을 요구하는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "crypto_asset_fraud"
+        ],
+        "impersonated_entity": [],
+        "lure": [
+          "high_return"
+        ],
+        "contact_channels": [
+          "messenger",
+          "social"
+        ],
+        "requested_actions": [
+          "crypto_transfer",
+          "transfer_money"
+        ],
+        "attack_techniques": [
+          "social_engineering",
+          "fake_hts",
+          "fake_website"
+        ],
+        "target_assets": [
+          "crypto_asset",
+          "money"
+        ],
+        "payment_methods": [
+          "crypto",
+          "bank_transfer"
+        ],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "high_return",
+          "secrecy"
+        ]
+      },
+      "flow": [
+        "SNS·메신저에서 친분 형성",
+        "고수익 투자·거래소 소개",
+        "가상자산 전송 또는 투자금 입금 요구"
+      ],
+      "features": [
+        "문자·메신저",
+        "SNS·온라인 거래",
+        "투자·고수익",
+        "가상자산",
+        "고수익",
+        "투자"
+      ],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
+      "institution": "경찰청",
+      "published_at": "2024-05-13",
+      "source_type": "경찰청 투자사기 유형",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "police_ticket_resale_offplatform_001",
+      "title": "공연·스포츠 티켓 재판매를 미끼로 플랫폼 밖 송금을 유도한 사례",
+      "case_summary": "티켓이나 한정 상품 판매자처럼 접근해 안전결제 링크가 아닌 개인 계좌 송금을 요구하고, 입금 뒤 연락을 끊는 온라인 거래 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "online_trade_fraud"
+        ],
+        "impersonated_entity": [
+          "seller"
+        ],
+        "lure": [
+          "product_sale"
+        ],
+        "contact_channels": [
+          "social",
+          "marketplace",
+          "messenger"
+        ],
+        "requested_actions": [
+          "off_platform_payment",
+          "transfer_money",
+          "purchase_product"
+        ],
+        "attack_techniques": [
+          "off_platform_payment",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "money",
+          "product_payment"
+        ],
+        "payment_methods": [
+          "bank_transfer"
+        ],
+        "victim_actions": [
+          "payment_completed"
+        ],
+        "compromise_states": [
+          "financial_loss"
+        ],
+        "urgency_tactics": [
+          "time_pressure",
+          "curiosity"
+        ]
+      },
+      "flow": [
+        "티켓·한정상품 판매 게시글",
+        "개인 계좌 선입금 유도",
+        "입금 후 판매자 연락 두절"
+      ],
+      "features": [
+        "문자·메신저",
+        "SNS·온라인 거래",
+        "티켓",
+        "플랫폼 밖 결제",
+        "송금",
+        "판매자 연락두절"
+      ],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
+      "institution": "경찰청",
+      "published_at": "2024-05-13",
+      "source_type": "경찰청 온라인 거래 유형",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "police_delivery_buyer_phishing_001",
+      "title": "중고거래 구매자 사칭 후 배송·정산 링크를 보낸 사례",
+      "case_summary": "구매 의사가 있는 사람처럼 접근해 배송비 결제·판매대금 정산 링크를 보내고 가짜 결제 화면에서 카드정보나 계좌정보를 입력하게 하는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "online_trade_fraud"
+        ],
+        "impersonated_entity": [
+          "seller"
+        ],
+        "lure": [
+          "product_sale",
+          "payment_alert"
+        ],
+        "contact_channels": [
+          "marketplace",
+          "messenger"
+        ],
+        "requested_actions": [
+          "click_link",
+          "card_details",
+          "credentials"
+        ],
+        "attack_techniques": [
+          "phishing_link",
+          "fake_website",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "card",
+          "bank_account",
+          "credentials"
+        ],
+        "payment_methods": [
+          "card_payment"
+        ],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "time_pressure"
+        ]
+      },
+      "flow": [
+        "구매자 사칭 대화 시작",
+        "배송·정산 링크 전송",
+        "가짜 결제 화면에서 금융정보 입력 요구"
+      ],
+      "features": [
+        "문자·메신저",
+        "SNS·온라인 거래",
+        "구매자 사칭",
+        "정산 링크",
+        "가짜 사이트",
+        "카드정보"
+      ],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
+      "institution": "경찰청",
+      "published_at": "2024-05-13",
+      "source_type": "경찰청 온라인 거래 유형",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20240513142124598",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "fsc_insurance_refund_phishing_001",
+      "title": "보험금 환급·미청구 보험금 안내를 사칭한 사례",
+      "case_summary": "보험금 환급이나 미청구 보험금이 있다는 문자·전화로 접근해 링크 접속, 신분증·계좌정보·인증번호 입력을 요구하는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "institution_impersonation"
+        ],
+        "impersonated_entity": [
+          "financial_institution"
+        ],
+        "lure": [
+          "compensation",
+          "identity_verification"
+        ],
+        "contact_channels": [
+          "sms",
+          "phone"
+        ],
+        "requested_actions": [
+          "click_link",
+          "identity_document",
+          "verification_code"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "smishing",
+          "phishing_link",
+          "fake_website"
+        ],
+        "target_assets": [
+          "identity",
+          "bank_account",
+          "credentials"
+        ],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "curiosity",
+          "time_pressure"
+        ]
+      },
+      "flow": [
+        "보험금·환급금 안내",
+        "확인 링크 또는 전화 연결",
+        "신분증·계좌·인증정보 입력 요구"
+      ],
+      "features": [
+        "문자·메신저",
+        "보험금 환급",
+        "금융기관 사칭",
+        "링크",
+        "인증번호"
+      ],
+      "source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "institution": "금융위원회",
+      "published_at": "2023-07-13",
+      "source_type": "금융당국 소비자 경보",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.fsc.go.kr/po010101/80401?curPage=6&srchCtgry=1&srchKey=&srchText=",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "police_cash_pickup_financial_impersonation_001",
+      "title": "은행·수사기관 사칭 후 현금 수거책을 보낸 사례",
+      "case_summary": "계좌가 범죄에 연루됐거나 현금 점검이 필요하다고 속인 뒤 현금을 인출해 전달하라고 요구하고 수거책을 보내는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "institution_impersonation"
+        ],
+        "impersonated_entity": [
+          "financial_institution",
+          "law_enforcement"
+        ],
+        "lure": [
+          "criminal_involvement",
+          "asset_protection"
+        ],
+        "contact_channels": [
+          "phone"
+        ],
+        "requested_actions": [
+          "cash_delivery"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "money",
+          "bank_account"
+        ],
+        "payment_methods": [
+          "cash"
+        ],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "authority_pressure",
+          "fear",
+          "secrecy"
+        ]
+      },
+      "flow": [
+        "은행·수사기관 사칭 전화",
+        "계좌 점검·자금 보호 명목 현금 인출 지시",
+        "수거책에게 현금 전달 요구"
+      ],
+      "features": [
+        "전화",
+        "금융기관 사칭",
+        "수사기관 사칭",
+        "현금 전달",
+        "수거책"
+      ],
+      "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20260402132206882",
+      "institution": "경찰청",
+      "published_at": "2026-04-02",
+      "source_type": "경찰청 공식 사례 안내",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20260402132206882",
+      "reviewed_at": "2026-08-27"
+    },
+    {
+      "case_id": "kisa_mobile_delivery_app_001",
+      "title": "모바일 청첩장·택배 확인을 가장한 악성 앱 설치 사례",
+      "case_summary": "청첩장이나 배송 확인 화면처럼 보이는 링크를 통해 출처 불명 앱 설치와 접근 권한 허용을 유도해 휴대전화와 금융앱 정보를 노리는 유형입니다.",
+      "profile": {
+        "fraud_family": [
+          "malware_delivery"
+        ],
+        "impersonated_entity": [
+          "delivery_company"
+        ],
+        "lure": [
+          "invitation",
+          "delivery_notice"
+        ],
+        "contact_channels": [
+          "sms",
+          "messenger"
+        ],
+        "requested_actions": [
+          "click_link",
+          "install_app",
+          "allow_permission"
+        ],
+        "attack_techniques": [
+          "smishing",
+          "phishing_link",
+          "malicious_app"
+        ],
+        "target_assets": [
+          "mobile_device",
+          "credentials",
+          "bank_account"
+        ],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [
+          "curiosity"
+        ]
+      },
+      "flow": [
+        "청첩장·배송 안내 메시지",
+        "링크 접속 후 앱 설치 유도",
+        "접근 권한 허용으로 휴대전화 정보 탈취"
+      ],
+      "features": [
+        "문자·메신저",
+        "청첩장",
+        "택배",
+        "앱 설치·원격제어",
+        "권한 허용"
+      ],
+      "source_url": "https://www.kisa.or.kr/1020601",
+      "institution": "한국인터넷진흥원(KISA)",
+      "published_at": "2025-04-28",
+      "source_type": "공식 수법 안내",
+      "quarantine_reason": "현재 연결된 공식 원문에서 사례의 세부 공격 흐름을 직접 확인하지 못함",
+      "previous_source_url": "https://www.kisa.or.kr/1020601",
+      "reviewed_at": "2026-08-27"
+    }
+  ]
+}
