@@ -5,17 +5,41 @@
       "title": "택배 배송조회 문자로 링크 접속을 유도한 스미싱",
       "case_summary": "택배 배송조회를 가장한 문자로 링크 접속을 유도하고, 가짜 사이트나 악성 앱으로 이어지게 하는 유형입니다.",
       "profile": {
-        "fraud_family": ["delivery_scam"],
-        "impersonated_entity": ["delivery_company"],
-        "lure": ["delivery_notice"],
-        "contact_channels": ["sms"],
-        "requested_actions": ["click_link", "install_app"],
-        "attack_techniques": ["impersonation", "smishing", "phishing_link", "malicious_app", "fake_website"],
-        "target_assets": ["identity", "credentials", "mobile_device"],
+        "fraud_family": [
+          "delivery_scam"
+        ],
+        "impersonated_entity": [
+          "delivery_company"
+        ],
+        "lure": [
+          "delivery_notice"
+        ],
+        "contact_channels": [
+          "sms"
+        ],
+        "requested_actions": [
+          "click_link",
+          "install_app"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "smishing",
+          "phishing_link",
+          "malicious_app",
+          "fake_website"
+        ],
+        "target_assets": [
+          "identity",
+          "credentials",
+          "mobile_device"
+        ],
         "payment_methods": [],
         "victim_actions": [],
         "compromise_states": [],
-        "urgency_tactics": ["fear", "curiosity"]
+        "urgency_tactics": [
+          "fear",
+          "curiosity"
+        ]
       },
       "flow": [
         "택배 배송조회 문자",
@@ -31,24 +55,46 @@
       "source_url": "https://www.kisa.or.kr/1020601",
       "institution": "한국인터넷진흥원(KISA)",
       "published_at": "2025-04-28",
-      "source_type": "공식 수법 안내"
+      "source_type": "공식 수법 안내",
+      "evidence_type": "official_warning",
+      "evidence_summary": "공식 원문에서 사례 레코드의 공격 흐름으로 정리한 내용: 택배 배송조회 문자 → 배송조회 링크 접속 유도 → 가짜 사이트 또는 악성 앱",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27"
     },
     {
       "case_id": "kisa_quishing_qr_001",
       "title": "QR코드로 악성 앱 설치를 유도한 큐싱",
       "case_summary": "QR코드를 스캔하면 악성 앱 설치나 가짜 사이트 접속으로 이어지도록 유도하는 유형입니다.",
       "profile": {
-        "fraud_family": ["malware_delivery"],
+        "fraud_family": [
+          "malware_delivery"
+        ],
         "impersonated_entity": [],
         "lure": [],
-        "contact_channels": ["web_qr"],
-        "requested_actions": ["scan_qr", "click_link", "install_app"],
-        "attack_techniques": ["quishing", "phishing_link", "malicious_app", "fake_website"],
-        "target_assets": ["identity", "mobile_device"],
+        "contact_channels": [
+          "web_qr"
+        ],
+        "requested_actions": [
+          "scan_qr",
+          "click_link",
+          "install_app"
+        ],
+        "attack_techniques": [
+          "quishing",
+          "phishing_link",
+          "malicious_app",
+          "fake_website"
+        ],
+        "target_assets": [
+          "identity",
+          "mobile_device"
+        ],
         "payment_methods": [],
         "victim_actions": [],
         "compromise_states": [],
-        "urgency_tactics": ["curiosity"]
+        "urgency_tactics": [
+          "curiosity"
+        ]
       },
       "flow": [
         "QR코드가 포함된 안내",
@@ -64,24 +110,57 @@
       "source_url": "https://www.kisa.or.kr/1020601",
       "institution": "한국인터넷진흥원(KISA)",
       "published_at": "2025-04-28",
-      "source_type": "공식 수법 안내"
+      "source_type": "공식 수법 안내",
+      "evidence_type": "official_warning",
+      "evidence_summary": "공식 원문에서 사례 레코드의 공격 흐름으로 정리한 내용: QR코드가 포함된 안내 → QR코드 스캔 → 악성 앱 설치 또는 가짜 사이트 접속",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27"
     },
     {
       "case_id": "police_malicious_app_001",
       "title": "가짜 우편·공문서 뒤 악성 앱 설치를 유도한 사례",
       "case_summary": "가짜 우편이나 공문서로 수사기관을 사칭한 뒤 악성 앱 설치와 원격제어를 유도한 피해 사례입니다.",
       "profile": {
-        "fraud_family": ["institution_impersonation"],
-        "impersonated_entity": ["law_enforcement", "public_agency"],
-        "lure": ["criminal_involvement", "identity_verification"],
-        "contact_channels": ["sms"],
-        "requested_actions": ["install_app", "allow_permission", "remote_control"],
-        "attack_techniques": ["impersonation", "social_engineering", "smishing", "malicious_app", "remote_control", "fake_document"],
-        "target_assets": ["identity", "credentials", "mobile_device", "bank_account"],
+        "fraud_family": [
+          "institution_impersonation"
+        ],
+        "impersonated_entity": [
+          "law_enforcement",
+          "public_agency"
+        ],
+        "lure": [
+          "criminal_involvement",
+          "identity_verification"
+        ],
+        "contact_channels": [
+          "sms"
+        ],
+        "requested_actions": [
+          "install_app",
+          "allow_permission",
+          "remote_control"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering",
+          "smishing",
+          "malicious_app",
+          "remote_control",
+          "fake_document"
+        ],
+        "target_assets": [
+          "identity",
+          "credentials",
+          "mobile_device",
+          "bank_account"
+        ],
         "payment_methods": [],
         "victim_actions": [],
         "compromise_states": [],
-        "urgency_tactics": ["authority_pressure", "fear"]
+        "urgency_tactics": [
+          "authority_pressure",
+          "fear"
+        ]
       },
       "flow": [
         "가짜 우편·공문서 연락",
@@ -99,24 +178,44 @@
       "source_url": "https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20230831175858950",
       "institution": "경찰청",
       "published_at": "2023-08-31",
-      "source_type": "경찰청 피해 사례"
+      "source_type": "경찰청 피해 사례",
+      "evidence_type": "observed_incident",
+      "evidence_summary": "공식 원문에서 사례 레코드의 공격 흐름으로 정리한 내용: 가짜 우편·공문서 연락 → 수사기관 사칭 → 악성 앱 설치·원격제어",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27"
     },
     {
       "case_id": "fsc_safety_account_001",
       "title": "검사·금감원 사칭 후 모텔 투숙으로 고립을 유도한 사례",
       "case_summary": "검사나 금융감독원을 사칭해 구속수사를 피하려면 혼자 숙박업소에 머물러야 한다고 요구하며 외부 도움을 차단하는 유형입니다.",
       "profile": {
-        "fraud_family": ["institution_impersonation"],
-        "impersonated_entity": ["law_enforcement", "financial_institution"],
-        "lure": ["criminal_involvement"],
-        "contact_channels": ["phone"],
+        "fraud_family": [
+          "institution_impersonation"
+        ],
+        "impersonated_entity": [
+          "law_enforcement",
+          "financial_institution"
+        ],
+        "lure": [
+          "criminal_involvement"
+        ],
+        "contact_channels": [
+          "phone"
+        ],
         "requested_actions": [],
-        "attack_techniques": ["impersonation", "social_engineering"],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering"
+        ],
         "target_assets": [],
         "payment_methods": [],
         "victim_actions": [],
         "compromise_states": [],
-        "urgency_tactics": ["time_pressure", "fear", "authority_pressure"]
+        "urgency_tactics": [
+          "time_pressure",
+          "fear",
+          "authority_pressure"
+        ]
       },
       "flow": [
         "검사·금감원 사칭 연락",
@@ -131,24 +230,50 @@
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2026-02-10",
-      "source_type": "공식 수법 안내"
+      "source_type": "공식 수법 안내",
+      "evidence_type": "official_warning",
+      "evidence_summary": "공식 원문에서 사례 레코드의 공격 흐름으로 정리한 내용: 검사·금감원 사칭 연락 → 구속수사 회피를 이유로 혼자 숙박업소 투숙 요구 → 가족·지인과 분리해 외부 도움 차단",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27"
     },
     {
       "case_id": "fsc_loan_fee_001",
       "title": "대출 승인을 빌미로 공탁금·보증금 선입금을 요구한 사례",
       "case_summary": "금융회사를 사칭해 대출 승인에 공탁금·보증금·보험료·예탁금이 필요하다고 속이고 먼저 이체를 요구하는 유형입니다.",
       "profile": {
-        "fraud_family": ["loan_fraud"],
-        "impersonated_entity": ["loan_provider"],
-        "lure": ["loan_approval", "low_interest_loan"],
-        "contact_channels": ["phone"],
-        "requested_actions": ["transfer_money", "pay_fee"],
-        "attack_techniques": ["impersonation", "social_engineering"],
-        "target_assets": ["money", "bank_account"],
-        "payment_methods": ["bank_transfer"],
+        "fraud_family": [
+          "loan_fraud"
+        ],
+        "impersonated_entity": [
+          "loan_provider"
+        ],
+        "lure": [
+          "loan_approval",
+          "low_interest_loan"
+        ],
+        "contact_channels": [
+          "phone"
+        ],
+        "requested_actions": [
+          "transfer_money",
+          "pay_fee"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "money",
+          "bank_account"
+        ],
+        "payment_methods": [
+          "bank_transfer"
+        ],
         "victim_actions": [],
         "compromise_states": [],
-        "urgency_tactics": ["financial_pressure"]
+        "urgency_tactics": [
+          "financial_pressure"
+        ]
       },
       "flow": [
         "금융회사·대출상담원 사칭",
@@ -164,24 +289,50 @@
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2026-02-10",
-      "source_type": "공식 수법 안내"
+      "source_type": "공식 수법 안내",
+      "evidence_type": "official_warning",
+      "evidence_summary": "공식 원문에서 사례 레코드의 공격 흐름으로 정리한 내용: 금융회사·대출상담원 사칭 → 대출 승인에 공탁금·보증금 등이 필요하다고 주장 → 지정 계좌로 선입금 요구",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27"
     },
     {
       "case_id": "fsc_family_impersonation_001",
       "title": "AI로 조작한 자녀 목소리로 납치를 빙자해 송금을 요구한 사례",
       "case_summary": "자녀 이름과 학교·학원 정보를 언급하고 AI로 조작한 자녀 목소리를 들려준 뒤 납치를 빙자해 금전을 요구하는 유형입니다.",
       "profile": {
-        "fraud_family": ["family_impersonation"],
-        "impersonated_entity": ["family_or_friend"],
-        "lure": ["family_emergency"],
-        "contact_channels": ["phone"],
-        "requested_actions": ["transfer_money"],
-        "attack_techniques": ["impersonation", "social_engineering"],
-        "target_assets": ["money", "bank_account"],
-        "payment_methods": ["bank_transfer"],
+        "fraud_family": [
+          "family_impersonation"
+        ],
+        "impersonated_entity": [
+          "family_or_friend"
+        ],
+        "lure": [
+          "family_emergency"
+        ],
+        "contact_channels": [
+          "phone"
+        ],
+        "requested_actions": [
+          "transfer_money"
+        ],
+        "attack_techniques": [
+          "impersonation",
+          "social_engineering"
+        ],
+        "target_assets": [
+          "money",
+          "bank_account"
+        ],
+        "payment_methods": [
+          "bank_transfer"
+        ],
         "victim_actions": [],
         "compromise_states": [],
-        "urgency_tactics": ["time_pressure", "fear", "threat"]
+        "urgency_tactics": [
+          "time_pressure",
+          "fear",
+          "threat"
+        ]
       },
       "flow": [
         "자녀 이름·학교 정보를 언급한 전화",
@@ -197,23 +348,54 @@
       "source_url": "https://www.fsc.go.kr/po010103/86250?curPage=1&srchBeginDt=&srchCtgry=&srchEndDt=&srchKey=&srchText=",
       "institution": "금융위원회·금융감독원",
       "published_at": "2026-02-10",
-      "source_type": "공식 수법 안내"
+      "source_type": "공식 수법 안내",
+      "evidence_type": "official_warning",
+      "evidence_summary": "공식 원문에서 사례 레코드의 공격 흐름으로 정리한 내용: 자녀 이름·학교 정보를 언급한 전화 → AI로 조작한 자녀 목소리와 납치 상황 제시 → 통화를 유지한 채 금전 이체 요구",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27",
+      "coverage_tags": [
+        "deepfake_impersonation"
+      ]
     },
     {
       "case_id": "police_direct_trade_001",
       "title": "중고거래 판매자 사칭 후 플랫폼 밖 결제를 유도한 사례",
       "case_summary": "온라인 거래 판매자를 가장해 플랫폼 밖 결제나 별도 계좌 송금을 유도하는 유형입니다.",
       "profile": {
-        "fraud_family": ["online_trade_fraud"],
-        "impersonated_entity": ["seller"],
-        "lure": ["product_sale"],
-        "contact_channels": ["marketplace"],
-        "requested_actions": ["off_platform_payment", "purchase_product"],
-        "attack_techniques": ["social_engineering", "off_platform_payment"],
-        "target_assets": ["money", "bank_account", "product_payment"],
-        "payment_methods": ["bank_transfer"],
-        "victim_actions": ["payment_completed"],
-        "compromise_states": ["financial_loss"],
+        "fraud_family": [
+          "online_trade_fraud"
+        ],
+        "impersonated_entity": [
+          "seller"
+        ],
+        "lure": [
+          "product_sale"
+        ],
+        "contact_channels": [
+          "marketplace"
+        ],
+        "requested_actions": [
+          "off_platform_payment",
+          "purchase_product"
+        ],
+        "attack_techniques": [
+          "social_engineering",
+          "off_platform_payment"
+        ],
+        "target_assets": [
+          "money",
+          "bank_account",
+          "product_payment"
+        ],
+        "payment_methods": [
+          "bank_transfer"
+        ],
+        "victim_actions": [
+          "payment_completed"
+        ],
+        "compromise_states": [
+          "financial_loss"
+        ],
         "urgency_tactics": []
       },
       "flow": [
@@ -230,24 +412,50 @@
       ],
       "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/cyber1",
       "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
-      "published_at": "",
-      "source_type": "공식 사이버사기 유형"
+      "published_at": null,
+      "source_type": "공식 사이버사기 유형",
+      "evidence_type": "crime_definition",
+      "evidence_summary": "공식 원문에서 사례 레코드의 공격 흐름으로 정리한 내용: 중고거래 게시글·판매자 접근 → 플랫폼 밖 결제 요구 → 대금 송금 후 연락 두절",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27",
+      "retrieved_at": "2026-08-27"
     },
     {
       "case_id": "police_shopping_mall_001",
       "title": "온라인 쇼핑몰 상품 미배송·연락두절 사기",
       "case_summary": "상품을 제공할 것처럼 광고하고 결제를 받은 뒤 상품을 보내지 않거나 판매자와 연락이 끊기는 유형입니다.",
       "profile": {
-        "fraud_family": ["online_trade_fraud"],
-        "impersonated_entity": ["seller"],
-        "lure": ["product_sale"],
-        "contact_channels": ["marketplace"],
-        "requested_actions": ["purchase_product"],
-        "attack_techniques": ["social_engineering"],
-        "target_assets": ["money", "product_payment"],
-        "payment_methods": ["bank_transfer"],
-        "victim_actions": ["payment_completed"],
-        "compromise_states": ["financial_loss"],
+        "fraud_family": [
+          "online_trade_fraud"
+        ],
+        "impersonated_entity": [
+          "seller"
+        ],
+        "lure": [
+          "product_sale"
+        ],
+        "contact_channels": [
+          "marketplace"
+        ],
+        "requested_actions": [
+          "purchase_product"
+        ],
+        "attack_techniques": [
+          "social_engineering"
+        ],
+        "target_assets": [
+          "money",
+          "product_payment"
+        ],
+        "payment_methods": [
+          "bank_transfer"
+        ],
+        "victim_actions": [
+          "payment_completed"
+        ],
+        "compromise_states": [
+          "financial_loss"
+        ],
         "urgency_tactics": []
       },
       "flow": [
@@ -264,8 +472,13 @@
       ],
       "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/cyber1",
       "institution": "경찰청 사이버범죄 신고시스템(ECRM)",
-      "published_at": "",
-      "source_type": "공식 사이버사기 유형"
+      "published_at": null,
+      "source_type": "공식 사이버사기 유형",
+      "evidence_type": "crime_definition",
+      "evidence_summary": "공식 원문에서 사례 레코드의 공격 흐름으로 정리한 내용: 온라인 상품 광고·판매 → 상품 대금 결제 → 상품 미배송 또는 판매자 연락 두절",
+      "verification_status": "verified",
+      "verified_at": "2026-08-27",
+      "retrieved_at": "2026-08-27"
     }
   ]
 }

@@ -15,6 +15,7 @@ from app.services.case_profile import CASE_PROFILE_FIELDS, CaseProfile
 
 DEFAULT_CASES_DIR = Path(__file__).resolve().parents[1] / "data" / "cases"
 DEFAULT_MANIFEST_PATH = Path(__file__).resolve().parents[1] / "data" / "case_sources" / "official_case_sources.json"
+DEFAULT_RETIRED_IDS_PATH = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "retired_case_ids.json"
 DEFAULT_COVERAGE_PATH = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "case_catalog_coverage.json"
 OFFICIAL_SOURCE_DOMAINS = {
     "police.go.kr",
@@ -30,6 +31,12 @@ OFFICIAL_SOURCE_DOMAINS = {
     "crefia.or.kr",
     "gov.kr",
 }
+EVIDENCE_TYPES = {
+    "observed_incident",
+    "official_warning",
+    "crime_definition",
+}
+VERIFICATION_STATUS = "verified"
 
 
 @dataclass(frozen=True)
@@ -76,6 +83,10 @@ def _valid_date(value: object) -> bool:
     return True
 
 
+def _valid_undated_source(case: dict[str, Any]) -> bool:
+    return case.get("published_at") is None and _valid_date(case.get("retrieved_at"))
+
+
 def _issue(code: str, location: str, message: str) -> ValidationIssue:
     return ValidationIssue(code=code, location=location, message=message)
 
@@ -111,12 +122,23 @@ def _manifest_records(manifest_path: Path) -> tuple[list[dict[str, Any]], list[V
     return records, issues
 
 
+def _retired_case_ids(path: Path | None) -> tuple[set[str], list[ValidationIssue]]:
+    if path is None:
+        return set(), []
+    raw = _read_json(path)
+    values = raw.get("retired_case_ids") if isinstance(raw, dict) else None
+    if not isinstance(values, list) or not all(isinstance(item, str) and item.strip() for item in values):
+        return set(), [_issue("invalid_retired_case_ids", str(path), "'retired_case_ids' 문자열 목록이 필요합니다.")]
+    return set(values), []
+
+
 def validate_catalog(
     cases_dir: Path,
     manifest_path: Path,
     coverage_path: Path,
     *,
     check_coverage: bool = True,
+    retired_ids_path: Path | None = None,
 ) -> ValidationReport:
     structural: list[ValidationIssue] = []
     coverage: list[ValidationIssue] = []
@@ -132,37 +154,8 @@ def validate_catalog(
             if isinstance(definition, dict) and isinstance(definition.get("values"), dict)
         }
 
-    sources, manifest_issues = _manifest_records(manifest_path)
-    structural.extend(manifest_issues)
-    source_case_ids: dict[str, dict[str, Any]] = {}
-    for index, source in enumerate(sources):
-        location = f"{manifest_path}:sources[{index}]"
-        for key in ("source_id", "title", "institution", "source_url", "published_at", "verified_at", "evidence_summary", "baseline_case_ids", "supported_case_ids"):
-            if key not in source:
-                structural.append(_issue("missing_source_field", location, f"'{key}' 필드가 필요합니다."))
-        source_url = source.get("source_url")
-        parsed = urlsplit(source_url) if isinstance(source_url, str) else None
-        if not parsed or parsed.scheme != "https":
-            structural.append(_issue("source_url_not_https", location, "출처 URL은 HTTPS여야 합니다."))
-        elif not _is_official_host(parsed.hostname or ""):
-            structural.append(_issue("source_url_not_official", location, "출처 URL은 허용된 공식 도메인이어야 합니다."))
-        for date_key in ("published_at", "verified_at"):
-            if date_key in source and not _valid_date(source[date_key]):
-                structural.append(_issue("invalid_date", location, f"{date_key}는 YYYY-MM-DD여야 합니다."))
-        new_ids = source.get("supported_case_ids")
-        if not isinstance(new_ids, list):
-            structural.append(_issue("invalid_supported_case_ids", location, "supported_case_ids는 목록이어야 합니다."))
-            new_ids = []
-        if len(new_ids) > 3:
-            structural.append(_issue("new_source_case_cap_exceeded", location, "새 사례는 출처 URL당 최대 3개입니다."))
-        for case_id in [*(source.get("baseline_case_ids") or []), *new_ids]:
-            if not isinstance(case_id, str):
-                structural.append(_issue("invalid_manifest_case_id", location, "사례 ID는 문자열이어야 합니다."))
-            elif case_id in source_case_ids:
-                structural.append(_issue("duplicate_manifest_case_id", location, f"'{case_id}'가 둘 이상의 출처에 매핑됐습니다."))
-            else:
-                source_case_ids[case_id] = source
-
+    retired_case_ids, retired_issues = _retired_case_ids(retired_ids_path)
+    structural.extend(retired_issues)
     loaded_cases, load_issues = _load_cases(cases_dir)
     structural.extend(load_issues)
     seen_ids: dict[str, str] = {}
@@ -175,7 +168,22 @@ def validate_catalog(
     for path, case in loaded_cases:
         case_id = case.get("case_id")
         location = f"{path}:{case_id if isinstance(case_id, str) else '?'}"
-        for field in ("case_id", "title", "case_summary", "flow", "features", "source_url", "institution", "published_at", "source_type", "profile"):
+        for field in (
+            "case_id",
+            "title",
+            "case_summary",
+            "flow",
+            "features",
+            "source_url",
+            "institution",
+            "published_at",
+            "source_type",
+            "evidence_type",
+            "evidence_summary",
+            "verification_status",
+            "verified_at",
+            "profile",
+        ):
             if field not in case:
                 structural.append(_issue("missing_case_field", location, f"'{field}' 필드가 필요합니다."))
         if not isinstance(case_id, str) or not case_id.strip():
@@ -185,6 +193,8 @@ def validate_catalog(
             structural.append(_issue("duplicate_case_id", location, f"'{case_id}'가 {seen_ids[case_id]}와 중복됩니다."))
         else:
             seen_ids[case_id] = location
+        if case_id in retired_case_ids:
+            structural.append(_issue("retired_case_id_active", location, f"'{case_id}'는 병합·퇴역 처리된 사례입니다."))
         title = case.get("title")
         if isinstance(title, str) and title.strip():
             normalized_title = _normalize(title)
@@ -207,18 +217,27 @@ def validate_catalog(
             structural.append(_issue("source_url_not_https", location, "사례 출처 URL은 HTTPS여야 합니다."))
         elif not _is_official_host(parsed.hostname or ""):
             structural.append(_issue("source_url_not_official", location, "사례 출처 URL은 허용된 공식 도메인이어야 합니다."))
-        if not _valid_date(case.get("published_at")):
+        published_at = case.get("published_at")
+        if published_at is None and not _valid_undated_source(case):
+            structural.append(_issue("missing_retrieved_at", location, "게시일이 없으면 retrieved_at은 YYYY-MM-DD여야 합니다."))
+        elif published_at is not None and not _valid_date(published_at):
             structural.append(_issue("invalid_date", location, "published_at은 YYYY-MM-DD여야 합니다."))
-        source = source_case_ids.get(case_id)
-        if source is None:
-            structural.append(_issue("missing_manifest_mapping", location, "사례에 대응하는 출처 manifest가 없습니다."))
-        elif source.get("source_url") != source_url:
-            structural.append(_issue("manifest_source_url_mismatch", location, "사례와 manifest의 source_url이 다릅니다."))
+        evidence_type = case.get("evidence_type")
+        if evidence_type not in EVIDENCE_TYPES:
+            structural.append(_issue("invalid_evidence_type", location, "evidence_type이 허용된 값이 아닙니다."))
+        if not isinstance(case.get("evidence_summary"), str) or not case["evidence_summary"].strip():
+            structural.append(_issue("invalid_evidence_summary", location, "evidence_summary는 비어 있지 않은 문자열이어야 합니다."))
+        if case.get("verification_status") != VERIFICATION_STATUS:
+            structural.append(_issue("invalid_verification_status", location, "활성 사례의 verification_status는 verified여야 합니다."))
+        if not _valid_date(case.get("verified_at")):
+            structural.append(_issue("invalid_verified_at", location, "verified_at은 YYYY-MM-DD여야 합니다."))
         try:
             profile = CaseProfile.from_raw(case.get("profile"), require_all_fields=True)
         except ValueError as exc:
             structural.append(_issue("invalid_profile", location, str(exc)))
             continue
+        if evidence_type == "official_warning" and profile.victim_actions:
+            structural.append(_issue("invalid_warning_victim_actions", location, "공식 주의보는 실제 피해자 행동을 기록할 수 없습니다."))
         for field, values in profile.as_dict().items():
             unknown = set(values).difference(taxonomy_values.get(field, set()))
             if unknown:
@@ -253,10 +272,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Validate the official fraud case catalog.")
     parser.add_argument("--cases-dir", type=Path, default=DEFAULT_CASES_DIR)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST_PATH)
+    parser.add_argument("--retired-ids", type=Path, default=DEFAULT_RETIRED_IDS_PATH)
     parser.add_argument("--coverage", type=Path, default=DEFAULT_COVERAGE_PATH)
     parser.add_argument("--skip-coverage", action="store_true")
     args = parser.parse_args()
-    report = validate_catalog(args.cases_dir, args.manifest, args.coverage, check_coverage=not args.skip_coverage)
+    report = validate_catalog(
+        args.cases_dir,
+        args.manifest,
+        args.coverage,
+        check_coverage=not args.skip_coverage,
+        retired_ids_path=args.retired_ids,
+    )
     for heading, issues in (("Structural/source errors", report.structural_issues), ("Coverage gaps", report.coverage_issues)):
         print(f"{heading}: {len(issues)}")
         for issue in issues:

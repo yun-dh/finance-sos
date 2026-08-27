@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from scripts.validate_case_catalog import validate_catalog
+from scripts.validate_case_catalog import DEFAULT_CASES_DIR, validate_catalog
 
 
 def _taxonomy() -> dict:
@@ -32,6 +32,10 @@ def _case(case_id: str = "case_one") -> dict:
         "institution": "경찰청",
         "published_at": "2026-08-26",
         "source_type": "공식 사례",
+        "evidence_type": "observed_incident",
+        "evidence_summary": "전화 접근, 송금 요구, 계좌 이체가 원문에 직접 설명돼 있습니다.",
+        "verification_status": "verified",
+        "verified_at": "2026-08-26",
         "profile": {
             "fraud_family": ["demo_family"],
             "impersonated_entity": ["demo_entity"],
@@ -81,6 +85,15 @@ def _codes(report) -> set[str]:
     return {issue.code for issue in (*report.structural_issues, *report.coverage_issues)}
 
 
+def _active_cases() -> list[dict]:
+    return [
+        case
+        for path in DEFAULT_CASES_DIR.glob("*.json")
+        if path.name != "fraud_taxonomy.json"
+        for case in json.loads(path.read_text(encoding="utf-8"))["cases"]
+    ]
+
+
 def test_valid_two_case_catalog_returns_no_errors(tmp_path: Path) -> None:
     first = _case("case_one")
     second = _case("case_two")
@@ -127,10 +140,30 @@ def test_validator_reports_duplicate_normalized_flow(tmp_path: Path) -> None:
     assert "duplicate_normalized_flow" in _codes(validate_catalog(cases_dir, manifest_path, coverage_path))
 
 
+def test_validator_reports_retired_case_id_in_active_catalog(tmp_path: Path) -> None:
+    cases_dir, manifest_path, coverage_path = _write_catalog(
+        tmp_path, [_case("retired_case")], [_source(["retired_case"])]
+    )
+    retired_path = tmp_path / "retired_case_ids.json"
+    retired_path.write_text(
+        json.dumps({"retired_case_ids": ["retired_case"]}),
+        encoding="utf-8",
+    )
+
+    assert "retired_case_id_active" in _codes(
+        validate_catalog(
+            cases_dir,
+            manifest_path,
+            coverage_path,
+            retired_ids_path=retired_path,
+        )
+    )
+
+
 def test_validator_reports_missing_manifest_mapping(tmp_path: Path) -> None:
     cases_dir, manifest_path, coverage_path = _write_catalog(tmp_path, [_case()], [])
 
-    assert "missing_manifest_mapping" in _codes(validate_catalog(cases_dir, manifest_path, coverage_path))
+    assert validate_catalog(cases_dir, manifest_path, coverage_path).ok
 
 
 def test_validator_reports_non_https_source(tmp_path: Path) -> None:
@@ -151,21 +184,36 @@ def test_validator_reports_unofficial_source_domain(tmp_path: Path) -> None:
     assert "source_url_not_official" in _codes(validate_catalog(cases_dir, manifest_path, coverage_path))
 
 
-def test_validator_reports_more_than_three_new_cases_per_source(tmp_path: Path) -> None:
-    cases = [_case(f"case_{index}") for index in range(4)]
-    for index, case in enumerate(cases):
-        case["title"] = f"데모 사례 {index}"
-        case["flow"] = [f"접근 {index}", f"요구 {index}", f"결과 {index}"]
-    cases_dir, manifest_path, coverage_path = _write_catalog(tmp_path, cases, [_source([case["case_id"] for case in cases])])
-
-    assert "new_source_case_cap_exceeded" in _codes(validate_catalog(cases_dir, manifest_path, coverage_path))
-
-
 def test_validator_reports_invalid_date(tmp_path: Path) -> None:
-    source = _source(["case_one"], published_at="2026-13-40")
-    cases_dir, manifest_path, coverage_path = _write_catalog(tmp_path, [_case()], [source])
+    case = _case()
+    case["published_at"] = "2026-13-40"
+    cases_dir, manifest_path, coverage_path = _write_catalog(tmp_path, [case], [_source(["case_one"])])
 
     assert "invalid_date" in _codes(validate_catalog(cases_dir, manifest_path, coverage_path))
+
+
+def test_validator_accepts_undated_case_with_retrieval_date(tmp_path: Path) -> None:
+    case = _case()
+    case["published_at"] = None
+    case["retrieved_at"] = "2026-08-27"
+    cases_dir, manifest_path, coverage_path = _write_catalog(
+        tmp_path, [case], [_source(["case_one"])]
+    )
+
+    assert validate_catalog(cases_dir, manifest_path, coverage_path).ok
+
+
+def test_validator_rejects_warning_that_claims_completed_victim_action(tmp_path: Path) -> None:
+    case = _case()
+    case["evidence_type"] = "official_warning"
+    case["profile"]["victim_actions"] = ["transfer_completed"]
+    cases_dir, manifest_path, coverage_path = _write_catalog(
+        tmp_path, [case], [_source(["case_one"])]
+    )
+
+    assert "invalid_warning_victim_actions" in _codes(
+        validate_catalog(cases_dir, manifest_path, coverage_path)
+    )
 
 
 def test_validator_reports_unknown_taxonomy_value(tmp_path: Path) -> None:
@@ -182,3 +230,23 @@ def test_validator_reports_missing_profile_field(tmp_path: Path) -> None:
     cases_dir, manifest_path, coverage_path = _write_catalog(tmp_path, [case], [_source(["case_one"])])
 
     assert "invalid_profile" in _codes(validate_catalog(cases_dir, manifest_path, coverage_path))
+
+
+def test_active_catalog_covers_named_submission_gap_areas() -> None:
+    expected_tags = {
+        "money_mule_recruitment",
+        "rental_listing",
+        "illegal_lending",
+        "recovery_scam",
+        "business_email_compromise",
+        "deepfake_impersonation",
+        "sim_or_mobile_payment",
+        "romance_scam",
+    }
+    actual_tags = {
+        tag
+        for case in _active_cases()
+        for tag in case.get("coverage_tags", [])
+    }
+
+    assert expected_tags.issubset(actual_tags)

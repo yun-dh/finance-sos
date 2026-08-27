@@ -14,7 +14,9 @@
         "payment_fraud": "결제·카드 사기",
         "crypto_asset_fraud": "가상자산 사기",
         "malware_delivery": "악성 앱 유도형",
-        "romance_scam": "로맨스스캠"
+        "romance_scam": "로맨스스캠",
+        "money_mule_recruitment": "대포통장·현금수거책 모집",
+        "rental_fraud": "전세·임대차 사기"
       }
     },
     "impersonated_entity": {
@@ -56,7 +58,8 @@
         "identity_verification": "본인 확인·인증",
         "relationship": "연애·친분 형성",
         "task_reward": "미션·부업 보상",
-        "job_offer": "채용·구직 제안"
+        "job_offer": "채용·구직 제안",
+        "rental_listing": "전세·임대차 계약"
       }
     },
     "contact_channels": {
