@@ -282,12 +282,7 @@ def analyze_case(
                         description="추가 연락과 추가 송금을 중단하고 거래 내역을 보관하세요.",
                     ),
                 ],
-                similar_cases=similar_cases_for(request) or [
-                    SimilarCase(
-                        title="기관 사칭 후 송금을 유도한 사례",
-                        description="긴급함을 강조하고 안전계좌나 확인 절차를 이유로 송금을 요구하는 유형입니다.",
-                    )
-                ],
+                similar_cases=similar_cases_for(request),
                 actions=[
                     Action(
                         title="거래 금융회사에 즉시 연락하기",
@@ -372,12 +367,7 @@ def analyze_case(
                     description="송금·정보 입력 여부와 상대방의 요구 내용을 다시 확인하세요.",
                 )
             ],
-            similar_cases=similar_cases_for(request) or [
-                SimilarCase(
-                    title="개인정보를 요구한 연락 사례",
-                    description="본인확인이나 환급을 이유로 개인정보를 요구하는 유형이 있습니다.",
-                )
-            ],
+            similar_cases=similar_cases_for(request),
             actions=[
                 Action(
                     title="추가 연락과 입력을 멈추기",
@@ -577,12 +567,7 @@ def analyze_case(
                 description="메시지의 발신자와 요구 내용을 공식 채널에서 다시 확인하세요.",
             )
         ],
-        similar_cases=similar_cases_for(request) or [
-            SimilarCase(
-                title="문자·메신저로 링크 접속을 유도한 사례",
-                description="확인이나 보상을 이유로 링크를 누르게 하는 유형이 있습니다.",
-            )
-        ],
+        similar_cases=similar_cases_for(request),
         actions=[
             Action(
                 title="링크와 앱 사용을 멈추기",

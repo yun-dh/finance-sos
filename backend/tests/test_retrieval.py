@@ -431,6 +431,29 @@ def test_case_retriever_drops_weak_channel_only_matches(tmp_path) -> None:
     assert [result.case_id for result in results] == ["strong_case"]
 
 
+def test_case_retriever_drops_partial_feature_matches_below_confidence_threshold(tmp_path) -> None:
+    write_case_fixture(
+        tmp_path,
+        "partial_case",
+        [
+            "문자·메신저", "링크", "송금", "개인정보·인증정보", "금융기관 사칭",
+            "안전계좌", "앱 설치·원격제어", "대출·수수료", "가상자산", "택배·배송",
+            "가족·지인 사칭", "수사기관 사칭",
+        ],
+    )
+
+    results = retrieval_module.CaseRetriever(tmp_path).search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={"digital_action": ["link_clicked"]},
+        ),
+        top_k=3,
+    )
+
+    assert results == []
+
+
 def test_case_catalog_contains_expanded_official_patterns() -> None:
     cases = retrieval_module.load_case_records()
     case_ids = {case.case_id for case in cases}

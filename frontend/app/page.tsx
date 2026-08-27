@@ -12,6 +12,7 @@ import {
   getExternalLookupViewState,
   getRemainingAnalysisDelay,
   getAnalysisResultState,
+  getSimilarCaseDisplayState,
   type ExternalLookupTargets,
 } from '../lib/analysis-flow'
 import { getFallbackQuestionBranches } from '../lib/question-flow'
@@ -1754,15 +1755,8 @@ function ResultsScreen({
     sourceUrl: item.source_url,
     institution: item.institution,
     publishedAt: item.published_at,
-  })) ?? (situation === 'victimized'
-    ? [
-        { caseId: undefined, title: '메신저 피싱', desc: '가족·지인을 사칭해 급하게 송금을 요청하는 수법이에요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
-        { caseId: undefined, title: '보이스 피싱', desc: '검찰·경찰을 사칭해 계좌 이동을 요구하는 수법이에요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
-      ]
-    : [
-        { caseId: undefined, title: '스미싱', desc: '택배·공공기관 문자로 악성 링크를 클릭하게 유도해요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
-        { caseId: undefined, title: '파밍', desc: '가짜 사이트로 유도해 금융 정보를 빼가는 수법이에요.', flow: [], matchedFeatures: [], sourceType: undefined, sourceUrl: undefined, institution: undefined, publishedAt: undefined },
-      ])
+  })) ?? []
+  const similarCaseDisplayState = getSimilarCaseDisplayState(similarCases.length)
 
   const actions = analysis?.actions.map((action, index) => ({
     priority: index + 1,
@@ -2010,15 +2004,21 @@ function ResultsScreen({
           <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
             입력하신 내용과 공식 자료에서 공통으로 발견된 특징을 비교해 보여드려요.
           </p>
-          <div style={{
-            display: 'flex',
-            flexDirection: 'row',
-            flexWrap: 'nowrap',
-            gap: 16,
-            overflowX: 'auto',
-            paddingBottom: 8,
-          }}>
-            {similarCases.map((c, index) => (
+          {similarCaseDisplayState === 'empty' ? (
+            <div style={{ padding: '20px 22px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, color: '#475569', lineHeight: 1.65 }}>
+              <strong style={{ display: 'block', color: '#334155', marginBottom: 6 }}>유사한 피해 사례를 찾지 못했어요</strong>
+              입력한 정보와 충분히 가까운 공식 사례가 없어요. 그래도 피해가 의심되면 아래 대응 방안을 확인해주세요.
+            </div>
+          ) : (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'row',
+              flexWrap: 'nowrap',
+              gap: 16,
+              overflowX: 'auto',
+              paddingBottom: 8,
+            }}>
+              {similarCases.map((c, index) => (
               <div key={`${c.caseId ?? c.sourceUrl ?? c.title}-${index}`} style={{
                 flex: '0 0 300px',
                 minHeight: 300,
@@ -2119,8 +2119,9 @@ function ResultsScreen({
                   </a>
                 )}
               </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Section 3: Urgent action (single emphasis button) */}

@@ -21,7 +21,7 @@ from app.services.ocr import mask_sensitive_data
 
 DEFAULT_KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "data" / "knowledge"
 DEFAULT_CASES_DIR = Path(__file__).resolve().parents[2] / "data" / "cases"
-MIN_CASE_SCORE = 0.2
+MIN_CASE_SCORE = 0.35
 logger = logging.getLogger(__name__)
 
 CHANNEL_LABELS = {

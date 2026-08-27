@@ -4,6 +4,7 @@ import test from 'node:test'
 import {
   ANALYSIS_MIN_DURATION_MS,
   getExternalLookupTargets,
+  getSimilarCaseDisplayState,
   getRemainingAnalysisDelay,
   getAnalysisResultState,
 } from '../lib/analysis-flow.ts'
@@ -46,4 +47,9 @@ test('외부 조회 대상이 없으면 동의 단계를 건너뛴다', () => {
 test('분석 API 요청이 실패하면 결과 대신 오류 상태를 표시한다', () => {
   assert.equal(getAnalysisResultState(true), 'error')
   assert.equal(getAnalysisResultState(false), 'ready')
+})
+
+test('신뢰 기준을 넘는 유사 사례가 없으면 빈 결과 안내를 표시한다', () => {
+  assert.equal(getSimilarCaseDisplayState(0), 'empty')
+  assert.equal(getSimilarCaseDisplayState(2), 'results')
 })

@@ -3,9 +3,14 @@ import type { ExternalLookup, ExternalPhoneStatus, ExternalURLStatus } from './a
 export const ANALYSIS_MIN_DURATION_MS = 3_600
 
 export type AnalysisResultState = 'ready' | 'error'
+export type SimilarCaseDisplayState = 'empty' | 'results'
 
 export function getAnalysisResultState(analysisFailed: boolean): AnalysisResultState {
   return analysisFailed ? 'error' : 'ready'
+}
+
+export function getSimilarCaseDisplayState(caseCount: number): SimilarCaseDisplayState {
+  return caseCount > 0 ? 'results' : 'empty'
 }
 
 export function getRemainingAnalysisDelay(

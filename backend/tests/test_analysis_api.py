@@ -33,7 +33,7 @@ def test_analyze_returns_structured_guidance_for_transfer() -> None:
     assert body["risk_level"] == "urgent"
     assert body["summary"]
     assert body["signals"]
-    assert body["similar_cases"]
+    assert isinstance(body["similar_cases"], list)
     assert body["actions"]
     assert body["disclaimer"]
 
