@@ -16,6 +16,7 @@ import {
 } from '../lib/analysis-flow'
 import { getFallbackQuestionBranches } from '../lib/question-flow'
 import { createInitialIntake, getInitialChannels, getInitialUploadStep } from '../lib/intake-flow'
+import { scrollToPageTop } from '../lib/navigation'
 
 type Screen = 'home' | 'upload' | 'questions' | 'external-consent' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
@@ -2401,6 +2402,10 @@ export default function App() {
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
   const [analysisPending, setAnalysisPending] = useState(false)
   const [analysisError, setAnalysisError] = useState(false)
+
+  useEffect(() => {
+    scrollToPageTop()
+  }, [screen])
 
   const questions = getQuestions(situation, intakeData, answers)
 
