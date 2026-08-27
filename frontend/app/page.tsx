@@ -15,7 +15,7 @@ import {
   type ExternalLookupTargets,
 } from '../lib/analysis-flow'
 import { getFallbackQuestionBranches } from '../lib/question-flow'
-import { getInitialChannels, getInitialUploadStep } from '../lib/intake-flow'
+import { createInitialIntake, getInitialChannels, getInitialUploadStep } from '../lib/intake-flow'
 
 type Screen = 'home' | 'upload' | 'questions' | 'external-consent' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
@@ -2428,15 +2428,7 @@ export default function App() {
 
   const handleSituationSelect = (type: SituationType) => {
     setSituation(type)
-    setIntakeData({
-      channels: type === 'suspicious' ? [] : ['other'],
-      additionalInfo: {},
-      hasAttachment: false,
-      attachmentCount: 0,
-      files: [],
-      externalLookupConsent: false,
-      ocrText: '',
-    })
+    setIntakeData(createInitialIntake<IntakeChannel>(type))
     setScreen('upload')
   }
 

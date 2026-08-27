@@ -2,11 +2,23 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { getFallbackQuestionBranches } from '../lib/question-flow.ts'
-import { getInitialChannels, getInitialUploadStep } from '../lib/intake-flow.ts'
+import { createInitialIntake, getInitialChannels, getInitialUploadStep } from '../lib/intake-flow.ts'
 
 test('피해 신고 흐름도 연락·거래 경로 선택부터 시작한다', () => {
   assert.deepEqual(getInitialChannels('victimized'), [])
   assert.equal(getInitialUploadStep('victimized', []), 'channels')
+})
+
+test('피해 신고 시작 버튼은 경로가 비어 있는 intake를 만든다', () => {
+  assert.deepEqual(createInitialIntake('victimized'), {
+    channels: [],
+    additionalInfo: {},
+    hasAttachment: false,
+    attachmentCount: 0,
+    files: [],
+    externalLookupConsent: false,
+    ocrText: '',
+  })
 })
 
 test('경로가 선택된 피해 신고 흐름은 자료 입력 단계로 진행한다', () => {
