@@ -2,6 +2,12 @@ import type { ExternalLookup, ExternalPhoneStatus, ExternalURLStatus } from './a
 
 export const ANALYSIS_MIN_DURATION_MS = 3_600
 
+export type AnalysisResultState = 'ready' | 'error'
+
+export function getAnalysisResultState(analysisFailed: boolean): AnalysisResultState {
+  return analysisFailed ? 'error' : 'ready'
+}
+
 export function getRemainingAnalysisDelay(
   startedAt: number,
   completedAt: number,

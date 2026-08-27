@@ -2,6 +2,16 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { getFallbackQuestionBranches } from '../lib/question-flow.ts'
+import { getInitialChannels, getInitialUploadStep } from '../lib/intake-flow.ts'
+
+test('피해 신고 흐름도 연락·거래 경로 선택부터 시작한다', () => {
+  assert.deepEqual(getInitialChannels('victimized'), [])
+  assert.equal(getInitialUploadStep('victimized', []), 'channels')
+})
+
+test('경로가 선택된 피해 신고 흐름은 자료 입력 단계로 진행한다', () => {
+  assert.equal(getInitialUploadStep('victimized', ['social_trade']), 'materials')
+})
 
 test('문자 채널만으로 디지털 행동 질문을 열지 않는다', () => {
   const branches = getFallbackQuestionBranches({

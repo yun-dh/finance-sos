@@ -5,6 +5,7 @@ import {
   ANALYSIS_MIN_DURATION_MS,
   getExternalLookupTargets,
   getRemainingAnalysisDelay,
+  getAnalysisResultState,
 } from '../lib/analysis-flow.ts'
 
 test('분석 요청이 빨리 끝나도 최소 분석 화면 시간을 채울 만큼 기다린다', () => {
@@ -40,4 +41,9 @@ test('외부 조회 대상이 없으면 동의 단계를 건너뛴다', () => {
     getExternalLookupTargets({ additionalInfo: {}, hasAttachment: false }),
     { hasUrl: false, hasPhone: false, hasAttachment: false, required: false },
   )
+})
+
+test('분석 API 요청이 실패하면 결과 대신 오류 상태를 표시한다', () => {
+  assert.equal(getAnalysisResultState(true), 'error')
+  assert.equal(getAnalysisResultState(false), 'ready')
 })

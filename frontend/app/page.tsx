@@ -11,9 +11,11 @@ import {
   getExternalLookupViewMessage,
   getExternalLookupViewState,
   getRemainingAnalysisDelay,
+  getAnalysisResultState,
   type ExternalLookupTargets,
 } from '../lib/analysis-flow'
 import { getFallbackQuestionBranches } from '../lib/question-flow'
+import { getInitialChannels, getInitialUploadStep } from '../lib/intake-flow'
 
 type Screen = 'home' | 'upload' | 'questions' | 'external-consent' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
@@ -577,11 +579,11 @@ function UploadScreen({
   onHome: () => void
 }) {
   const hasInitialChannels = initialData.channels.length > 0
-  const [step, setStep] = useState<IntakeStep>(situation === 'suspicious' && !hasInitialChannels ? 'channels' : 'materials')
+  const [step, setStep] = useState<IntakeStep>(getInitialUploadStep(situation, initialData.channels))
   const [selectedFiles, setSelectedFiles] = useState<File[]>(initialData.files)
   const [fileError, setFileError] = useState('')
   const [selectedChannels, setSelectedChannels] = useState<IntakeChannel[]>(
-    hasInitialChannels ? initialData.channels : situation === 'suspicious' ? [] : ['other'],
+    hasInitialChannels ? initialData.channels : getInitialChannels(situation) as IntakeChannel[],
   )
   const [showExtra, setShowExtra] = useState(false)
   const [extraUrl, setExtraUrl] = useState(initialData.additionalInfo.url ?? '')
@@ -594,16 +596,14 @@ function UploadScreen({
 
   const selectedChannelItems = CONTACT_CHANNELS.filter(item => selectedChannels.includes(item.id))
   const selectedChannelLabels = selectedChannelItems.map(item => item.label).join(', ')
-  const uploadPrompt = situation === 'victimized'
-    ? '이체 완료 화면이나 거래 내역을 올려주세요.'
-    : step === 'channels'
-      ? '어떤 방식으로 받았나요?'
-      : `${selectedChannelLabels} 관련 화면을 올려주세요.`
+  const uploadPrompt = step === 'channels'
+    ? situation === 'victimized' ? '어떤 방식으로 피해를 입었나요?' : '어떤 방식으로 받았나요?'
+    : `${selectedChannelLabels} 관련 화면을 올려주세요.`
 
-  const uploadSub = situation === 'victimized'
-    ? '은행 앱의 이체 확인 화면 또는 거래 내역을 캡처해 올려주세요.'
-    : step === 'channels'
-      ? '해당하는 항목을 모두 선택해주세요. 여러 개를 골라도 괜찮아요.'
+  const uploadSub = step === 'channels'
+    ? '해당하는 항목을 모두 선택해주세요. 여러 개를 골라도 괜찮아요.'
+    : situation === 'victimized'
+      ? '이체 완료 화면, 거래 내역, 대화 화면 등 보유한 자료를 올려주세요. 자료가 없다면 건너뛰어도 괜찮아요.'
       : '관련 화면은 여러 장을 한 번에 올릴 수 있어요. 자료가 없다면 건너뛰어도 괜찮아요.'
 
   const needsUrl = situation === 'victimized'
@@ -643,7 +643,7 @@ function UploadScreen({
   }
 
   const handleMaterialsBack = () => {
-    if (situation === 'suspicious' && step === 'materials') {
+    if (step === 'materials') {
       setStep('channels')
       return
     }
@@ -688,9 +688,8 @@ function UploadScreen({
     })
   }
 
-  const stepLabels = situation === 'suspicious' && step === 'channels'
-    ? ['연락 경로 선택', '자료 입력', '확인 질문']
-    : ['자료 입력', '확인 질문', '결과 안내']
+  const stepLabels = ['연락·거래 경로 선택', '자료 입력', '확인 질문']
+  const activeStepIndex = step === 'channels' ? 0 : 1
 
   return (
     <PageShell showBack onBack={handleMaterialsBack} onHome={onHome}>
@@ -705,15 +704,15 @@ function UploadScreen({
                 alignItems: 'center',
                 gap: 6,
                 fontSize: 14,
-                fontWeight: i === 0 ? 700 : 400,
-                color: i === 0 ? '#1B4FD8' : '#94A3B8',
+                fontWeight: i === activeStepIndex ? 700 : 400,
+                color: i === activeStepIndex ? '#1B4FD8' : '#94A3B8',
               }}>
                 <div style={{
                   width: 24,
                   height: 24,
                   borderRadius: '50%',
-                  backgroundColor: i === 0 ? '#1B4FD8' : '#E2E8F0',
-                  color: i === 0 ? '#fff' : '#94A3B8',
+                  backgroundColor: i === activeStepIndex ? '#1B4FD8' : '#E2E8F0',
+                  color: i === activeStepIndex ? '#fff' : '#94A3B8',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -737,14 +736,16 @@ function UploadScreen({
           {uploadSub}
         </p>
 
-        {situation === 'suspicious' && step === 'channels' && (
+        {step === 'channels' && (
           <>
             <section style={{ marginBottom: 28 }} aria-labelledby="contact-channel-heading">
               <h3
                 id="contact-channel-heading"
                 style={{ fontSize: 17, fontWeight: 700, color: '#334155', margin: '0 0 12px' }}
               >
-                연락을 받은 경로를 모두 선택해주세요
+                {situation === 'victimized'
+                  ? '피해가 발생한 경로를 모두 선택해주세요'
+                  : '연락을 받은 경로를 모두 선택해주세요'}
               </h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
                 {CONTACT_CHANNELS.map(item => {
@@ -799,7 +800,7 @@ function UploadScreen({
           </>
         )}
 
-        {(situation === 'victimized' || step === 'materials') && (
+        {step === 'materials' && (
           <>
             {/* Privacy notice */}
             <div style={{
@@ -1661,6 +1662,31 @@ function ResultsScreen({
 }) {
   const [activeTab, setActiveTab] = useState<ResultTab>('analysis')
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const resultState = getAnalysisResultState(analysisError)
+
+  if (resultState === 'error') {
+    return (
+      <PageShell onHome={onHome}>
+        <div style={{ maxWidth: 620, margin: '0 auto', paddingTop: 96, paddingBottom: 100, textAlign: 'center' }}>
+          <div style={{ fontSize: 42, marginBottom: 18 }} aria-hidden="true">⚠️</div>
+          <h2 style={{ fontSize: 28, fontWeight: 800, color: '#0F1923', margin: '0 0 12px' }}>
+            분석 결과를 불러오지 못했습니다
+          </h2>
+          <p style={{ margin: '0 0 28px', color: '#475569', fontSize: 16, lineHeight: 1.7 }}>
+            백엔드 연결 또는 분석 처리에 문제가 있을 수 있어요. 잠시 후 다시 시도해주세요.
+          </p>
+          <button
+            type="button"
+            onClick={onRestart}
+            style={{ minWidth: 180, height: 52, padding: '0 22px', border: 'none', borderRadius: 12, backgroundColor: '#1B4FD8', color: '#FFFFFF', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}
+          >
+            처음부터 다시 하기
+          </button>
+        </div>
+      </PageShell>
+    )
+  }
+
   const level = analysis?.risk_level ?? deriveResult(situation, answers)
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
