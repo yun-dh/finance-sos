@@ -343,8 +343,20 @@ def finalize_analysis_response(
         for result in external_lookup.urls
         if result.status == "detected"
     ]
+    official_phone_only = (
+        bool(external_lookup.phones)
+        and all(
+            result.status == "official_match"
+            and result.verification_method == "local_registry"
+            for result in external_lookup.phones
+        )
+        and not detected_urls
+    )
     if not detected_urls:
-        return response.model_copy(update={"external_lookup": external_lookup})
+        update: dict[str, object] = {"external_lookup": external_lookup}
+        if official_phone_only and response.risk_level == "unclear":
+            update["summary"] = "공식 대표번호와 일치해요"
+        return response.model_copy(update=update)
 
     signals = list(response.signals)
     signals.append(
@@ -579,36 +591,6 @@ def analyze_case(
         return finalize_analysis_response(response, request, raw_ocr_text=raw_ocr_text)
 
     suspicious_signals = extracted_signals.copy()
-    channel_signals = {
-        "message": Signal(
-            title="문자나 메신저로 연락을 받았어요",
-            description="상대방 정보와 대화 내용을 보관하고, 메시지에 포함된 링크는 더 열지 마세요.",
-        ),
-        "phone": Signal(
-            title="전화로 연락을 받았어요",
-            description="통화에서 들은 요구 내용과 발신번호를 공식 채널에서 다시 확인하세요.",
-        ),
-        "email": Signal(
-            title="이메일로 연락을 받았어요",
-            description="발신자 주소와 본문 링크가 실제 기관의 것인지 확인하세요.",
-        ),
-        "web_qr": Signal(
-            title="웹사이트나 QR코드로 유도되었어요",
-            description="주소창의 도메인과 QR코드가 연결하는 곳을 확인하기 전에는 정보를 입력하지 마세요.",
-        ),
-        "app": Signal(
-            title="앱 설치나 앱 화면이 관련돼요",
-            description="출처가 불분명한 앱의 권한 요청과 추가 실행을 중단하세요.",
-        ),
-        "social_trade": Signal(
-            title="SNS나 온라인 거래를 통해 접근했어요",
-            description="상대방 계정과 게시글을 확인할 수 있도록 프로필·게시글·대화를 보관하세요.",
-        ),
-    }
-    selected_channels = request.channels or ([request.channel] if request.channel else [])
-    for channel in selected_channels:
-        if channel in channel_signals:
-            suspicious_signals.append(channel_signals[channel])
 
     has_financial_loss = has_answer(
         request,
@@ -638,7 +620,7 @@ def analyze_case(
         "info_or_code",
         "app_or_remote",
         "secrecy_or_isolation",
-    ) or ocr_contains(request, OCR_MONEY_REQUEST_TERMS) or ocr_contains(request, OCR_SENSITIVE_REQUEST_TERMS)
+    )
     has_impersonation = has_answer(
         request,
         "caller_claim",
@@ -698,14 +680,14 @@ def analyze_case(
             "urgent"
             if has_financial_loss or has_sensitive_exposure
             else "caution"
-            if len(suspicious_signals) >= 2
+            if has_digital_action or has_requested_sensitive_action
             else "unclear"
         ),
         summary=(
             "즉시 확인이 필요한 상황이에요"
             if has_financial_loss or has_sensitive_exposure
             else "주의가 필요한 신호가 있어요"
-            if len(suspicious_signals) >= 2
+            if has_digital_action or has_requested_sensitive_action
             else "현재 정보만으로는 판단하기 어려워요"
         ),
         signals=suspicious_signals

@@ -84,10 +84,15 @@ export function getExternalLookupViewMessage(
   return null
 }
 
-export function getExternalLookupStatusLabel(status: ExternalLookupStatus): string {
+export function getExternalLookupStatusLabel(
+  status: ExternalLookupStatus,
+  verificationMethod?: 'local_registry' | 'naver_official_domain' | null,
+): string {
   switch (status) {
     case 'official_match':
-      return '공식 대표번호로 확인됐어요'
+      return verificationMethod === 'naver_official_domain'
+        ? 'NAVER 검색에서 공식 도메인을 확인했어요'
+        : '공식 대표번호와 일치해요'
     case 'detected':
       return '위험 URL이 확인됐어요'
     case 'not_detected':

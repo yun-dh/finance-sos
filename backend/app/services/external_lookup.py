@@ -369,6 +369,7 @@ def _lookup_phone(
                 ),
                 organization=official_number.organization,
                 verification_url=official_number.source_url or None,
+                verification_method="local_registry",
             )
         identity_items = _search_phone_items(
             phone,
@@ -388,6 +389,7 @@ def _lookup_phone(
                     provider="NAVER API HUB · 공식 도메인 검증",
                     organization=organization,
                     verification_url=item.link,
+                    verification_method="naver_official_domain",
                 )
 
         risk_items = _search_phone_items(

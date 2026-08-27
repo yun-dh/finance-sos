@@ -1480,8 +1480,11 @@ function ExternalLookupResults({
   const urls = lookup?.urls ?? []
   const phones = lookup?.phones ?? []
 
-  const statusColors = (status: string) => {
+  const statusColors = (status: string, verificationMethod?: string | null) => {
     if (status === 'official_match') {
+      if (verificationMethod === 'naver_official_domain') {
+        return { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', color: '#78350F' }
+      }
       return { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', color: '#166534' }
     }
     if (status === 'detected' || status === 'mentions_found') {
@@ -1574,7 +1577,8 @@ function ExternalLookupResults({
         })}
 
         {phones.map((result, index) => {
-          const colors = statusColors(result.status)
+          const colors = statusColors(result.status, result.verification_method)
+          const isLocalOfficialNumber = result.verification_method !== 'naver_official_domain'
           return (
             <div
               key={`${result.provider}-${result.display_value}-${index}`}
@@ -1595,16 +1599,20 @@ function ExternalLookupResults({
                   </p>
                 </div>
                 <span style={{ color: colors.color, fontSize: 13, fontWeight: 800, textAlign: 'right' }}>
-                  {getExternalLookupStatusLabel(result.status)}
+                  {getExternalLookupStatusLabel(result.status, result.verification_method)}
                 </span>
               </div>
               {result.status === 'official_match' && (
                 <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(22, 101, 52, 0.18)' }}>
-                  <p style={{ margin: '0 0 5px', fontSize: 14, fontWeight: 700, color: '#166534' }}>
-                    {result.organization ?? '공식 기관'} 대표번호와 일치합니다.
+                  <p style={{ margin: '0 0 5px', fontSize: 14, fontWeight: 700, color: colors.color }}>
+                    {isLocalOfficialNumber
+                      ? `${result.organization ?? '공식 기관'} 대표번호와 일치합니다.`
+                      : `NAVER 검색 결과에서 ${result.organization ?? '공식 기관'}의 공식 도메인을 확인했어요.`}
                   </p>
                   <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: '#475569' }}>
-                    번호 자체는 공식 안내와 일치하지만, 발신번호는 위조될 수 있어요. 송금·앱 설치·인증번호를 요구하면 통화를 끊고 공식 앱이나 홈페이지에서 직접 확인하세요.
+                    {isLocalOfficialNumber
+                      ? '번호 자체는 공식 안내와 일치하지만, 발신번호는 위조될 수 있어요. 송금·앱 설치·인증번호를 요구하면 통화를 끊고 공식 앱이나 홈페이지에서 직접 확인하세요.'
+                      : '검색 결과만으로 이 번호가 공식 대표번호임을 확정할 수는 없어요. 송금·앱 설치·인증번호를 요구하면 통화를 끊고 공식 홈페이지에서 대표번호를 직접 확인하세요.'}
                   </p>
                   {result.verification_url && (
                     <a
@@ -1923,29 +1931,6 @@ function ResultsScreen({
             </h2>
           </div>
         </div>
-
-        <section style={{ order: RESULT_SECTION_ORDER.immediate, marginBottom: 48 }}>
-          <h3 style={sectionTitle}>지금 당장 할 일</h3>
-          <div style={{
-            padding: '22px 24px',
-            backgroundColor: level === 'urgent' ? '#FEF2F2' : '#FFFFFF',
-            border: `1px solid ${level === 'urgent' ? '#FECACA' : '#E2E8F0'}`,
-            borderLeft: `4px solid ${level === 'urgent' ? '#EF4444' : '#1B4FD8'}`,
-            borderRadius: 12,
-          }}>
-            <div style={{ fontSize: 19, fontWeight: 800, color: '#0F1923', marginBottom: 6 }}>
-              {actions[0].label}
-            </div>
-            <p style={{ margin: 0, fontSize: 16, color: '#475569', lineHeight: 1.6 }}>
-              {actions[0].desc}
-            </p>
-            {actions[0].contact && (
-              <p style={{ margin: '12px 0 0', fontSize: 15, fontWeight: 800, color: '#1B4FD8' }}>
-                📞 {actions[0].contact}
-              </p>
-            )}
-          </div>
-        </section>
 
         {analysisError && (
           <div
@@ -2319,14 +2304,13 @@ const sectionTitle: CSSProperties = {
 
 const RESULT_SECTION_ORDER = {
   summary: 1,
-  immediate: 2,
-  response: 3,
-  externalLookup: 4,
-  similarCases: 5,
-  signals: 6,
-  ocr: 7,
-  disclaimer: 8,
-  home: 9,
+  response: 2,
+  externalLookup: 3,
+  similarCases: 4,
+  signals: 5,
+  ocr: 6,
+  disclaimer: 7,
+  home: 8,
 } as const
 
 // ─── Root ─────────────────────────────────────────────────────────────────────

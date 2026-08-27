@@ -7,16 +7,14 @@ test('결과 화면은 행동과 대응 안내를 외부 조회·사례보다 �
   const source = readFileSync(resolve(process.cwd(), 'app/page.tsx'), 'utf8')
   const orderEntries = [
     'summary: 1',
-    'immediate: 2',
-    'response: 3',
-    'externalLookup: 4',
-    'similarCases: 5',
+    'response: 2',
+    'externalLookup: 3',
+    'similarCases: 4',
   ]
   const positions = orderEntries.map(entry => source.indexOf(entry))
 
   assert.ok(positions.every(position => position >= 0))
   assert.deepEqual([...positions].sort((a, b) => a - b), positions)
-  assert.match(source, /order: RESULT_SECTION_ORDER\.immediate/)
   assert.match(source, /order: RESULT_SECTION_ORDER\.response/)
   assert.match(source, /order=\{RESULT_SECTION_ORDER\.externalLookup\}/)
   assert.match(source, /order: RESULT_SECTION_ORDER\.similarCases/)

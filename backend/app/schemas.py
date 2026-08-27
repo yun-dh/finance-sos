@@ -78,6 +78,7 @@ ExternalPhoneStatus = Literal[
     "no_public_mentions",
     "unavailable",
 ]
+PhoneVerificationMethod = Literal["local_registry", "naver_official_domain"]
 
 
 class ExternalURLResult(BaseModel):
@@ -101,6 +102,7 @@ class ExternalPhoneResult(BaseModel):
     provider: str
     organization: str | None = None
     verification_url: str | None = None
+    verification_method: PhoneVerificationMethod | None = None
 
 
 class ExternalLookup(BaseModel):

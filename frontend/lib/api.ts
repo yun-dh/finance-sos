@@ -36,6 +36,7 @@ export interface ExternalPhoneResult {
   provider: string;
   organization?: string | null;
   verification_url?: string | null;
+  verification_method?: "local_registry" | "naver_official_domain" | null;
 }
 
 export interface ExternalLookup {

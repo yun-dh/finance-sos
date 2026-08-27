@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.schemas import ExternalLookup, ExternalURLResult
+from app.schemas import ExternalLookup, ExternalPhoneResult, ExternalURLResult
 from app.services import analysis as analysis_service
 
 
@@ -72,6 +72,39 @@ def test_analyze_returns_external_lookup_results_after_consent(monkeypatch) -> N
     assert body["risk_level"] == "caution"
     assert any("위험 URL" in signal["title"] for signal in body["signals"])
     assert captured["raw_ocr_text"] == ""
+
+
+def test_official_phone_without_other_risk_signals_does_not_raise_caution(monkeypatch) -> None:
+    def fake_lookup(request, *, raw_ocr_text: str = "", client=None):
+        return ExternalLookup(
+            consented=True,
+            phones=[
+                ExternalPhoneResult(
+                    display_value="1588-****",
+                    status="official_match",
+                    provider="공식 고객센터 안내",
+                    organization="㈜케이비국민카드",
+                    verification_method="local_registry",
+                )
+            ],
+        )
+
+    monkeypatch.setattr(analysis_service, "lookup_external_targets", fake_lookup)
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["phone"],
+            "additional_info": {"phone": "15881688"},
+            "external_lookup_consent": True,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "unclear"
+    assert body["summary"] == "공식 대표번호와 일치해요"
+    assert not any("전화로 연락" in signal["title"] for signal in body["signals"])
 
 
 def test_analyze_does_not_return_external_lookup_when_consent_is_missing() -> None:
@@ -172,7 +205,7 @@ def test_analyze_rejects_unknown_situation() -> None:
     assert response.status_code == 422
 
 
-def test_analyze_uses_selected_contact_channel() -> None:
+def test_contact_channel_alone_does_not_create_a_risk_signal() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -187,13 +220,12 @@ def test_analyze_uses_selected_contact_channel() -> None:
     )
 
     assert response.status_code == 200
-    assert any(
-        signal["title"] == "전화로 연락을 받았어요"
-        for signal in response.json()["signals"]
-    )
+    body = response.json()
+    assert body["risk_level"] == "unclear"
+    assert not any("전화로 연락" in signal["title"] for signal in body["signals"])
 
 
-def test_analyze_uses_all_selected_contact_channels() -> None:
+def test_multiple_contact_channels_alone_do_not_raise_risk() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -206,9 +238,9 @@ def test_analyze_uses_all_selected_contact_channels() -> None:
     )
 
     assert response.status_code == 200
-    titles = {signal["title"] for signal in response.json()["signals"]}
-    assert "문자나 메신저로 연락을 받았어요" in titles
-    assert "전화로 연락을 받았어요" in titles
+    body = response.json()
+    assert body["risk_level"] == "unclear"
+    assert not any("연락을 받았어요" in signal["title"] for signal in body["signals"])
 
 
 def test_analyze_interprets_case_based_multi_answers() -> None:

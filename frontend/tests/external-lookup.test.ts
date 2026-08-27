@@ -15,7 +15,8 @@ const analysisFlowSource = readFileSync(
 )
 
 test('외부 조회 상태를 안전 단정 없이 사용자 문구로 변환한다', () => {
-  assert.equal(getExternalLookupStatusLabel('official_match'), '공식 대표번호로 확인됐어요')
+  assert.equal(getExternalLookupStatusLabel('official_match', 'local_registry'), '공식 대표번호와 일치해요')
+  assert.equal(getExternalLookupStatusLabel('official_match', 'naver_official_domain'), 'NAVER 검색에서 공식 도메인을 확인했어요')
   assert.equal(getExternalLookupStatusLabel('detected'), '위험 URL이 확인됐어요')
   assert.equal(getExternalLookupStatusLabel('not_detected'), '알려진 위험 목록에서 발견되지 않았어요')
   assert.equal(getExternalLookupStatusLabel('mentions_found'), '공개 검색 정황이 발견됐어요')
