@@ -110,7 +110,7 @@ def test_victimized_remote_control_is_urgent() -> None:
     assert any("접근" in signal["title"] for signal in body["signals"])
 
 
-def test_victimized_remote_control_prioritizes_financial_company_contact() -> None:
+def test_victimized_remote_control_prioritizes_118_device_protection() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -122,7 +122,9 @@ def test_victimized_remote_control_prioritizes_financial_company_contact() -> No
     )
 
     assert response.status_code == 200
-    assert response.json()["actions"][0]["title"] == "거래 금융회사에 즉시 연락하기"
+    actions = response.json()["actions"]
+    assert len(actions) == 1
+    assert actions[0]["title"] == "휴대폰 네트워크를 끄고 118 상담하기"
 
 
 def test_victimized_actions_include_steps_and_official_sources() -> None:
@@ -144,7 +146,7 @@ def test_victimized_actions_include_steps_and_official_sources() -> None:
     assert actions[0]["sources"][0]["chunk_id"]
     assert actions[0]["sources"][0]["action_topics"]
     assert any("이체" in step or "결제" in step for step in actions[0]["steps"])
-    assert any("이체내역서" in step for step in actions[1]["steps"])
+    assert len(actions) == 1
 
 
 def test_victimized_financial_action_prioritizes_financial_guidance_source() -> None:
@@ -289,6 +291,67 @@ def test_transfer_action_uses_transfer_sources_and_current_integrated_contact() 
     )
 
 
+def test_transfer_returns_only_the_financial_company_priority_action() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {"financial_loss": "transfer"},
+        },
+    )
+
+    assert response.status_code == 200
+    actions = response.json()["actions"]
+    assert len(actions) == 1
+    assert actions[0]["title"] == "거래 금융회사에 즉시 연락하기"
+
+
+def test_remote_control_returns_only_the_118_priority_action() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {"app_action": ["installed", "permission_allowed", "remote_control"]},
+        },
+    )
+
+    assert response.status_code == 200
+    actions = response.json()["actions"]
+    assert len(actions) == 1
+    assert actions[0]["title"] == "휴대폰 네트워크를 끄고 118 상담하기"
+
+
+def test_sensitive_information_exposure_returns_only_the_protection_action() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {"exposed_info": ["credentials", "verification_code"]},
+        },
+    )
+
+    assert response.status_code == 200
+    actions = response.json()["actions"]
+    assert len(actions) == 1
+    assert actions[0]["title"] == "금융회사 공식 채널에서 인증수단 조치하기"
+
+
+def test_victimized_online_trade_returns_only_the_evidence_preservation_action() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "channels": ["social_trade"],
+            "answers": {},
+        },
+    )
+
+    assert response.status_code == 200
+    actions = response.json()["actions"]
+    assert len(actions) == 1
+    assert actions[0]["title"] == "거래 증빙을 보존하고 신고를 준비하기"
+
+
 def test_qr_action_uses_smishing_guidance_and_118_step() -> None:
     response = client.post(
         "/api/analyze",
@@ -308,7 +371,7 @@ def test_qr_action_uses_smishing_guidance_and_118_step() -> None:
     )
 
 
-def test_loan_fee_request_uses_loan_guidance_on_verification_action() -> None:
+def test_loan_fee_request_uses_loan_guidance_on_the_single_priority_action() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -319,14 +382,14 @@ def test_loan_fee_request_uses_loan_guidance_on_verification_action() -> None:
     )
 
     assert response.status_code == 200
-    verification_action = next(
-        action for action in response.json()["actions"]
-        if action["title"] == "공식 기관에 직접 확인하기"
-    )
-    assert verification_action["sources"]
+    actions = response.json()["actions"]
+    assert len(actions) == 1
+    priority_action = actions[0]
+    assert priority_action["title"] == "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+    assert priority_action["sources"]
     assert all(
         "loan_fee" in source["action_topics"]
-        for source in verification_action["sources"]
+        for source in priority_action["sources"]
     )
 
 

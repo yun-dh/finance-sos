@@ -180,12 +180,160 @@ def official_sources_for(
     ]
 
 
+def priority_action_for(request: AnalyzeRequest) -> Action:
+    """Return the one immediate action selected from confirmed victim state."""
+    has_financial_loss = has_answer(
+        request,
+        "financial_loss",
+        "transfer",
+        "payment",
+        "cash_or_asset",
+    ) or request.answers.get("transfer") == "네, 보냈어요"
+    has_device_compromise = has_answer(
+        request,
+        "app_action",
+        "installed",
+        "permission_allowed",
+        "remote_control",
+        "security_app_deleted",
+    ) or has_answer(
+        request,
+        "device_status",
+        "app_still_present",
+        "phone_abnormal",
+    )
+    has_sensitive_exposure = any(
+        value in {
+            "identity_document",
+            "card_details",
+            "account_number",
+            "credentials",
+            "verification_code",
+        }
+        for value in answer_values(request, "exposed_info")
+    ) or request.answers.get("personal_info") == "네, 입력했어요"
+    selected_channels = request.channels or ([request.channel] if request.channel else [])
+
+    if has_financial_loss:
+        return Action(
+            title="거래 금융회사에 즉시 연락하기",
+            description="거래한 금융회사의 공식 고객센터에 연락해 피해 사실을 알리고 지급정지·계좌 보호 가능 여부를 확인하세요.",
+            priority="now",
+            contact="전기통신금융사기 통합대응단 1394",
+            steps=[
+                "은행 앱이나 문자에 적힌 번호가 아닌 공식 홈페이지·카드 뒷면의 대표번호를 사용하세요.",
+                "이체·결제 시각, 금액, 상대 계좌 또는 승인번호를 메모하세요.",
+                "상담 접수번호와 상담 시각을 기록하세요.",
+            ],
+            sources=official_sources_for(
+                request,
+                "금융회사",
+                "지급정지",
+                "공식 대표번호",
+                topics=("transfer_stop", "card_payment"),
+            ),
+        )
+
+    if has_device_compromise:
+        return Action(
+            title="휴대폰 네트워크를 끄고 118 상담하기",
+            description="출처가 불분명한 앱이나 원격제어가 의심되면 휴대폰의 모바일 데이터·Wi‑Fi를 끄고, 다른 안전한 기기로 118에 상담하세요.",
+            priority="now",
+            contact="KISA 118",
+            steps=[
+                "휴대폰의 모바일 데이터와 Wi‑Fi를 끄고, 의심 앱을 더 실행하지 마세요.",
+                "다른 안전한 기기로 118에 상담해 악성 앱 점검·삭제 절차를 확인하세요.",
+                "해당 휴대폰에서 금융앱 로그인이나 송금을 계속하지 마세요.",
+            ],
+            sources=official_sources_for(
+                request,
+                "악성 앱",
+                "원격제어",
+                "118",
+                topics=("malicious_app", "smishing_quishing"),
+            ),
+        )
+
+    if has_sensitive_exposure:
+        return Action(
+            title="금융회사 공식 채널에서 인증수단 조치하기",
+            description="비밀번호·인증번호·신분증 등 민감한 정보가 노출됐다면, 금융회사 공식 앱이나 대표번호에서 비밀번호 변경과 인증수단 조치를 확인하세요.",
+            priority="now",
+            contact="금융감독원 1332",
+            steps=[
+                "상대방이 보낸 링크가 아닌 금융회사 공식 앱·홈페이지를 직접 여세요.",
+                "비밀번호를 바꾸고 인증번호·OTP·보안카드 노출 여부를 금융회사에 알리세요.",
+                "같은 비밀번호를 쓴 다른 금융·이메일 계정도 함께 바꾸세요.",
+            ],
+            sources=official_sources_for(
+                request,
+                "비밀번호",
+                "인증번호",
+                "개인정보 노출",
+                topics=("credential_exposure", "identity_exposure"),
+            ),
+        )
+
+    if request.situation == "victimized" and "social_trade" in selected_channels:
+        return Action(
+            title="거래 증빙을 보존하고 신고를 준비하기",
+            description="판매자와의 대화, 게시글, 송금·결제 내역을 삭제하지 말고 시간순으로 정리해 플랫폼 신고와 경찰 신고에 활용하세요.",
+            priority="now",
+            contact="경찰 신고 112",
+            steps=[
+                "판매 게시글·상대방 프로필·대화·입금 내역을 화면 캡처로 보관하세요.",
+                "거래 시각, 금액, 판매자 정보와 상품 미배송·연락두절 경위를 시간순으로 적으세요.",
+                "플랫폼 신고 절차와 경찰청 사이버범죄 신고 절차를 확인하세요.",
+            ],
+            sources=official_sources_for(
+                request,
+                "온라인 거래",
+                "증빙자료",
+                "신고",
+                topics=("online_trade", "police_evidence"),
+            ),
+        )
+
+    return Action(
+        title="링크·앱 사용을 멈추고 공식 번호로 확인하기",
+        description="상대방이 보낸 링크·QR·앱은 더 실행하지 말고, 기관을 사칭했다면 공식 홈페이지의 대표번호로 직접 사실을 확인하세요.",
+        priority="now",
+        steps=[
+            "상대방이 보낸 링크·QR코드·앱을 더 열거나 설치하지 마세요.",
+            "추가 송금, 인증번호 전달, 화면공유 요청에는 응하지 마세요.",
+            "스미싱·큐싱 또는 악성 앱이 의심되면 국번 없이 118에 상담하세요.",
+            "기관명을 직접 검색해 공식 홈페이지의 대표번호로 확인하세요.",
+        ],
+        sources=official_sources_for(
+            request,
+            "공식 대표번호",
+            "링크",
+            "앱 설치",
+            topics=action_topics_for(
+                request,
+                allowed=(
+                    "smishing_quishing",
+                    "malicious_app",
+                    "impersonation_verification",
+                    "online_trade",
+                    "loan_fee",
+                    "investment_crypto",
+                    "cash_voucher",
+                    "general_stop",
+                ),
+                fallback=("general_stop",),
+            ),
+        ),
+    )
+
+
 def finalize_analysis_response(
     response: AnalyzeResponse,
     request: AnalyzeRequest,
     *,
     raw_ocr_text: str = "",
 ) -> AnalyzeResponse:
+    response = response.model_copy(update={"actions": [priority_action_for(request)]})
     external_lookup = lookup_external_targets(
         request,
         raw_ocr_text=raw_ocr_text,
