@@ -1998,7 +1998,7 @@ function ResultsScreen({
 
         {analysis?.ocr_text && (
           <details style={{ order: RESULT_SECTION_ORDER.ocr, marginBottom: 48, padding: '16px 18px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12 }}>
-            <summary style={{ cursor: 'pointer', fontSize: 16, fontWeight: 700, color: '#334155' }}>자료에서 읽은 내용 보기</summary>
+            <summary style={{ cursor: 'pointer', fontSize: 16, fontWeight: 700, color: '#334155' }}>첨부자료에서 읽은 내용 보기</summary>
             <div style={{
               marginTop: 16,
               padding: '18px 20px',
@@ -2255,33 +2255,6 @@ function ResultsScreen({
           </div>
         </section>
 
-        {/* Section 4: Additional checks */}
-        <section style={{
-          order: RESULT_SECTION_ORDER.additional,
-          padding: '24px 28px',
-          backgroundColor: '#F8FAFC',
-          border: '1px solid #E2E8F0',
-          borderRadius: 12,
-          marginBottom: 48,
-        }}>
-          <h3 style={{ margin: '0 0 14px', fontSize: 17, fontWeight: 700, color: '#334155' }}>
-            추가로 확인할 사항
-          </h3>
-          <ul style={{ margin: 0, padding: '0 0 0 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {[
-              '거래 은행 앱에서 최근 이체 내역을 확인하세요.',
-              situation === 'victimized'
-                ? '비밀번호를 요구받은 경우 즉시 변경하세요.'
-                : '링크를 클릭했다면 해당 기기를 바이러스 검사하세요.',
-              '주변에 믿을 수 있는 사람과 함께 진행하세요.',
-            ].map(item => (
-              <li key={item} style={{ fontSize: 16, color: '#475569', lineHeight: 1.6 }}>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </section>
-
         {/* Disclaimer */}
         <div style={{
           order: RESULT_SECTION_ORDER.disclaimer,
@@ -2352,9 +2325,8 @@ const RESULT_SECTION_ORDER = {
   similarCases: 5,
   signals: 6,
   ocr: 7,
-  additional: 8,
-  disclaimer: 9,
-  home: 10,
+  disclaimer: 8,
+  home: 9,
 } as const
 
 // ─── Root ─────────────────────────────────────────────────────────────────────
