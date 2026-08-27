@@ -16,7 +16,7 @@ import {
 } from '../lib/analysis-flow'
 import { getFallbackQuestionBranches } from '../lib/question-flow'
 import { createInitialIntake, getInitialChannels, getInitialUploadStep } from '../lib/intake-flow'
-import { scrollToPageTop } from '../lib/navigation'
+import { resetScrollForUploadStep, scrollToPageTop } from '../lib/navigation'
 
 type Screen = 'home' | 'upload' | 'questions' | 'external-consent' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
@@ -594,6 +594,10 @@ function UploadScreen({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const attachmentCount = selectedFiles.length
   const hasFile = attachmentCount > 0
+
+  useEffect(() => {
+    resetScrollForUploadStep()
+  }, [step])
 
   const selectedChannelItems = CONTACT_CHANNELS.filter(item => selectedChannels.includes(item.id))
   const selectedChannelLabels = selectedChannelItems.map(item => item.label).join(', ')
