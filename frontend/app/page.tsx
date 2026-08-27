@@ -1881,8 +1881,10 @@ function ResultsScreen({
           padding: '32px 36px',
           marginBottom: 48,
           display: 'flex',
-          alignItems: 'flex-start',
-          gap: 16,
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          gap: 12,
         }}>
           <div style={{
             width: 48,
@@ -1908,7 +1910,7 @@ function ResultsScreen({
               </svg>
             )}
           </div>
-          <div>
+          <div style={{ textAlign: 'center' }}>
             <h2 style={{
               margin: 0,
               fontSize: 28,
