@@ -147,4 +147,5 @@ async def analyze_with_attachments(
             "ocr_text": "\n\n".join(document.text for document in documents),
         }
     )
-    return analyze_case(request, raw_ocr_text=raw_ocr_text)
+    response = analyze_case(request, raw_ocr_text=raw_ocr_text)
+    return response.model_copy(update={"display_ocr_text": raw_ocr_text})

@@ -70,6 +70,7 @@ export interface AnalysisResult {
   }>;
   disclaimer: string;
   ocr_text?: string;
+  display_ocr_text?: string;
   external_lookup?: ExternalLookup;
 }
 

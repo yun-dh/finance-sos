@@ -1996,7 +1996,7 @@ function ResultsScreen({
           </details>
         )}
 
-        {analysis?.ocr_text && (
+        {(analysis?.display_ocr_text || analysis?.ocr_text) && (
           <details style={{ order: RESULT_SECTION_ORDER.ocr, marginBottom: 48, padding: '16px 18px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12 }}>
             <summary style={{ cursor: 'pointer', fontSize: 16, fontWeight: 700, color: '#334155' }}>첨부자료에서 읽은 내용 보기</summary>
             <div style={{
@@ -2010,9 +2010,9 @@ function ResultsScreen({
               color: '#475569',
               lineHeight: 1.7,
             }}>
-              {analysis.ocr_text}
+              {analysis.display_ocr_text || analysis.ocr_text}
               <p style={{ margin: '12px 0 0', fontSize: 13, color: '#94A3B8' }}>
-                개인정보는 화면에 표시하기 전에 가려졌어요. OCR 결과는 참고용이며 원본 자료를 대신하지 않아요.
+                첨부자료에서 읽은 전체 값이에요. 화면 공유 전 민감정보 노출에 유의하세요. OCR 결과는 참고용이며 원본 자료를 대신하지 않아요.
               </p>
             </div>
           </details>

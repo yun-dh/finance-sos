@@ -175,6 +175,7 @@ def test_analyze_with_attachments_uses_raw_ocr_for_external_lookup(monkeypatch) 
     assert response.status_code == 200
     assert captured["raw_ocr_text"] == "발신번호 070-7739-1535"
     assert "070-7739-1535" not in response.json()["ocr_text"]
+    assert response.json()["display_ocr_text"] == "발신번호 070-7739-1535"
 
 
 def test_ocr_endpoint_rejects_non_image_upload(monkeypatch) -> None:

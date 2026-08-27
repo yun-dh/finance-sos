@@ -126,6 +126,7 @@ class AnalyzeResponse(BaseModel):
     actions: list[Action]
     disclaimer: str
     ocr_text: str = ""
+    display_ocr_text: str = ""
     external_lookup: ExternalLookup = Field(default_factory=ExternalLookup)
 
 
