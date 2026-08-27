@@ -1895,10 +1895,7 @@ function ResultsScreen({
             flexShrink: 0,
           }}>
             {level === 'urgent' ? (
-              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-                <path d="M11 7v5M11 15h.01M9.34 3h3.32L21 9.34v3.32L15.66 19H6.34L1 12.66V9.34L6.34 3z"
-                  stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
+              <span aria-hidden="true" style={{ color: '#FFFFFF', fontSize: 30, fontWeight: 800, lineHeight: 1 }}>!</span>
             ) : level === 'caution' ? (
               <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
                 <path d="M11 9v4M11 15h.01M2.95 18.5h16.1L11 3.5 2.95 18.5z"
@@ -1912,9 +1909,6 @@ function ResultsScreen({
             )}
           </div>
           <div>
-            <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 600, color: colors.text, opacity: 0.7 }}>
-              분석 결과
-            </p>
             <h2 style={{
               margin: 0,
               fontSize: 28,
