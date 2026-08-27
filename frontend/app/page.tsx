@@ -1869,8 +1869,8 @@ function ResultsScreen({
           role={situation === 'victimized' ? 'tabpanel' : undefined}
           aria-labelledby={situation === 'victimized' ? 'result-tab-analysis' : undefined}
           hidden={situation === 'victimized' && activeTab !== 'analysis'}
-          style={{ display: 'flex', flexDirection: 'column' }}
         >
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
 
         {/* Summary banner */}
         <div style={{
@@ -2321,6 +2321,7 @@ function ResultsScreen({
           >
             홈으로 돌아가기
           </button>
+        </div>
         </div>
         </div>
 

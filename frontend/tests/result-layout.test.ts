@@ -21,3 +21,12 @@ test('결과 화면은 행동과 대응 안내를 외부 조회·사례보다 �
   assert.match(source, /order=\{RESULT_SECTION_ORDER\.externalLookup\}/)
   assert.match(source, /order: RESULT_SECTION_ORDER\.similarCases/)
 })
+
+test('피해 등록 탭이 열리면 분석 결과 패널은 숨겨진다', () => {
+  const source = readFileSync(resolve(process.cwd(), 'app/page.tsx'), 'utf8')
+  const panelStart = source.indexOf('id="result-panel-analysis"')
+  const analysisPanel = source.slice(panelStart, source.indexOf('\n        >', panelStart))
+
+  assert.match(analysisPanel, /hidden=\{situation === 'victimized' && activeTab !== 'analysis'\}/)
+  assert.doesNotMatch(analysisPanel, /display: 'flex'/)
+})
