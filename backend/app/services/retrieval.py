@@ -10,7 +10,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from app.schemas import AnalyzeRequest
-from app.services.case_profile import CaseProfile
+from app.services.case_profile import CASE_PROFILE_FIELDS, CaseProfile
 from app.services.knowledge_catalog import (
     ALLOWED_GUIDANCE_TOPICS,
     KnowledgeChunk,
@@ -361,6 +361,160 @@ OCR_CASE_FEATURE_RULES: tuple[tuple[tuple[str, ...], str], ...] = (
     (("대출", "정부정책자금", "저금리", "대출 승인"), "대출·수수료"),
 )
 
+CASE_PROFILE_CHANNEL_SIGNALS: dict[str, dict[str, tuple[str, ...]]] = {
+    "message": {"contact_channels": ("sms", "messenger")},
+    "phone": {"contact_channels": ("phone",)},
+    "email": {"contact_channels": ("email",)},
+    "web_qr": {"contact_channels": ("web_qr",)},
+    "app": {"contact_channels": ("app",)},
+    "social_trade": {"contact_channels": ("social", "marketplace")},
+}
+
+CASE_PROFILE_ANSWER_SIGNALS: dict[
+    tuple[str, str], dict[str, tuple[str, ...]]
+] = {
+    ("requested_action", "transfer_or_withdrawal"): {
+        "requested_actions": ("transfer_money",),
+        "target_assets": ("money", "bank_account"),
+        "payment_methods": ("bank_transfer",),
+    },
+    ("requested_action", "secrecy_or_isolation"): {
+        "attack_techniques": ("social_engineering",),
+        "urgency_tactics": ("secrecy",),
+    },
+    ("digital_action", "attachment_opened"): {
+        "attack_techniques": ("phishing_link", "malicious_app"),
+        "target_assets": ("credentials", "mobile_device"),
+    },
+    ("caller_claim", "family_or_friend"): {
+        "impersonated_entity": ("family_or_friend",),
+        "attack_techniques": ("impersonation", "social_engineering"),
+    },
+    ("caller_claim", "delivery_or_public"): {
+        "impersonated_entity": ("delivery_company", "public_agency"),
+        "attack_techniques": ("impersonation",),
+    },
+    ("caller_claim", "trade_seller"): {
+        "impersonated_entity": ("seller",),
+    },
+}
+
+CASE_PROFILE_KEYWORD_SIGNALS: tuple[
+    tuple[tuple[str, ...], dict[str, tuple[str, ...]]], ...
+] = (
+    (
+        ("엄마", "아빠", "자녀", "아들", "딸", "휴대폰이 고장", "휴대전화가 고장"),
+        {
+            "impersonated_entity": ("family_or_friend",),
+            "lure": ("family_emergency",),
+            "attack_techniques": ("impersonation", "social_engineering"),
+        },
+    ),
+    (
+        ("급하", "긴급"),
+        {"urgency_tactics": ("time_pressure",)},
+    ),
+    (
+        ("친분", "연애", "연인", "로맨스", "체류비"),
+        {
+            "impersonated_entity": ("romance_profile",),
+            "lure": ("relationship",),
+            "attack_techniques": ("social_engineering",),
+            "urgency_tactics": ("financial_pressure",),
+        },
+    ),
+    (
+        ("채용", "구직", "이력서"),
+        {"lure": ("job_offer",)},
+    ),
+    (
+        ("공공기관", "시청", "교도소"),
+        {
+            "impersonated_entity": ("public_agency",),
+            "attack_techniques": ("impersonation", "fake_document"),
+        },
+    ),
+    (
+        ("대리구매", "대신 구매", "물품을 대신", "특정 업체", "납품"),
+        {
+            "lure": ("product_sale",),
+            "requested_actions": ("purchase_product",),
+            "target_assets": ("product_payment",),
+        },
+    ),
+)
+
+
+def _answer_values(request: AnalyzeRequest, key: str) -> tuple[str, ...]:
+    value = request.answers.get(key)
+    if value is None:
+        return ()
+    values = value if isinstance(value, list) else [value]
+    return tuple(str(item) for item in values)
+
+
+def case_profile_for(request: AnalyzeRequest) -> CaseProfile:
+    values: dict[str, list[str]] = {field: [] for field in CASE_PROFILE_FIELDS}
+
+    def add_signals(signals: dict[str, tuple[str, ...]]) -> None:
+        for field, additions in signals.items():
+            for addition in additions:
+                if addition not in values[field]:
+                    values[field].append(addition)
+
+    for channel in request.channels or ([request.channel] if request.channel else []):
+        add_signals(CASE_PROFILE_CHANNEL_SIGNALS.get(channel, {}))
+
+    for key, answer in request.answers.items():
+        for item in answer if isinstance(answer, list) else [answer]:
+            add_signals(CASE_PROFILE_ANSWER_SIGNALS.get((key, str(item)), {}))
+
+    free_text = "\n".join(request.additional_info.values())
+    free_text += f"\n{request.ocr_text}"
+    normalized_text = mask_sensitive_data(free_text).casefold()
+    for terms, signals in CASE_PROFILE_KEYWORD_SIGNALS:
+        if any(term.casefold() in normalized_text for term in terms):
+            add_signals(signals)
+
+    return CaseProfile(**{field: tuple(field_values) for field, field_values in values.items()})
+
+
+def _profile_overlap_score(query: CaseProfile, case: CaseProfile) -> float:
+    query_tokens = set(query.tokens())
+    case_tokens = set(case.tokens())
+    if not query_tokens or not case_tokens:
+        return 0.0
+
+    overlap = len(query_tokens.intersection(case_tokens))
+    if not overlap:
+        return 0.0
+    return (2 * overlap) / (len(query_tokens) + len(case_tokens))
+
+
+def _is_unpaid_in_platform_trade(request: AnalyzeRequest) -> bool:
+    channels = set(request.channels or ([request.channel] if request.channel else []))
+    requested_actions = set(_answer_values(request, "requested_action"))
+    exposed_info = set(_answer_values(request, "exposed_info"))
+    financial_loss = set(_answer_values(request, "financial_loss"))
+    trade_status = set(_answer_values(request, "trade_status"))
+    digital_actions = set(_answer_values(request, "digital_action"))
+    app_actions = set(_answer_values(request, "app_action"))
+    has_free_text = bool(request.ocr_text.strip()) or any(
+        value.strip() for value in request.additional_info.values()
+    )
+
+    return (
+        "social_trade" in channels
+        and request.answers.get("caller_claim") == "trade_seller"
+        and financial_loss == {"none"}
+        and exposed_info == {"none"}
+        and requested_actions == {"none"}
+        and "no_payment" in trade_status
+        and not digital_actions.difference({"none"})
+        and not app_actions.difference({"none"})
+        and not has_free_text
+    )
+
 
 def case_features_for(request: AnalyzeRequest) -> tuple[str, ...]:
     features: list[str] = []
@@ -484,20 +638,24 @@ class CaseRetriever:
     def search(self, request: AnalyzeRequest, top_k: int = 3) -> list[CaseResult]:
         if not request or not self._cases or self._vectorizer is None or self._matrix is None:
             return []
+        if _is_unpaid_in_platform_trade(request):
+            return []
 
         query_text = build_retrieval_query(request)
         query_vector = self._vectorizer.transform([query_text])
         lexical_scores = cosine_similarity(query_vector, self._matrix).ravel()
         query_features = set(case_features_for(request))
+        query_profile = case_profile_for(request)
         channel_features = set(CHANNEL_LABELS.values())
         specific_query_features = query_features.difference(channel_features)
         ranked: list[CaseResult] = []
 
         for index, case in enumerate(self._cases):
             matched_features = tuple(feature for feature in case.features if feature in query_features)
+            profile_score = _profile_overlap_score(query_profile, case.profile)
             if specific_query_features and not any(
                 feature in specific_query_features for feature in matched_features
-            ):
+            ) and profile_score == 0:
                 continue
             case_features = set(case.features)
             if matched_features and query_features:
@@ -508,7 +666,13 @@ class CaseRetriever:
                 feature_score = 0.0
 
             lexical_score = float(lexical_scores[index])
-            combined_score = (0.45 * lexical_score) + (0.55 * feature_score)
+            legacy_score = (0.45 * lexical_score) + (0.55 * feature_score)
+            profile_combined_score = (
+                (0.25 * lexical_score)
+                + (0.15 * feature_score)
+                + (0.60 * profile_score)
+            )
+            combined_score = max(legacy_score, profile_combined_score)
             if combined_score < MIN_CASE_SCORE:
                 continue
             ranked.append(

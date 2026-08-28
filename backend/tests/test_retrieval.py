@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from app.schemas import AnalyzeRequest
 from app.services import retrieval as retrieval_module
 from app.services.retrieval import (
@@ -447,6 +449,112 @@ def test_case_retriever_drops_partial_feature_matches_below_confidence_threshold
             situation="suspicious",
             channels=["message"],
             answers={"digital_action": ["link_clicked"]},
+        ),
+        top_k=3,
+    )
+
+    assert results == []
+
+
+@pytest.mark.parametrize(
+    ("analyze_request", "expected_case_id"),
+    [
+        (
+            AnalyzeRequest(
+                situation="victimized",
+                channels=["message"],
+                answers={
+                    "financial_loss": "transfer",
+                    "exposed_info": ["none"],
+                    "requested_action": [
+                        "transfer_or_withdrawal",
+                        "secrecy_or_isolation",
+                    ],
+                    "caller_claim": "family_or_friend",
+                },
+                ocr_text=(
+                    "엄마 휴대폰이 고장났어. 통화는 안 되고 급하니 "
+                    "이 계좌로 송금해줘."
+                ),
+            ),
+            "police_family_phone_broken_transfer_001",
+        ),
+        (
+            AnalyzeRequest(
+                situation="suspicious",
+                channels=["social_trade"],
+                answers={
+                    "financial_loss": "none",
+                    "exposed_info": ["none"],
+                    "requested_action": ["transfer_or_withdrawal"],
+                    "caller_claim": "unknown",
+                    "trade_status": ["no_payment"],
+                },
+                ocr_text=(
+                    "SNS에서 몇 달간 친분을 쌓은 사람이 해외 체류비를 "
+                    "보내달라고 했어요."
+                ),
+            ),
+            "fsc_romance_cost_request_001",
+        ),
+        (
+            AnalyzeRequest(
+                situation="suspicious",
+                channels=["email"],
+                answers={
+                    "financial_loss": "none",
+                    "exposed_info": ["none"],
+                    "requested_action": ["none"],
+                    "digital_action": ["attachment_opened"],
+                    "caller_claim": "unknown",
+                },
+                ocr_text=(
+                    "채용 담당자의 이력서 검토 요청 이메일에서 "
+                    "첨부파일을 열었어요."
+                ),
+            ),
+            "kisa_job_offer_malicious_attachment_001",
+        ),
+        (
+            AnalyzeRequest(
+                situation="suspicious",
+                channels=["phone"],
+                answers={
+                    "financial_loss": "none",
+                    "exposed_info": ["none"],
+                    "requested_action": ["transfer_or_withdrawal"],
+                    "caller_claim": "delivery_or_public",
+                },
+                ocr_text=(
+                    "공공기관 직원이라며 행사 물품을 대신 구매하고 "
+                    "지정 계좌로 보내달라고 했어요."
+                ),
+            ),
+            "fsc_no_show_proxy_purchase_001",
+        ),
+    ],
+)
+def test_case_retriever_finds_profile_aligned_official_case(
+    analyze_request: AnalyzeRequest,
+    expected_case_id: str,
+) -> None:
+    results = retrieval_module.CaseRetriever().search(analyze_request, top_k=3)
+
+    assert expected_case_id in [result.case_id for result in results]
+
+
+def test_case_retriever_returns_no_case_for_unpaid_in_platform_trade() -> None:
+    results = retrieval_module.CaseRetriever().search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["social_trade"],
+            answers={
+                "financial_loss": "none",
+                "exposed_info": ["none"],
+                "requested_action": ["none"],
+                "caller_claim": "trade_seller",
+                "trade_status": ["no_payment"],
+            },
         ),
         top_k=3,
     )

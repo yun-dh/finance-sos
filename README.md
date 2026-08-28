@@ -164,10 +164,21 @@ npm run typecheck
 npm run build
 ```
 
+### 통합 평가 벤치마크
+
+질문 적합성, 공식 사례 검색, 위험도 판단, 대응 안내를 대표 사기 18건과 정상 6건으로 함께 평가합니다.
+
+```bash
+cd backend
+python scripts/run_evaluation_benchmark.py
+```
+
+평가 방법과 기준은 [`docs/evaluation-benchmark.md`](docs/evaluation-benchmark.md), 최신 기준선은 [`docs/evaluation-benchmark-report.md`](docs/evaluation-benchmark-report.md)에서 확인할 수 있습니다. 품질 기준 미달 시에도 JSON·Markdown 보고서를 생성하고 명령은 종료 코드 `1`을 반환합니다.
+
 ## 현재 한계와 다음 작업
 
 - 사례와 공식 고객센터 번호는 아직 모든 금융사기·금융회사를 포괄하지 않으므로, 출처 검수 후 계속 확장해야 합니다.
-- 검색은 로컬 TF-IDF 기반이며 사례 데이터 확장과 평가 벤치마크가 필요합니다.
+- 검색은 로컬 TF-IDF 기반이며 현재 통합 벤치마크에서 확인된 사례 검색 실패를 개선해야 합니다.
 - 외부 조회 결과는 보조 근거이며 안전·사기 여부를 확정하지 않습니다.
 - LLM 기반 자연어 요약은 아직 적용하지 않았습니다.
 - 다음 우선순위는 사례 데이터 확장, RAG 성능·벤치마크, 결과 화면 정보 고도화, UX 마감입니다.
