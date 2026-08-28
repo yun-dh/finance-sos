@@ -57,6 +57,31 @@ def _taxonomy_prompt() -> str:
     return json.dumps({field: sorted(field_values) for field, field_values in values.items()}, ensure_ascii=False)
 
 
+def response_output_text(payload: Any) -> str:
+    """Extract assistant text from a raw REST Responses API payload."""
+    if not isinstance(payload, dict):
+        return ""
+    direct = payload.get("output_text")
+    if isinstance(direct, str) and direct.strip():
+        return direct
+    output = payload.get("output", [])
+    if not isinstance(output, list):
+        return ""
+    texts: list[str] = []
+    for item in output:
+        if not isinstance(item, dict) or item.get("type") != "message":
+            continue
+        content = item.get("content", [])
+        if not isinstance(content, list):
+            continue
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "output_text":
+                text = block.get("text")
+                if isinstance(text, str) and text.strip():
+                    texts.append(text)
+    return "\n".join(texts)
+
+
 def sanitize_profile_input(request: AnalyzeRequest) -> str:
     """Keep only masked text needed to classify semantics; never send raw OCR."""
     text_parts = [str(value) for value in request.additional_info.values() if str(value).strip()]
@@ -120,8 +145,7 @@ class LunaProfileEnricher:
             response = self._post(api_key, evidence_text)
             response.raise_for_status()
             payload = response.json()
-            output_text = payload.get("output_text", "") if isinstance(payload, dict) else ""
-            parsed = json.loads(output_text) if isinstance(output_text, str) else {}
+            parsed = json.loads(response_output_text(payload))
         except (httpx.HTTPError, ValueError, TypeError, json.JSONDecodeError):
             return CaseProfile()
         return validate_profile_suggestions(parsed, evidence_text)

@@ -11,13 +11,34 @@ from typing import Any
 import httpx
 
 from app.services.case_profile import CASE_PROFILE_FIELDS, CaseProfile
-from app.services.llm_case_profile import HTTP_TIMEOUT_SECONDS, LUNA_MODEL, OPENAI_RESPONSES_URL, _taxonomy_values
+from app.services.llm_case_profile import LUNA_MODEL, OPENAI_RESPONSES_URL, _taxonomy_values, response_output_text
 
 
 ALLOWED_OFFICIAL_DOMAINS = (
     "kisa.or.kr", "boho.or.kr", "police.go.kr", "ecrm.police.go.kr",
     "fsc.go.kr", "fss.or.kr", "fine.fss.or.kr", "kca.go.kr", "privacy.go.kr",
 )
+WEB_SEARCH_TIMEOUT_SECONDS = 45.0
+PROFILE_RELEVANCE_TERMS: dict[str, tuple[str, ...]] = {
+    "online_trade_fraud": ("중고거래", "온라인 거래", "개인 간 거래", "직거래", "당근마켓"),
+    "seller": ("판매자", "판매글", "거래 상대"),
+    "off_platform_payment": ("플랫폼 밖", "외부 결제", "계좌이체", "송금", "입금", "재입금"),
+    "institution_impersonation": ("기관 사칭", "금융기관 사칭", "경찰 사칭", "검찰 사칭"),
+    "law_enforcement": ("경찰", "검찰", "법원", "수사기관"),
+    "financial_institution": ("은행", "금융기관"),
+    "delivery_scam": ("택배", "배송", "미배송"),
+    "delivery_company": ("택배회사", "우체국", "배송"),
+    "loan_fraud": ("대출", "저금리", "정책자금"),
+    "investment_fraud": ("투자", "리딩방", "원금 보장"),
+    "crypto_asset_fraud": ("가상자산", "코인", "거래소"),
+    "malware_delivery": ("악성 앱", "앱 설치", "원격제어"),
+    "romance_scam": ("로맨스", "연인", "친분", "체류비"),
+    "transfer_money": ("계좌이체", "송금", "안전계좌"),
+    "install_app": ("앱 설치", "악성 앱"),
+    "remote_control": ("원격제어", "화면공유"),
+    "click_link": ("링크", "URL"),
+    "phishing_link": ("피싱 링크", "링크"),
+}
 
 
 @dataclass(frozen=True)
@@ -59,6 +80,9 @@ def build_official_case_query(profile: CaseProfile) -> str:
             label = labels.get(field, {}).get(value)
             if label and label not in parts:
                 parts.append(label)
+            for term in PROFILE_RELEVANCE_TERMS.get(value, ()):
+                if term not in parts:
+                    parts.append(term)
     return " ".join((*parts[:8], "금융사기 공식 사례"))
 
 
@@ -80,10 +104,24 @@ def _profile_labels(profile: CaseProfile) -> set[str]:
     }
 
 
+def _specific_profile_signals(profile: CaseProfile) -> tuple[tuple[str, ...], ...]:
+    signals: list[tuple[str, ...]] = []
+    labels = _taxonomy_labels()
+    for field in ("fraud_family", "impersonated_entity", "lure", "requested_actions", "attack_techniques"):
+        for value in getattr(profile, field):
+            terms = PROFILE_RELEVANCE_TERMS.get(value, ())
+            label = labels.get(field, {}).get(value, "")
+            merged = tuple(dict.fromkeys((*terms, label)))
+            if merged:
+                signals.append(merged)
+    return tuple(signals)
+
+
 def validate_external_cases(raw: Any, *, source_urls: set[str], profile: CaseProfile) -> list[ExternalOfficialCase]:
     """Return at most three deduplicated source-backed official results."""
     allowed_values = _taxonomy_values()
     labels = _profile_labels(profile)
+    required_signal_count = 2 if len(_specific_profile_signals(profile)) >= 2 else 1
     cases = raw.get("cases", []) if isinstance(raw, dict) else []
     accepted: list[ExternalOfficialCase] = []
     seen: set[str] = set()
@@ -105,7 +143,11 @@ def validate_external_cases(raw: Any, *, source_urls: set[str], profile: CasePro
         if not isinstance(reasons, list):
             reasons = []
         clean_reasons = tuple(str(reason).strip() for reason in reasons if str(reason).strip())[:3]
-        if labels and not any(label and label in haystack for label in labels) and not any(reason.casefold() in haystack for reason in clean_reasons):
+        matching_signals = sum(
+            any(term.casefold() in haystack for term in signal)
+            for signal in _specific_profile_signals(profile)
+        )
+        if labels and matching_signals < required_signal_count:
             continue
         seen.add(source_url)
         accepted.append(ExternalOfficialCase(title, description, source_url, institution, str(item.get("published_at", "")).strip(), clean_reasons))
@@ -141,8 +183,7 @@ class OfficialCaseSearch:
             response = self._post(api_key, query)
             response.raise_for_status()
             payload = response.json()
-            output_text = payload.get("output_text", "") if isinstance(payload, dict) else ""
-            raw_cases = json.loads(output_text) if isinstance(output_text, str) else {}
+            raw_cases = json.loads(response_output_text(payload))
             return validate_external_cases(raw_cases, source_urls=_collect_source_urls(payload), profile=profile)
         except (httpx.HTTPError, ValueError, TypeError, json.JSONDecodeError):
             return []
@@ -158,10 +199,9 @@ class OfficialCaseSearch:
             ),
             "tools": [{"type": "web_search", "filters": {"allowed_domains": list(ALLOWED_OFFICIAL_DOMAINS)}}],
             "include": ["web_search_call.action.sources"],
-            "text": {"format": {"type": "json_object"}},
         }
         headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
         if self.client is not None:
-            return self.client.post(OPENAI_RESPONSES_URL, headers=headers, json=payload, timeout=HTTP_TIMEOUT_SECONDS)
+            return self.client.post(OPENAI_RESPONSES_URL, headers=headers, json=payload, timeout=WEB_SEARCH_TIMEOUT_SECONDS)
         with httpx.Client() as client:
-            return client.post(OPENAI_RESPONSES_URL, headers=headers, json=payload, timeout=HTTP_TIMEOUT_SECONDS)
+            return client.post(OPENAI_RESPONSES_URL, headers=headers, json=payload, timeout=WEB_SEARCH_TIMEOUT_SECONDS)

@@ -3,9 +3,21 @@ from app.services.case_profile import CaseProfile
 from app.services.llm_case_profile import (
     LunaProfileEnricher,
     merge_profiles,
+    response_output_text,
     sanitize_profile_input,
     validate_profile_suggestions,
 )
+
+
+def test_response_output_text_reads_rest_api_message_content() -> None:
+    payload = {
+        "output": [
+            {"type": "reasoning", "content": []},
+            {"type": "message", "content": [{"type": "output_text", "text": '{"suggestions": []}'}]},
+        ]
+    }
+
+    assert response_output_text(payload) == '{"suggestions": []}'
 
 
 def test_sanitize_profile_input_masks_sensitive_values() -> None:

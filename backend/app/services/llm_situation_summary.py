@@ -12,6 +12,7 @@ from app.services.llm_case_profile import (
     HTTP_TIMEOUT_SECONDS,
     LUNA_MODEL,
     OPENAI_RESPONSES_URL,
+    response_output_text,
     sanitize_profile_input,
 )
 
@@ -79,8 +80,7 @@ class LunaSituationSummarizer:
             response = self._post(api_key, context)
             response.raise_for_status()
             payload = response.json()
-            output_text = payload.get("output_text", "") if isinstance(payload, dict) else ""
-            parsed = json.loads(output_text) if isinstance(output_text, str) else {}
+            parsed = json.loads(response_output_text(payload))
             summary = str(parsed.get("summary", "")).strip() if isinstance(parsed, dict) else ""
         except (httpx.HTTPError, ValueError, TypeError, json.JSONDecodeError):
             return fallback
