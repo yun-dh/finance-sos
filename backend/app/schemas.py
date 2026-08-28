@@ -92,6 +92,7 @@ class ExternalPhoneItem(BaseModel):
     title: str
     link: str
     description: str
+    source_domain: str = ""
 
 
 class ExternalPhoneResult(BaseModel):

@@ -221,6 +221,15 @@ def _mask_phone_mentions(text: str, phone: str) -> str:
     return masked_text
 
 
+def _clean_phone_search_title(title: str, phone: str) -> str:
+    """Remove repeated phone-number text from a search-result title."""
+    cleaned = _mask_phone_mentions(title, phone)
+    cleaned = re.sub(r"\b(?:\d{3}-\*+-\d{4}|\d{4}-\*+)\b", " ", cleaned)
+    cleaned = re.sub(r"(?:\s*[/|·]\s*)?(?:전화번호|번호)?\s*[-*]+\s*", " ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" -|·")
+    return cleaned or "전화번호 공개 검색 결과"
+
+
 def _contains_phone_mention(text: str, phone: str) -> bool:
     separator = r"[\s().-]*"
     pattern = separator.join(re.escape(digit) for digit in phone)
@@ -302,9 +311,10 @@ def _search_phone_items(
             continue
         items.append(
             ExternalPhoneItem(
-                title=_mask_phone_mentions(title, phone),
+                title=_clean_phone_search_title(title, phone),
                 link=link,
                 description=_mask_phone_mentions(description, phone),
+                source_domain=parsed_link.hostname.lower(),
             )
         )
     return items

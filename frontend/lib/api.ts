@@ -26,6 +26,7 @@ export interface ExternalPhoneItem {
   title: string;
   link: string;
   description: string;
+  source_domain: string;
 }
 
 export interface ExternalPhoneResult {

@@ -1,6 +1,61 @@
 {
   "cases": [
     {
+      "case_id": "kisa_official_number_spoofing_card_delivery_001",
+      "title": "금융·공공기관 대표번호를 도용한 카드 발급·택배 사칭 전화와 문자",
+      "case_summary": "금융·공공기관의 대표번호를 도용해 카드 발급이나 택배 배송 안내를 가장한 보이스피싱 전화와 불법 스팸 문자를 발송한 KISA·서울경찰청 합동 대응 사례입니다.",
+      "profile": {
+        "fraud_family": [
+          "institution_impersonation"
+        ],
+        "impersonated_entity": [
+          "financial_institution",
+          "delivery_company",
+          "public_agency"
+        ],
+        "lure": [
+          "payment_alert",
+          "delivery_notice"
+        ],
+        "contact_channels": [
+          "phone",
+          "sms"
+        ],
+        "requested_actions": [],
+        "attack_techniques": [
+          "impersonation",
+          "phone_hijacking",
+          "payment_alert_spoofing"
+        ],
+        "target_assets": [],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": []
+      },
+      "flow": [
+        "금융·공공기관 대표번호 도용",
+        "카드 발급·택배 배송 안내를 가장한 전화와 문자 발송",
+        "KISA 신고 분석 자료를 경찰 수사에 공유하고 합동 대응"
+      ],
+      "features": [
+        "대표번호 도용",
+        "카드 발급 사칭",
+        "택배 배송 사칭",
+        "보이스피싱 전화",
+        "불법 스팸 문자",
+        "발신번호 거짓표시"
+      ],
+      "source_url": "https://www.kisa.or.kr/402/form?lang_type=KO&postSeq=2592",
+      "institution": "한국인터넷진흥원(KISA)·서울경찰청 합동",
+      "published_at": "2026-05-15",
+      "source_type": "공식 보도자료",
+      "evidence_type": "observed_incident",
+      "evidence_summary": "공식 원문에서 금융·공공기관 대표번호 도용, 카드 발급·택배 배송 안내를 가장한 전화·문자 발송, KISA 신고 분석 자료의 경찰 수사 공조를 확인했습니다.",
+      "verification_status": "verified",
+      "verified_at": "2026-08-28"
+    },
+    {
       "case_id": "fsc_account_crime_secrecy_001",
       "title": "검사·금감원 사칭 후 계좌 범죄 연루와 비밀 수사를 내세운 사기",
       "case_summary": "검찰·금감원을 사칭해 피해자 명의의 계좌가 대포통장·자금세탁에 이용됐다고 겁을 주고, 은행·통신사·경찰도 연루됐다며 누구에게도 알리지 말라고 한 수법입니다.",

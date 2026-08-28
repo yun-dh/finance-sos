@@ -317,7 +317,8 @@ def test_external_lookup_parses_web_risk_detection_and_naver_mentions(monkeypatc
     assert result.urls[0].threat_types == ["SOCIAL_ENGINEERING"]
     assert result.phones[0].status == "mentions_found"
     assert result.phones[0].total == 1
-    assert result.phones[0].items[0].title == "010-****-5678 스팸 신고"
+    assert result.phones[0].items[0].title == "스팸 신고"
+    assert result.phones[0].items[0].source_domain == "example.com"
     assert "01012345678" not in result.model_dump_json()
     assert len(client.calls) == 3
     assert client.calls[0][0].startswith("https://webrisk.googleapis.com/")

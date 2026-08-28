@@ -1634,13 +1634,16 @@ function ExternalLookupResults({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {result.items.map((item, itemIndex) => (
                       <div key={`${item.link}-${itemIndex}`}>
+                        <p style={{ margin: '0 0 3px', color: '#64748B', fontSize: 12, fontWeight: 700 }}>
+                          출처 · {item.source_domain || '공개 웹 검색'}
+                        </p>
                         <a
                           href={item.link}
                           target="_blank"
                           rel="noreferrer"
                           style={{ color: '#1B4FD8', fontSize: 14, fontWeight: 700, lineHeight: 1.5 }}
                         >
-                          {item.title || item.link}
+                          {item.title || '번호 관련 공개 정보'}
                         </a>
                         <p style={{ margin: '3px 0 0', color: '#64748B', fontSize: 13, lineHeight: 1.5 }}>
                           {item.description}
