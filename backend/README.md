@@ -19,6 +19,19 @@ cd backend
 python -m pytest -q
 ```
 
+## 통합 평가 벤치마크
+
+`tests/fixtures/evaluation_benchmark.json`의 대표 사기 18건·정상 6건을 같은 입력 흐름으로 실행해 질문 적합성, 공식 사례 검색 Top-1·Top-3, 위험도, 대응 안내를 평가한다.
+
+```bash
+cd backend
+python scripts/run_evaluation_benchmark.py
+```
+
+결과는 `../docs/evaluation-benchmark-report.json`과 `../docs/evaluation-benchmark-report.md`에 생성된다. 모든 품질 기준을 만족하면 종료 코드 `0`, 기준 미달이면 `1`, fixture 검증 오류면 `2`다. 현재 기준과 시나리오 유지보수 규칙은 `../docs/evaluation-benchmark.md`를 따른다.
+
+이 통합 벤치마크는 아래의 `guidance_retrieval_cases.json` 30건 평가를 대체하지 않는다. 30건 평가는 대응 문서 검색기 자체를 세밀하게 검사하고, 24건 평가는 사용자 입력부터 최종 결과까지 제품 경로를 검사한다.
+
 ## 공식 대응 지식 카탈로그
 
 `data/knowledge/`는 공식 기관 자료 하나당 JSON 파일 하나를 사용하고, 각 파일의 `guidance_chunks`에 자료에서 근거가 분리되는 대응 절차를 여러 개 저장한다. 현재 카탈로그는 30개 문서와 69개 청크로 구성되며, 모든 청크는 다음 13개 통제 주제 중 하나 이상을 가진다.

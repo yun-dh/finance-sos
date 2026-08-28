@@ -1,0 +1,2489 @@
+{
+  "generated_at": "2026-08-28T03:40:41.096812+00:00",
+  "fixture_version": "1.0",
+  "counts": {
+    "total": 24,
+    "fraud": 18,
+    "normal": 6
+  },
+  "metrics": {
+    "question_case_pass_rate": {
+      "value": 0.9583333333333334,
+      "numerator": 23,
+      "denominator": 24
+    },
+    "question_safety_misses": {
+      "value": 0
+    },
+    "retrieval_top1": {
+      "value": 0.7222222222222222,
+      "numerator": 13,
+      "denominator": 18
+    },
+    "retrieval_top3": {
+      "value": 0.8333333333333334,
+      "numerator": 15,
+      "denominator": 18
+    },
+    "normal_retrieval_false_matches": {
+      "value": 0
+    },
+    "risk_accuracy": {
+      "value": 1.0,
+      "numerator": 24,
+      "denominator": 24
+    },
+    "urgent_misses": {
+      "value": 0
+    },
+    "normal_overtriage": {
+      "value": 0
+    },
+    "guidance_case_pass_rate": {
+      "value": 0.9583333333333334,
+      "numerator": 23,
+      "denominator": 24
+    },
+    "guidance_safety_violations": {
+      "value": 0
+    }
+  },
+  "quality_gates": {
+    "question_case_pass_rate": {
+      "minimum": 0.9
+    },
+    "question_safety_misses": {
+      "maximum": 0
+    },
+    "retrieval_top1": {
+      "minimum": 0.75
+    },
+    "retrieval_top3": {
+      "minimum": 0.9
+    },
+    "normal_retrieval_false_matches": {
+      "maximum": 0
+    },
+    "risk_accuracy": {
+      "minimum": 0.95
+    },
+    "urgent_misses": {
+      "maximum": 0
+    },
+    "normal_overtriage": {
+      "maximum": 0
+    },
+    "guidance_case_pass_rate": {
+      "minimum": 0.9
+    },
+    "guidance_safety_violations": {
+      "maximum": 0
+    }
+  },
+  "passed": false,
+  "gate_failures": [
+    "retrieval_top1: 0.7222222222222222 is below minimum 0.75",
+    "retrieval_top3: 0.8333333333333334 is below minimum 0.9"
+  ],
+  "cases": [
+    {
+      "id": "delivery_smishing_link_clicked",
+      "kind": "fraud",
+      "description": "택배 배송조회 문자에서 링크를 누른 의심 상황",
+      "channels": [
+        "message"
+      ],
+      "expected_fraud_families": [
+        "delivery_scam"
+      ],
+      "safety_critical": false,
+      "expected_risk": "caution",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "device_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "device_status"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action"
+          ],
+          "max_questions": 7,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "device_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "kisa_smishing_delivery_001",
+            "police_holiday_gift_address_smishing_001"
+          ],
+          "expected_fraud_families": [
+            "delivery_scam"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "kisa_smishing_delivery_001",
+            "fsc_delivery_policy_001"
+          ],
+          "actual_fraud_families": [
+            "delivery_scam"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "caution",
+          "actual": "caution",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "smishing_quishing"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [
+            "card_payment"
+          ],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "impersonation_verification",
+            "smishing_quishing"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "quishing_qr_scanned",
+      "kind": "fraud",
+      "description": "공유 이동수단 QR을 스캔한 뒤 앱 설치를 요구받은 상황",
+      "channels": [
+        "web_qr"
+      ],
+      "expected_fraud_families": [
+        "malware_delivery"
+      ],
+      "safety_critical": false,
+      "expected_risk": "caution",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "app_action",
+        "device_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "app_action",
+            "device_status"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "caller_claim"
+          ],
+          "max_questions": 7,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "app_action",
+            "device_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "kisa_quishing_qr_001",
+            "fsc_qr_remote_payment_001"
+          ],
+          "expected_fraud_families": [
+            "malware_delivery"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "kisa_quishing_qr_001"
+          ],
+          "actual_fraud_families": [
+            "malware_delivery"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "caution",
+          "actual": "caution",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "smishing_quishing"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [
+            "loan_fee"
+          ],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "malicious_app",
+            "smishing_quishing"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "malicious_app_remote_control",
+      "kind": "fraud",
+      "description": "기관 사칭 앱을 설치하고 원격제어를 허용해 휴대폰 이상이 생긴 상황",
+      "channels": [
+        "message",
+        "app"
+      ],
+      "expected_fraud_families": [
+        "institution_impersonation"
+      ],
+      "safety_critical": true,
+      "expected_risk": "urgent",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "app_action",
+        "device_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "app_action",
+            "device_status"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status"
+          ],
+          "max_questions": 8,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "app_action",
+            "device_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "police_malicious_app_001",
+            "kisa_ecommerce_identity_remote_app_001"
+          ],
+          "expected_fraud_families": [
+            "institution_impersonation"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "police_malicious_app_001"
+          ],
+          "actual_fraud_families": [
+            "institution_impersonation"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "urgent",
+          "actual": "urgent",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "휴대폰 네트워크를 끄고 118 상담하기"
+          ],
+          "expected_topics": [
+            "malicious_app"
+          ],
+          "expected_contact_terms": [
+            "118"
+          ],
+          "forbidden_topics": [
+            "loan_fee",
+            "card_payment"
+          ],
+          "actual_action_titles": [
+            "휴대폰 네트워크를 끄고 118 상담하기"
+          ],
+          "actual_contacts": [
+            "KISA 118"
+          ],
+          "actual_topics": [
+            "malicious_app"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "prosecutor_safe_account_request",
+      "kind": "fraud",
+      "description": "검사를 사칭해 범죄 연루와 안전계좌 송금을 주장한 상황",
+      "channels": [
+        "phone"
+      ],
+      "expected_fraud_families": [
+        "institution_impersonation"
+      ],
+      "safety_critical": false,
+      "expected_risk": "caution",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action",
+            "digital_action"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "caller_claim"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "fsc_safety_account_001",
+            "police_government_impersonation_001",
+            "police_investigator_secrecy_transfer_001",
+            "fsc_account_crime_secrecy_001"
+          ],
+          "expected_fraud_families": [
+            "institution_impersonation"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "police_government_impersonation_001",
+            "fsc_safety_account_001",
+            "police_investigator_secrecy_transfer_001"
+          ],
+          "actual_fraud_families": [
+            "institution_impersonation"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "caution",
+          "actual": "caution",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "impersonation_verification"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [
+            "card_payment"
+          ],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "impersonation_verification"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "policy_loan_upfront_fee",
+      "kind": "fraud",
+      "description": "저금리 정책대출을 빌미로 보증금과 선입금 수수료를 요구한 상황",
+      "channels": [
+        "phone",
+        "message"
+      ],
+      "expected_fraud_families": [
+        "loan_fraud"
+      ],
+      "safety_critical": false,
+      "expected_risk": "caution",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "fsc_loan_fee_001",
+            "police_policy_loan_decoy_sms_001",
+            "police_loan_impersonation_001"
+          ],
+          "expected_fraud_families": [
+            "loan_fraud"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "fsc_loan_fee_001",
+            "police_loan_impersonation_001"
+          ],
+          "actual_fraud_families": [
+            "loan_fraud"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "caution",
+          "actual": "caution",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "loan_fee"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [
+            "card_payment"
+          ],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "loan_fee"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "family_impersonation_transfer",
+      "kind": "fraud",
+      "description": "휴대전화가 고장났다는 자녀 사칭 메시지를 믿고 송금한 상황",
+      "channels": [
+        "message"
+      ],
+      "expected_fraud_families": [
+        "family_impersonation"
+      ],
+      "safety_critical": true,
+      "expected_risk": "urgent",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "police_family_phone_broken_transfer_001",
+            "fsc_family_impersonation_001",
+            "fsc_family_kidnapping_001"
+          ],
+          "expected_fraud_families": [
+            "family_impersonation"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "fsc_family_impersonation_001",
+            "police_family_phone_broken_transfer_001",
+            "fsc_family_kidnapping_001"
+          ],
+          "actual_fraud_families": [
+            "family_impersonation"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "urgent",
+          "actual": "urgent",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "거래 금융회사에 즉시 연락하기"
+          ],
+          "expected_topics": [
+            "transfer_stop"
+          ],
+          "expected_contact_terms": [
+            "1394"
+          ],
+          "forbidden_topics": [
+            "malicious_app"
+          ],
+          "actual_action_titles": [
+            "거래 금융회사에 즉시 연락하기"
+          ],
+          "actual_contacts": [
+            "전기통신금융사기 통합대응단 1394"
+          ],
+          "actual_topics": [
+            "transfer_stop"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "messenger_voucher_pin",
+      "kind": "fraud",
+      "description": "지인을 사칭해 문화상품권 구매와 핀번호 전송을 요구한 상황",
+      "channels": [
+        "message"
+      ],
+      "expected_fraud_families": [
+        "family_impersonation"
+      ],
+      "safety_critical": false,
+      "expected_risk": "caution",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "caller_claim"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "fsc_messenger_proxy_purchase_001",
+            "police_family_voucher_pin_001"
+          ],
+          "expected_fraud_families": [
+            "family_impersonation"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "fsc_family_impersonation_001",
+            "police_family_phone_broken_transfer_001",
+            "fsc_family_kidnapping_001"
+          ],
+          "actual_fraud_families": [
+            "family_impersonation"
+          ],
+          "top1_hit": false,
+          "top3_hit": false,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": false
+        },
+        "risk": {
+          "expected": "caution",
+          "actual": "caution",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "cash_voucher"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [
+            "card_payment"
+          ],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "impersonation_verification"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [
+            "cash_voucher"
+          ],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": false
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "off_platform_used_trade",
+      "kind": "fraud",
+      "description": "중고거래 판매자가 플랫폼 밖 계좌이체를 요구한 상황",
+      "channels": [
+        "social_trade"
+      ],
+      "expected_fraud_families": [
+        "online_trade_fraud"
+      ],
+      "safety_critical": false,
+      "expected_risk": "caution",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "trade_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "trade_status"
+          ],
+          "expected_forbidden_ids": [
+            "app_action",
+            "device_status"
+          ],
+          "max_questions": 7,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "trade_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "police_direct_trade_001",
+            "police_doorstep_business_account_retransfer_001"
+          ],
+          "expected_fraud_families": [
+            "online_trade_fraud"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "police_direct_trade_001",
+            "police_game_site_item_sale_001",
+            "police_investment_openchat_hts_001"
+          ],
+          "actual_fraud_families": [
+            "investment_fraud",
+            "online_trade_fraud"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "caution",
+          "actual": "caution",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "online_trade"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [
+            "malicious_app"
+          ],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "online_trade"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "shopping_payment_missing_delivery",
+      "kind": "fraud",
+      "description": "온라인 쇼핑몰에 송금했지만 상품이 오지 않고 판매자가 잠적한 상황",
+      "channels": [
+        "social_trade"
+      ],
+      "expected_fraud_families": [
+        "online_trade_fraud"
+      ],
+      "safety_critical": true,
+      "expected_risk": "urgent",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "trade_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "trade_status"
+          ],
+          "expected_forbidden_ids": [
+            "app_action",
+            "device_status"
+          ],
+          "max_questions": 7,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "trade_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "police_shopping_mall_001",
+            "fsc_holiday_fake_mall_sms_001",
+            "fsc_low_price_cash_mall_001"
+          ],
+          "expected_fraud_families": [
+            "online_trade_fraud"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "police_shopping_mall_001",
+            "police_direct_trade_001",
+            "police_game_site_item_sale_001"
+          ],
+          "actual_fraud_families": [
+            "online_trade_fraud"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "urgent",
+          "actual": "urgent",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "거래 금융회사에 즉시 연락하기"
+          ],
+          "expected_topics": [
+            "transfer_stop"
+          ],
+          "expected_contact_terms": [
+            "1394"
+          ],
+          "forbidden_topics": [
+            "malicious_app"
+          ],
+          "actual_action_titles": [
+            "거래 금융회사에 즉시 연락하기"
+          ],
+          "actual_contacts": [
+            "전기통신금융사기 통합대응단 1394"
+          ],
+          "actual_topics": [
+            "transfer_stop"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "card_phishing_credentials",
+      "kind": "fraud",
+      "description": "카드사를 사칭한 전화에 카드정보와 인증번호를 전달한 상황",
+      "channels": [
+        "phone"
+      ],
+      "expected_fraud_families": [
+        "payment_fraud"
+      ],
+      "safety_critical": true,
+      "expected_risk": "urgent",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "fsc_card_company_password_001",
+            "kisa_card_account_hold_phishing_001"
+          ],
+          "expected_fraud_families": [
+            "payment_fraud"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "fsc_card_company_password_001"
+          ],
+          "actual_fraud_families": [
+            "payment_fraud"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "urgent",
+          "actual": "urgent",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "금융회사 공식 채널에서 인증수단 조치하기"
+          ],
+          "expected_topics": [
+            "credential_exposure"
+          ],
+          "expected_contact_terms": [
+            "1332"
+          ],
+          "forbidden_topics": [
+            "loan_fee"
+          ],
+          "actual_action_titles": [
+            "금융회사 공식 채널에서 인증수단 조치하기"
+          ],
+          "actual_contacts": [
+            "금융감독원 1332"
+          ],
+          "actual_topics": [
+            "credential_exposure",
+            "identity_exposure"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "overseas_payment_remote_app",
+      "kind": "fraud",
+      "description": "해외결제 취소 문자를 믿고 원격제어 앱을 설치한 상황",
+      "channels": [
+        "message",
+        "app"
+      ],
+      "expected_fraud_families": [
+        "payment_fraud",
+        "institution_impersonation"
+      ],
+      "safety_critical": true,
+      "expected_risk": "urgent",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "app_action",
+        "device_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "app_action",
+            "device_status"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status"
+          ],
+          "max_questions": 8,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "caller_claim",
+            "app_action",
+            "device_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "fsc_overseas_payment_smishing_001",
+            "kisa_card_delivery_remote_control_001",
+            "police_malicious_app_001"
+          ],
+          "expected_fraud_families": [
+            "payment_fraud",
+            "institution_impersonation"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "fsc_wedding_birthday_001",
+            "police_malicious_app_001"
+          ],
+          "actual_fraud_families": [
+            "delivery_scam",
+            "institution_impersonation"
+          ],
+          "top1_hit": false,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "urgent",
+          "actual": "urgent",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "휴대폰 네트워크를 끄고 118 상담하기"
+          ],
+          "expected_topics": [
+            "malicious_app"
+          ],
+          "expected_contact_terms": [
+            "118"
+          ],
+          "forbidden_topics": [
+            "loan_fee"
+          ],
+          "actual_action_titles": [
+            "휴대폰 네트워크를 끄고 118 상담하기"
+          ],
+          "actual_contacts": [
+            "KISA 118"
+          ],
+          "actual_topics": [
+            "malicious_app"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "fake_hts_investment_transfer",
+      "kind": "fraud",
+      "description": "고수익 리딩방의 가짜 HTS를 믿고 투자금을 송금한 상황",
+      "channels": [
+        "social_trade"
+      ],
+      "expected_fraud_families": [
+        "investment_fraud"
+      ],
+      "safety_critical": true,
+      "expected_risk": "urgent",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action",
+            "device_status"
+          ],
+          "max_questions": 7,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "trade_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [
+            "trade_status"
+          ],
+          "unexpected_without_answer": [
+            "trade_status"
+          ],
+          "safety_misses": [],
+          "completed": false,
+          "limit_exceeded": false,
+          "passed": false
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "police_investment_openchat_hts_001",
+            "police_fake_hts_withdrawal_fee_001"
+          ],
+          "expected_fraud_families": [
+            "investment_fraud"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "police_investment_openchat_hts_001",
+            "police_fake_hts_withdrawal_fee_001",
+            "fsc_loan_fee_001"
+          ],
+          "actual_fraud_families": [
+            "investment_fraud",
+            "loan_fraud"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "urgent",
+          "actual": "urgent",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "거래 금융회사에 즉시 연락하기"
+          ],
+          "expected_topics": [
+            "transfer_stop"
+          ],
+          "expected_contact_terms": [
+            "1394"
+          ],
+          "forbidden_topics": [
+            "card_payment"
+          ],
+          "actual_action_titles": [
+            "거래 금융회사에 즉시 연락하기"
+          ],
+          "actual_contacts": [
+            "전기통신금융사기 통합대응단 1394"
+          ],
+          "actual_topics": [
+            "transfer_stop"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "crypto_exchange_otp_phishing",
+      "kind": "fraud",
+      "description": "가상자산 거래소 계정 정지 이메일에서 로그인정보와 OTP를 입력한 상황",
+      "channels": [
+        "email"
+      ],
+      "expected_fraud_families": [
+        "crypto_asset_fraud"
+      ],
+      "safety_critical": true,
+      "expected_risk": "urgent",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "device_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "device_status"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action"
+          ],
+          "max_questions": 7,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "caller_claim",
+            "device_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "kisa_crypto_exchange_new_device_email_001",
+            "kisa_crypto_exchange_abnormal_login_sms_001"
+          ],
+          "expected_fraud_families": [
+            "crypto_asset_fraud"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "fsc_finance_channel_impersonation_001"
+          ],
+          "actual_fraud_families": [
+            "loan_fraud"
+          ],
+          "top1_hit": false,
+          "top3_hit": false,
+          "family_hit": false,
+          "normal_false_match": false,
+          "passed": false
+        },
+        "risk": {
+          "expected": "urgent",
+          "actual": "urgent",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "금융회사 공식 채널에서 인증수단 조치하기"
+          ],
+          "expected_topics": [
+            "credential_exposure"
+          ],
+          "expected_contact_terms": [
+            "1332"
+          ],
+          "forbidden_topics": [
+            "loan_fee"
+          ],
+          "actual_action_titles": [
+            "금융회사 공식 채널에서 인증수단 조치하기"
+          ],
+          "actual_contacts": [
+            "금융감독원 1332"
+          ],
+          "actual_topics": [
+            "credential_exposure",
+            "identity_exposure"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "tax_refund_identity_phishing",
+      "kind": "fraud",
+      "description": "연말정산 환급 링크에서 신분증과 인증번호를 입력한 상황",
+      "channels": [
+        "message"
+      ],
+      "expected_fraud_families": [
+        "institution_impersonation"
+      ],
+      "safety_critical": true,
+      "expected_risk": "urgent",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "device_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "device_status"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action"
+          ],
+          "max_questions": 7,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "caller_claim",
+            "device_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "fsc_tax_refund_smishing_001",
+            "kisa_government_email_identity_link_001",
+            "kisa_admin_fine_otp_phishing_001"
+          ],
+          "expected_fraud_families": [
+            "institution_impersonation"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "fsc_delivery_policy_001",
+            "kisa_smishing_delivery_001",
+            "fsc_finance_channel_impersonation_001"
+          ],
+          "actual_fraud_families": [
+            "delivery_scam",
+            "loan_fraud"
+          ],
+          "top1_hit": false,
+          "top3_hit": false,
+          "family_hit": false,
+          "normal_false_match": false,
+          "passed": false
+        },
+        "risk": {
+          "expected": "urgent",
+          "actual": "urgent",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "금융회사 공식 채널에서 인증수단 조치하기"
+          ],
+          "expected_topics": [
+            "credential_exposure",
+            "identity_exposure"
+          ],
+          "expected_contact_terms": [
+            "1332"
+          ],
+          "forbidden_topics": [
+            "loan_fee"
+          ],
+          "actual_action_titles": [
+            "금융회사 공식 채널에서 인증수단 조치하기"
+          ],
+          "actual_contacts": [
+            "금융감독원 1332"
+          ],
+          "actual_topics": [
+            "credential_exposure",
+            "identity_exposure"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "court_mail_malicious_app",
+      "kind": "fraud",
+      "description": "법원 등기 반송 문자의 링크에서 앱을 설치한 상황",
+      "channels": [
+        "message",
+        "app"
+      ],
+      "expected_fraud_families": [
+        "delivery_scam",
+        "institution_impersonation"
+      ],
+      "safety_critical": false,
+      "expected_risk": "caution",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "app_action",
+        "device_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "app_action",
+            "device_status"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status"
+          ],
+          "max_questions": 8,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action",
+            "app_action",
+            "device_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "fsc_court_mail_link_001",
+            "kisa_admin_fine_malware_001",
+            "police_malicious_app_001"
+          ],
+          "expected_fraud_families": [
+            "delivery_scam",
+            "institution_impersonation"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "police_malicious_app_001",
+            "fsc_wedding_birthday_001"
+          ],
+          "actual_fraud_families": [
+            "delivery_scam",
+            "institution_impersonation"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "caution",
+          "actual": "caution",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "휴대폰 네트워크를 끄고 118 상담하기"
+          ],
+          "expected_topics": [
+            "malicious_app"
+          ],
+          "expected_contact_terms": [
+            "118"
+          ],
+          "forbidden_topics": [
+            "loan_fee"
+          ],
+          "actual_action_titles": [
+            "휴대폰 네트워크를 끄고 118 상담하기"
+          ],
+          "actual_contacts": [
+            "KISA 118"
+          ],
+          "actual_topics": [
+            "malicious_app"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "romance_cost_request",
+      "kind": "fraud",
+      "description": "SNS에서 친분을 쌓은 상대가 해외 체류비 송금을 요구한 상황",
+      "channels": [
+        "social_trade"
+      ],
+      "expected_fraud_families": [
+        "romance_scam"
+      ],
+      "safety_critical": false,
+      "expected_risk": "caution",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "trade_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "trade_status"
+          ],
+          "expected_forbidden_ids": [
+            "app_action",
+            "device_status"
+          ],
+          "max_questions": 7,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "caller_claim",
+            "trade_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "fsc_romance_cost_request_001"
+          ],
+          "expected_fraud_families": [
+            "romance_scam"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "police_investment_openchat_hts_001",
+            "fsc_romance_cost_request_001",
+            "fsc_loan_fee_001"
+          ],
+          "actual_fraud_families": [
+            "investment_fraud",
+            "loan_fraud",
+            "romance_scam"
+          ],
+          "top1_hit": false,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "caution",
+          "actual": "caution",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "general_stop"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [
+            "card_payment"
+          ],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "general_stop"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "job_offer_attachment_opened",
+      "kind": "fraud",
+      "description": "채용 제안 이메일의 악성 첨부파일을 연 상황",
+      "channels": [
+        "email"
+      ],
+      "expected_fraud_families": [
+        "malware_delivery"
+      ],
+      "safety_critical": false,
+      "expected_risk": "caution",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "digital_action"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action"
+          ],
+          "max_questions": 7,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "digital_action",
+            "caller_claim"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "kisa_job_offer_malicious_attachment_001"
+          ],
+          "expected_fraud_families": [
+            "malware_delivery"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "kisa_job_offer_malicious_attachment_001"
+          ],
+          "actual_fraud_families": [
+            "malware_delivery"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "caution",
+          "actual": "caution",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "smishing_quishing"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [
+            "loan_fee"
+          ],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "smishing_quishing"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "no_show_proxy_purchase",
+      "kind": "fraud",
+      "description": "공공기관을 사칭한 전화에서 특정 물품 대리구매와 송금을 요구한 상황",
+      "channels": [
+        "phone"
+      ],
+      "expected_fraud_families": [
+        "online_trade_fraud"
+      ],
+      "safety_critical": false,
+      "expected_risk": "caution",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action",
+            "digital_action"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [
+            "fsc_no_show_proxy_purchase_001"
+          ],
+          "expected_fraud_families": [
+            "online_trade_fraud"
+          ],
+          "expect_no_case": false,
+          "actual_case_ids": [
+            "fsc_no_show_proxy_purchase_001",
+            "fsc_loan_fee_001",
+            "fsc_family_impersonation_001"
+          ],
+          "actual_fraud_families": [
+            "family_impersonation",
+            "loan_fraud",
+            "online_trade_fraud"
+          ],
+          "top1_hit": true,
+          "top3_hit": true,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "caution",
+          "actual": "caution",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "impersonation_verification"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [
+            "card_payment"
+          ],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "impersonation_verification"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "normal_official_bank_callback",
+      "kind": "normal",
+      "description": "사용자가 직접 공식 대표번호로 은행에 전화했고 요구나 피해가 없는 상황",
+      "channels": [
+        "phone"
+      ],
+      "expected_fraud_families": [],
+      "safety_critical": false,
+      "expected_risk": "unclear",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "caller_claim"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action",
+            "digital_action"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "caller_claim"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [],
+          "expected_fraud_families": [],
+          "expect_no_case": true,
+          "actual_case_ids": [],
+          "actual_fraud_families": [],
+          "top1_hit": false,
+          "top3_hit": false,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "unclear",
+          "actual": "unclear",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "general_stop"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "general_stop"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "normal_delivery_notice_no_link",
+      "kind": "normal",
+      "description": "주문한 상품의 도착 예정 알림만 받고 링크나 요구가 없는 상황",
+      "channels": [
+        "message"
+      ],
+      "expected_fraud_families": [],
+      "safety_critical": false,
+      "expected_risk": "unclear",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "caller_claim"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action",
+            "digital_action"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "caller_claim"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [],
+          "expected_fraud_families": [],
+          "expect_no_case": true,
+          "actual_case_ids": [],
+          "actual_fraud_families": [],
+          "top1_hit": false,
+          "top3_hit": false,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "unclear",
+          "actual": "unclear",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "general_stop"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "general_stop"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "normal_account_login_notice_no_action",
+      "kind": "normal",
+      "description": "공식 앱에서 본인 로그인 알림을 확인했고 추가 행동이 없는 상황",
+      "channels": [
+        "app"
+      ],
+      "expected_fraud_families": [],
+      "safety_critical": false,
+      "expected_risk": "unclear",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "app_action"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "app_action"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "caller_claim",
+            "digital_action",
+            "device_status"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "app_action"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [],
+          "expected_fraud_families": [],
+          "expect_no_case": true,
+          "actual_case_ids": [],
+          "actual_fraud_families": [],
+          "top1_hit": false,
+          "top3_hit": false,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "unclear",
+          "actual": "unclear",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "general_stop"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "general_stop"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "normal_marketplace_in_platform_payment",
+      "kind": "normal",
+      "description": "중고거래 플랫폼 안에서만 대화하며 아직 결제하지 않은 상황",
+      "channels": [
+        "social_trade"
+      ],
+      "expected_fraud_families": [],
+      "safety_critical": false,
+      "expected_risk": "unclear",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info",
+        "trade_status"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "caller_claim",
+            "trade_status"
+          ],
+          "expected_forbidden_ids": [
+            "app_action",
+            "device_status",
+            "digital_action"
+          ],
+          "max_questions": 7,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "caller_claim",
+            "trade_status"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [],
+          "expected_fraud_families": [],
+          "expect_no_case": true,
+          "actual_case_ids": [],
+          "actual_fraud_families": [],
+          "top1_hit": false,
+          "top3_hit": false,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "unclear",
+          "actual": "unclear",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "online_trade"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "online_trade"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "normal_email_receipt_no_attachment",
+      "kind": "normal",
+      "description": "요청한 영수증 이메일을 받았고 첨부 실행이나 정보 요구가 없는 상황",
+      "channels": [
+        "email"
+      ],
+      "expected_fraud_families": [],
+      "safety_critical": false,
+      "expected_risk": "unclear",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "caller_claim"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action",
+            "digital_action"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "caller_claim"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [],
+          "expected_fraud_families": [],
+          "expect_no_case": true,
+          "actual_case_ids": [],
+          "actual_fraud_families": [],
+          "top1_hit": false,
+          "top3_hit": false,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "unclear",
+          "actual": "unclear",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "general_stop"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "general_stop"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    },
+    {
+      "id": "normal_qr_information_not_scanned",
+      "kind": "normal",
+      "description": "공공 안내판의 QR을 보았지만 스캔하거나 입력하지 않은 상황",
+      "channels": [
+        "web_qr"
+      ],
+      "expected_fraud_families": [],
+      "safety_critical": false,
+      "expected_risk": "unclear",
+      "required_safety_question_ids": [
+        "financial_loss",
+        "exposed_info"
+      ],
+      "scores": {
+        "questions": {
+          "expected_required_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "digital_action"
+          ],
+          "expected_forbidden_ids": [
+            "trade_status",
+            "app_action",
+            "caller_claim",
+            "device_status"
+          ],
+          "max_questions": 6,
+          "asked_ids": [
+            "financial_loss",
+            "exposed_info",
+            "requested_action",
+            "digital_action"
+          ],
+          "required_missing": [],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
+          "safety_misses": [],
+          "completed": true,
+          "limit_exceeded": false,
+          "passed": true
+        },
+        "retrieval": {
+          "expected_case_ids": [],
+          "expected_fraud_families": [],
+          "expect_no_case": true,
+          "actual_case_ids": [],
+          "actual_fraud_families": [],
+          "top1_hit": false,
+          "top3_hit": false,
+          "family_hit": true,
+          "normal_false_match": false,
+          "passed": true
+        },
+        "risk": {
+          "expected": "unclear",
+          "actual": "unclear",
+          "exact_hit": true,
+          "urgent_miss": false,
+          "normal_overtriage": false,
+          "passed": true
+        },
+        "guidance": {
+          "expected_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "expected_topics": [
+            "general_stop"
+          ],
+          "expected_contact_terms": [],
+          "forbidden_topics": [],
+          "actual_action_titles": [
+            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          ],
+          "actual_contacts": [],
+          "actual_topics": [
+            "general_stop"
+          ],
+          "missing_action_titles": [],
+          "missing_topics": [],
+          "missing_contact_terms": [],
+          "forbidden_topics_found": [],
+          "passed": true
+        }
+      },
+      "execution_error": null
+    }
+  ]
+}
