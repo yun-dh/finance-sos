@@ -126,6 +126,7 @@ class Action(BaseModel):
 class AnalyzeResponse(BaseModel):
     risk_level: RiskLevel
     summary: str
+    situation_summary: str = ""
     signals: list[Signal]
     similar_cases: list[SimilarCase]
     actions: list[Action]

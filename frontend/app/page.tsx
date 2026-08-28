@@ -1960,6 +1960,15 @@ function ResultsScreen({
           </div>
         )}
 
+        {analysis?.situation_summary && (
+          <section style={{ order: RESULT_SECTION_ORDER.response, marginBottom: 32, padding: '22px 24px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 14 }}>
+            <h3 style={{ margin: '0 0 9px', fontSize: 16, fontWeight: 800, color: '#334155' }}>현재 상황 요약</h3>
+            <p style={{ margin: 0, fontSize: 16, color: '#475569', lineHeight: 1.75, whiteSpace: 'pre-line' }}>
+              {analysis.situation_summary}
+            </p>
+          </section>
+        )}
+
         {/* Section 1: Signals */}
         {signals.length > 0 && (
           <details style={{ order: RESULT_SECTION_ORDER.signals, marginBottom: 24, padding: '16px 18px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12 }}>

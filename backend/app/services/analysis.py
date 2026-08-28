@@ -2,6 +2,7 @@ from app.schemas import AnalyzeRequest, AnalyzeResponse, Action, GuidanceSource,
 from app.services.external_lookup import lookup_external_targets
 from app.services.llm_case_profile import LunaProfileEnricher, merge_profiles
 from app.services.official_case_search import OfficialCaseSearch
+from app.services.llm_situation_summary import LunaSituationSummarizer
 from app.services.retrieval import (
     CaseRetriever,
     KnowledgeRetriever,
@@ -67,6 +68,7 @@ case_retriever = CaseRetriever()
 knowledge_retriever = KnowledgeRetriever(include_for_guidance=True)
 profile_enricher = LunaProfileEnricher()
 official_case_search = OfficialCaseSearch()
+situation_summarizer = LunaSituationSummarizer()
 
 
 def answer_values(request: AnalyzeRequest, key: str) -> list[str]:
@@ -361,7 +363,10 @@ def finalize_analysis_response(
     *,
     raw_ocr_text: str = "",
 ) -> AnalyzeResponse:
-    response = response.model_copy(update={"actions": [priority_action_for(request)]})
+    response = response.model_copy(update={
+        "actions": [priority_action_for(request)],
+        "situation_summary": situation_summarizer.summarize(request),
+    })
     external_lookup = lookup_external_targets(
         request,
         raw_ocr_text=raw_ocr_text,

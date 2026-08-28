@@ -49,6 +49,7 @@ export interface ExternalLookup {
 export interface AnalysisResult {
   risk_level: "urgent" | "caution" | "unclear";
   summary: string;
+  situation_summary?: string;
   signals: Array<{ title: string; description: string }>;
   similar_cases: Array<{
     title: string;

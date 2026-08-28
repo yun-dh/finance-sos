@@ -34,6 +34,7 @@ def test_analyze_returns_structured_guidance_for_transfer() -> None:
     body = response.json()
     assert body["risk_level"] == "urgent"
     assert body["summary"]
+    assert body["situation_summary"]
     assert body["signals"]
     assert isinstance(body["similar_cases"], list)
     assert body["actions"]
