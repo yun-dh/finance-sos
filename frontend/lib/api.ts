@@ -61,6 +61,8 @@ export interface AnalysisResult {
     institution?: string | null;
     published_at?: string | null;
     similarity?: number | null;
+    origin?: "internal_catalog" | "external_official_search";
+    verification_status?: string | null;
   }>;
   actions: Array<{
     title: string;

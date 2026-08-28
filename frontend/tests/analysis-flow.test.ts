@@ -37,10 +37,10 @@ test('URL·전화번호·첨부자료가 있으면 외부 조회 동의 단계�
   )
 })
 
-test('외부 조회 대상이 없으면 동의 단계를 건너뛴다', () => {
+test('외부 조회 대상이 없어도 공식기관 사례 보완 검색 동의를 받을 수 있다', () => {
   assert.deepEqual(
     getExternalLookupTargets({ additionalInfo: {}, hasAttachment: false }),
-    { hasUrl: false, hasPhone: false, hasAttachment: false, required: false },
+    { hasUrl: false, hasPhone: false, hasAttachment: false, required: true },
   )
 })
 

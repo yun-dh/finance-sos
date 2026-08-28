@@ -1200,6 +1200,11 @@ function ExternalLookupConsentScreen({
       description: '자료에서 발견된 값만 외부 조회 대상으로 사용합니다.',
     })
   }
+  lookupRows.push({
+    label: '공식기관 사례',
+    provider: 'OpenAI Web Search',
+    description: '내부 사례에서 충분히 유사한 결과가 없을 때만 공식기관 자료를 추가로 찾습니다.',
+  })
 
   return (
     <PageShell showBack onBack={onBack} onHome={onHome}>
@@ -1227,10 +1232,10 @@ function ExternalLookupConsentScreen({
           color: '#0F1923',
           letterSpacing: '-0.5px',
         }}>
-          링크와 전화번호를<br />확인해볼까요?
+          외부 위험 정보와<br />공식 사례를 확인해볼까요?
         </h2>
         <p style={{ margin: '0 0 32px', fontSize: 17, color: '#475569', lineHeight: 1.7 }}>
-          입력한 값을 외부 서비스에 조회해 공개된 위험 정보를 확인합니다.
+          입력한 값의 공개 위험 정보와, 필요한 경우 공식기관의 최신 사례를 확인합니다.
           동의하지 않아도 기본 분석은 계속할 수 있어요.
         </p>
 
@@ -1266,7 +1271,7 @@ function ExternalLookupConsentScreen({
                 color: '#1B4FD8',
                 fontSize: 18,
               }}>
-                {row.label === '전화번호' ? '☎' : row.label === '업로드 자료' ? 'OCR' : 'URL'}
+                {row.label === '전화번호' ? '☎' : row.label === '업로드 자료' ? 'OCR' : row.label === '공식기관 사례' ? '✓' : 'URL'}
               </div>
               <div>
                 <p style={{ margin: '0 0 3px', fontSize: 16, fontWeight: 700, color: '#1E293B' }}>
@@ -1297,7 +1302,7 @@ function ExternalLookupConsentScreen({
             style={{ width: 20, height: 20, marginTop: 1, accentColor: '#1B4FD8', flexShrink: 0 }}
           />
           <span style={{ fontSize: 15, color: '#334155', lineHeight: 1.6 }}>
-            외부 서비스에 입력값을 전송해 위험 정보를 조회하는 데 동의합니다.
+            외부 서비스에 입력값을 전송해 위험 정보를 조회하고, 필요한 경우 공식기관 사례를 검색하는 데 동의합니다.
           </span>
         </label>
 
@@ -1768,6 +1773,8 @@ function ResultsScreen({
     sourceUrl: item.source_url,
     institution: item.institution,
     publishedAt: item.published_at,
+    origin: item.origin ?? 'internal_catalog',
+    verificationStatus: item.verification_status,
   })) ?? []
   const similarCaseDisplayState = getSimilarCaseDisplayState(similarCases.length)
 
@@ -2042,6 +2049,11 @@ function ResultsScreen({
                 border: '1px solid #E2E8F0',
                 borderRadius: 12,
               }}>
+                {c.origin === 'external_official_search' && (
+                  <p style={{ margin: '0 0 10px', fontSize: 12, color: '#64748B', lineHeight: 1.45 }}>
+                    내부 사례에서 충분히 유사한 결과를 찾지 못해 공식기관 웹사이트에서 추가로 찾은 참고 사례예요.
+                  </p>
+                )}
                 <div style={{
                   display: 'inline-block',
                   fontSize: 13,
@@ -2619,7 +2631,10 @@ export default function App() {
       answers={answers}
       analysis={analysis}
       analysisError={analysisError}
-      externalLookupRequested={intakeData.externalLookupConsent}
+      externalLookupRequested={
+        intakeData.externalLookupConsent
+        && (Boolean(intakeData.additionalInfo.url?.trim()) || Boolean(intakeData.additionalInfo.phone?.trim()) || intakeData.hasAttachment)
+      }
       onRestart={goHome}
       onHome={goHome}
     />

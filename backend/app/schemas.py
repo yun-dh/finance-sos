@@ -69,6 +69,8 @@ class SimilarCase(BaseModel):
     institution: str | None = None
     published_at: str | None = None
     similarity: float | None = Field(default=None, ge=0, le=1)
+    origin: Literal["internal_catalog", "external_official_search"] = "internal_catalog"
+    verification_status: str | None = None
 
 
 ExternalURLStatus = Literal["detected", "not_detected", "unavailable"]

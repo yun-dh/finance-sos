@@ -3,6 +3,8 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.schemas import ExternalLookup, ExternalPhoneResult, ExternalURLResult
 from app.services import analysis as analysis_service
+from app.services.case_profile import CaseProfile
+from app.services.official_case_search import ExternalOfficialCase
 
 
 client = TestClient(app)
@@ -123,6 +125,57 @@ def test_analyze_does_not_return_external_lookup_when_consent_is_missing() -> No
         "urls": [],
         "phones": [],
     }
+
+
+def test_external_official_case_fallback_runs_only_when_internal_case_is_missing(monkeypatch) -> None:
+    calls = {"external": 0}
+
+    monkeypatch.setattr(analysis_service.case_retriever, "search", lambda request, top_k, query_profile=None: [])
+    monkeypatch.setattr(analysis_service.profile_enricher, "enrich", lambda request: CaseProfile())
+
+    def fake_search(profile):
+        calls["external"] += 1
+        return [
+            ExternalOfficialCase(
+                title="공식 외부 사례",
+                description="공식기관 원문에 나온 사례입니다.",
+                source_url="https://ecrm.police.go.kr/minwon/crs/quick/cyber1",
+                institution="경찰청 사이버범죄 신고시스템",
+                published_at="",
+                similar_reasons=("온라인 거래 사기",),
+            )
+        ]
+
+    monkeypatch.setattr(analysis_service.official_case_search, "search", fake_search)
+    response = client.post(
+        "/api/analyze",
+        json={"situation": "suspicious", "external_lookup_consent": True, "additional_info": {"description": "중고거래 판매자가 입금을 요구했어요"}},
+    )
+
+    assert response.status_code == 200
+    assert calls["external"] == 1
+    assert response.json()["similar_cases"][0]["origin"] == "external_official_search"
+
+
+def test_internal_case_prevents_external_official_case_fallback(monkeypatch) -> None:
+    class InternalResult:
+        case_id = "internal"
+        title = "내부 공식 사례"
+        description = "내부 사례"
+        flow = ()
+        matched_features = ()
+        source_type = "공식 자료"
+        source_url = "https://fsc.go.kr/case"
+        institution = "금융위원회"
+        published_at = "2026-01-01"
+        similarity = 0.8
+
+    monkeypatch.setattr(analysis_service.case_retriever, "search", lambda request, top_k, query_profile=None: [InternalResult()])
+    monkeypatch.setattr(analysis_service.official_case_search, "search", lambda profile: (_ for _ in ()).throw(AssertionError("must not search")))
+    response = client.post("/api/analyze", json={"situation": "suspicious", "external_lookup_consent": True})
+
+    assert response.status_code == 200
+    assert response.json()["similar_cases"][0]["origin"] == "internal_catalog"
 
 
 def test_victimized_remote_control_is_urgent() -> None:

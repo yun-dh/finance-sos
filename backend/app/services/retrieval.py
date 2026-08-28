@@ -635,7 +635,12 @@ class CaseRetriever:
         ]
         self._matrix = self._vectorizer.fit_transform(corpus)
 
-    def search(self, request: AnalyzeRequest, top_k: int = 3) -> list[CaseResult]:
+    def search(
+        self,
+        request: AnalyzeRequest,
+        top_k: int = 3,
+        query_profile: CaseProfile | None = None,
+    ) -> list[CaseResult]:
         if not request or not self._cases or self._vectorizer is None or self._matrix is None:
             return []
         if _is_unpaid_in_platform_trade(request):
@@ -645,7 +650,7 @@ class CaseRetriever:
         query_vector = self._vectorizer.transform([query_text])
         lexical_scores = cosine_similarity(query_vector, self._matrix).ravel()
         query_features = set(case_features_for(request))
-        query_profile = case_profile_for(request)
+        query_profile = query_profile or case_profile_for(request)
         channel_features = set(CHANNEL_LABELS.values())
         specific_query_features = query_features.difference(channel_features)
         ranked: list[CaseResult] = []

@@ -44,7 +44,9 @@ export function getExternalLookupTargets({
     hasUrl,
     hasPhone,
     hasAttachment,
-    required: hasUrl || hasPhone || hasAttachment,
+    // Even without a URL/phone/attachment, consent enables the optional
+    // official-institution case-search fallback when the local catalog misses.
+    required: true,
   }
 }
 

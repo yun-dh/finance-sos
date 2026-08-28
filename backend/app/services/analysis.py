@@ -1,5 +1,7 @@
 from app.schemas import AnalyzeRequest, AnalyzeResponse, Action, GuidanceSource, SimilarCase, Signal
 from app.services.external_lookup import lookup_external_targets
+from app.services.llm_case_profile import LunaProfileEnricher, merge_profiles
+from app.services.official_case_search import OfficialCaseSearch
 from app.services.retrieval import (
     CaseRetriever,
     KnowledgeRetriever,
@@ -63,6 +65,8 @@ OCR_IMPERSONATION_TERMS = (
 
 case_retriever = CaseRetriever()
 knowledge_retriever = KnowledgeRetriever(include_for_guidance=True)
+profile_enricher = LunaProfileEnricher()
+official_case_search = OfficialCaseSearch()
 
 
 def answer_values(request: AnalyzeRequest, key: str) -> list[str]:
@@ -122,8 +126,14 @@ def ocr_signals(request: AnalyzeRequest) -> list[Signal]:
 
 
 def similar_cases_for(request: AnalyzeRequest) -> list[SimilarCase]:
-    results = case_retriever.search(request, top_k=3)
-    return [
+    """Use local curated cases first; external official references only on a miss."""
+    from app.services.retrieval import case_profile_for
+
+    base_profile = case_profile_for(request)
+    enriched_profile = merge_profiles(base_profile, profile_enricher.enrich(request))
+    results = case_retriever.search(request, top_k=3, query_profile=enriched_profile)
+    if results:
+        return [
         SimilarCase(
             title=result.title,
             description=result.description,
@@ -135,8 +145,26 @@ def similar_cases_for(request: AnalyzeRequest) -> list[SimilarCase]:
             institution=result.institution,
             published_at=result.published_at,
             similarity=result.similarity,
+            origin="internal_catalog",
         )
         for result in results
+        ]
+
+    if not request.external_lookup_consent:
+        return []
+    return [
+        SimilarCase(
+            title=result.title,
+            description=result.description,
+            matched_features=list(result.similar_reasons),
+            source_type="공식기관 웹 검색 참고 사례",
+            source_url=result.source_url,
+            institution=result.institution,
+            published_at=result.published_at,
+            origin=result.origin,
+            verification_status=result.verification_status,
+        )
+        for result in official_case_search.search(enriched_profile)
     ]
 
 
