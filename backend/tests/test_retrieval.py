@@ -3,6 +3,7 @@ import json
 import pytest
 
 from app.schemas import AnalyzeRequest
+from app.services.case_profile import CaseProfile
 from app.services import retrieval as retrieval_module
 from app.services.retrieval import (
     KnowledgeRetriever,
@@ -80,6 +81,28 @@ def test_retrieval_query_combines_answers_and_masked_ocr() -> None:
     assert "금융기관" in query
     assert "안전계좌" in query
     assert "010-1234-5678" not in query
+
+
+def test_case_retriever_accepts_a_verified_profile_supplement(tmp_path) -> None:
+    write_case_fixture(tmp_path, "loan", ["대출 사기"])
+    source = json.loads((tmp_path / "loan.json").read_text(encoding="utf-8"))
+    source["profile"] = {
+        "fraud_family": ["loan_fraud"],
+        "impersonated_entity": ["loan_provider"],
+        "lure": [], "contact_channels": [], "requested_actions": [],
+        "attack_techniques": [], "target_assets": [], "payment_methods": [],
+        "victim_actions": [], "compromise_states": [], "urgency_tactics": [],
+    }
+    (tmp_path / "loan.json").write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
+
+    from app.services.retrieval import CaseRetriever
+    results = CaseRetriever(tmp_path).search(
+        AnalyzeRequest(situation="suspicious", additional_info={"description": "대출 안내를 받았어요"}),
+        query_profile=CaseProfile(fraud_family=("loan_fraud",), impersonated_entity=("loan_provider",)),
+    )
+
+    assert results
+    assert results[0].case_id == "loan"
 
 
 def test_retriever_returns_matching_official_document(tmp_path) -> None:

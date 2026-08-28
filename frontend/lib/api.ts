@@ -49,6 +49,7 @@ export interface ExternalLookup {
 export interface AnalysisResult {
   risk_level: "urgent" | "caution" | "unclear";
   summary: string;
+  situation_summary?: string;
   signals: Array<{ title: string; description: string }>;
   similar_cases: Array<{
     title: string;
@@ -61,6 +62,8 @@ export interface AnalysisResult {
     institution?: string | null;
     published_at?: string | null;
     similarity?: number | null;
+    origin?: "internal_catalog" | "external_official_search";
+    verification_status?: string | null;
   }>;
   actions: Array<{
     title: string;
