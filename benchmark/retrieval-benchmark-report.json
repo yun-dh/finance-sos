@@ -1,0 +1,1318 @@
+{
+  "version": "2.0",
+  "results": [
+    {
+      "id": "coverage_01_fsc_crypto_asset_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_crypto_asset_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_02_kisa_smishing_delivery_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "kisa_smishing_delivery_001",
+        "fsc_wedding_birthday_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_03_fsc_family_impersonation_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_family_impersonation_001",
+        "fsc_family_kidnapping_001",
+        "fsc_safety_account_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_04_police_malicious_app_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_malicious_app_001",
+        "fsc_wedding_birthday_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_05_police_investment_fake_document_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_investment_fake_document_001",
+        "police_investment_loss_recovery_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_06_fsc_loan_fee_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_loan_fee_001",
+        "police_loan_impersonation_001",
+        "fsc_family_kidnapping_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_07_kisa_quishing_qr_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "kisa_quishing_qr_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_08_police_cash_collector_high_pay_job_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_safety_account_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_09_police_direct_trade_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_direct_trade_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_10_fsc_card_company_password_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_card_company_password_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_11_police_jeonse_fake_contract_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_12_fsc_romance_cost_request_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_investment_fake_document_001",
+        "police_fake_hts_withdrawal_fee_001",
+        "police_investment_openchat_hts_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_13_kisa_crypto_exchange_account_smishing_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "kisa_smishing_delivery_001",
+        "fsc_delivery_policy_001",
+        "fsc_finance_channel_impersonation_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_14_fsc_wedding_birthday_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_wedding_birthday_001",
+        "kisa_smishing_delivery_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_15_fsc_family_kidnapping_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_family_kidnapping_001",
+        "fsc_family_impersonation_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_16_fsc_safety_account_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_safety_account_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_17_police_investment_loss_recovery_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_investment_loss_recovery_001",
+        "police_investment_fake_document_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_18_fsc_finance_channel_impersonation_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_finance_channel_impersonation_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_19_fsc_qr_remote_payment_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "kisa_quishing_qr_001",
+        "fsc_qr_remote_payment_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_20_police_shopping_mall_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_shopping_mall_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_21_fsc_overseas_payment_smishing_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_overseas_payment_smishing_001",
+        "fsc_wedding_birthday_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_22_kisa_crypto_cloud_wallet_email_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "kisa_crypto_cloud_wallet_email_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_23_fsc_delivery_policy_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_delivery_policy_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_24_fsc_messenger_proxy_purchase_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_25_police_government_impersonation_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_government_impersonation_001",
+        "fsc_safety_account_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_26_police_investment_id_loan_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_investment_id_loan_001",
+        "police_investment_loss_recovery_001",
+        "police_loan_impersonation_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_27_police_loan_impersonation_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_loan_impersonation_001",
+        "fsc_loan_fee_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_28_fsc_sns_account_smishing_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_29_fsc_low_price_cash_mall_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_30_kisa_multidevice_inapp_payment_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_31_kisa_crypto_refund_wallet_fee_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_32_kisa_delivery_address_error_browser_app_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_wedding_birthday_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_33_kisa_air_disaster_donation_impersonation_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_34_police_investigator_secrecy_transfer_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_investigator_secrecy_transfer_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_35_police_investment_openchat_hts_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_investment_openchat_hts_001",
+        "police_fake_hts_withdrawal_fee_001",
+        "police_investment_loss_recovery_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_36_fsc_illegal_lending_openchat_harassment_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_37_kisa_telegram_account_smishing_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "kisa_smishing_delivery_001",
+        "fsc_wedding_birthday_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_38_fsc_holiday_fake_mall_sms_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_39_kisa_travel_booking_card_phishing_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "kisa_smishing_delivery_001",
+        "fsc_wedding_birthday_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_40_kisa_crypto_exchange_new_device_email_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_41_fsc_court_mail_link_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_wedding_birthday_001",
+        "kisa_smishing_delivery_001",
+        "police_malicious_app_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_42_police_family_phone_broken_transfer_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_family_phone_broken_transfer_001",
+        "police_family_voucher_pin_001",
+        "fsc_family_impersonation_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_43_fsc_tax_refund_smishing_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_44_police_fake_hts_withdrawal_fee_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_fake_hts_withdrawal_fee_001",
+        "police_investment_openchat_hts_001",
+        "police_investment_fake_document_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_45_police_policy_loan_decoy_sms_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_46_kisa_government_support_pdf_malware_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_wedding_birthday_001",
+        "kisa_smishing_delivery_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_47_fsc_no_show_proxy_purchase_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_no_show_proxy_purchase_001",
+        "fsc_loan_fee_001",
+        "fsc_family_impersonation_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_48_kisa_card_delivery_remote_control_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "kisa_card_delivery_remote_control_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_49_kisa_crypto_exchange_abnormal_login_sms_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_50_police_holiday_gift_address_smishing_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_51_police_family_voucher_pin_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_52_kisa_official_number_spoofing_card_delivery_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "kisa_official_number_spoofing_card_delivery_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "coverage_53_police_unlisted_stock_listing_scam_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_fake_hts_withdrawal_fee_001",
+        "police_investment_fake_document_001",
+        "police_investment_openchat_hts_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_54_police_policy_loan_file_install_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_55_kisa_mobile_subsidy_smishing_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_wedding_birthday_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_56_police_used_car_delivery_extra_money_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "fsc_safety_account_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_57_kisa_usim_search_redirect_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_58_kisa_crypto_exchange_search_ad_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_59_police_delivery_cancel_refund_account_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "coverage_60_police_family_profile_app_account_theft_001",
+      "group": "representative_fraud",
+      "actual_case_ids": [
+        "police_family_profile_app_account_theft_001",
+        "police_malicious_app_001",
+        "police_family_phone_broken_transfer_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_01_delivery_smishing_link_clicked",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "kisa_smishing_delivery_001",
+        "fsc_delivery_policy_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_02_quishing_qr_scanned",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "kisa_quishing_qr_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_03_malicious_app_remote_control",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "police_malicious_app_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_04_prosecutor_safe_account_request",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "police_government_impersonation_001",
+        "fsc_safety_account_001",
+        "police_investigator_secrecy_transfer_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_05_policy_loan_upfront_fee",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "fsc_loan_fee_001",
+        "police_loan_impersonation_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_06_family_impersonation_transfer",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "fsc_family_impersonation_001",
+        "police_family_phone_broken_transfer_001",
+        "fsc_family_kidnapping_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_07_messenger_voucher_pin",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "fsc_family_impersonation_001",
+        "police_family_phone_broken_transfer_001",
+        "fsc_family_kidnapping_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "boundary_08_off_platform_used_trade",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "police_direct_trade_001",
+        "police_game_site_item_sale_001",
+        "police_investment_openchat_hts_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_09_shopping_payment_missing_delivery",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "police_shopping_mall_001",
+        "police_direct_trade_001",
+        "police_game_site_item_sale_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_10_card_phishing_credentials",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "fsc_card_company_password_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_11_overseas_payment_remote_app",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "fsc_wedding_birthday_001",
+        "police_malicious_app_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_12_fake_hts_investment_transfer",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "police_investment_openchat_hts_001",
+        "police_fake_hts_withdrawal_fee_001",
+        "fsc_loan_fee_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_13_crypto_exchange_otp_phishing",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "fsc_finance_channel_impersonation_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "boundary_14_tax_refund_identity_phishing",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "fsc_delivery_policy_001",
+        "kisa_smishing_delivery_001",
+        "fsc_finance_channel_impersonation_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [
+        "kisa_smishing_delivery_001"
+      ],
+      "passed": false
+    },
+    {
+      "id": "boundary_15_court_mail_malicious_app",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "police_malicious_app_001",
+        "fsc_wedding_birthday_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_16_romance_cost_request",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "police_investment_openchat_hts_001",
+        "fsc_romance_cost_request_001",
+        "fsc_loan_fee_001"
+      ],
+      "top1_hit": false,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_17_job_offer_attachment_opened",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "kisa_job_offer_malicious_attachment_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_18_no_show_proxy_purchase",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "fsc_no_show_proxy_purchase_001",
+        "fsc_loan_fee_001",
+        "fsc_family_impersonation_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "boundary_19_card_delivery_vs_delivery_smishing",
+      "group": "hard_negative",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": false
+    },
+    {
+      "id": "boundary_20_loan_repayment_vs_safe_account",
+      "group": "hard_negative",
+      "actual_case_ids": [
+        "police_loan_impersonation_001",
+        "fsc_loan_fee_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
+      "expect_no_case": false,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_01",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_02",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_03",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_04",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_05",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_06",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_07",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_08",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_09",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_10",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_11",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_12",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_13",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_14",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "normal_15",
+      "group": "normal_or_sparse",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "catalog_miss_01",
+      "group": "catalog_miss",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "catalog_miss_02",
+      "group": "catalog_miss",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "catalog_miss_03",
+      "group": "catalog_miss",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "catalog_miss_04",
+      "group": "catalog_miss",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    },
+    {
+      "id": "catalog_miss_05",
+      "group": "catalog_miss",
+      "actual_case_ids": [],
+      "top1_hit": false,
+      "top3_hit": false,
+      "expect_no_case": true,
+      "false_match": false,
+      "forbidden_case_ids": [],
+      "passed": true
+    }
+  ],
+  "metrics": {
+    "total": 100,
+    "top1": {
+      "numerator": 43,
+      "denominator": 80
+    },
+    "top3": {
+      "numerator": 46,
+      "denominator": 80
+    },
+    "false_matches": 0,
+    "forbidden_matches": 1,
+    "groups": {
+      "representative_fraud": {
+        "total": 60,
+        "passed": 30
+      },
+      "hard_negative": {
+        "total": 20,
+        "passed": 16
+      },
+      "normal_or_sparse": {
+        "total": 15,
+        "passed": 15
+      },
+      "catalog_miss": {
+        "total": 5,
+        "passed": 5
+      }
+    }
+  }
+}
