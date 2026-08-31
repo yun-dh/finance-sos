@@ -8,6 +8,7 @@ backend/.pytest_cache/
 backend/.pytest-*/
 .env
 .env.*
+.env.local
 !.env.example
 __pycache__/
 *.py[cod]
