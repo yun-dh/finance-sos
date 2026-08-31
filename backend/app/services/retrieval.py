@@ -24,6 +24,21 @@ DEFAULT_CASES_DIR = Path(__file__).resolve().parents[2] / "data" / "cases"
 MIN_CASE_SCORE = 0.47
 logger = logging.getLogger(__name__)
 
+# These requested actions describe a concrete scam mechanism rather than a
+# generic contact.  When the scam family and contact channel also agree, an
+# exact match is strong enough to retain the official case even if the
+# impersonated persona differs in a blended scam attempt.
+HIGH_SPECIFICITY_REQUESTED_ACTIONS = frozenset(
+    {
+        "repay_loan",
+        "pay_fee",
+        "crypto_transfer",
+        "voucher_pin",
+        "remote_control",
+        "off_platform_payment",
+    }
+)
+
 CHANNEL_LABELS = {
     "message": "문자·메신저",
     "phone": "전화",
@@ -592,7 +607,16 @@ def _answer_values(request: AnalyzeRequest, key: str) -> tuple[str, ...]:
 
 
 def case_profile_for(request: AnalyzeRequest) -> CaseProfile:
-    values: dict[str, list[str]] = {field: [] for field in CASE_PROFILE_FIELDS}
+    # The question bank is the canonical mapping from UI answer IDs to the
+    # fraud taxonomy. Keep its structured answer evidence when building the
+    # retrieval profile, then add legacy OCR/free-text rules below.
+    from app.services.question_bank import build_profile_for_request
+
+    question_profile = build_profile_for_request(request)
+    values: dict[str, list[str]] = {
+        field: list(getattr(question_profile, field))
+        for field in CASE_PROFILE_FIELDS
+    }
 
     def add_signals(signals: dict[str, tuple[str, ...]]) -> None:
         for field, additions in signals.items():
@@ -656,6 +680,16 @@ def _has_conflicting_fraud_family(query: CaseProfile, case: CaseProfile) -> bool
         query.fraud_family
         and case.fraud_family
         and not set(query.fraud_family).intersection(case.fraud_family)
+    )
+
+
+def _has_specific_action_match(query: CaseProfile, case: CaseProfile) -> bool:
+    return bool(
+        set(query.fraud_family).intersection(case.fraud_family)
+        and set(query.contact_channels).intersection(case.contact_channels)
+        and set(query.requested_actions)
+        .intersection(case.requested_actions)
+        .intersection(HIGH_SPECIFICITY_REQUESTED_ACTIONS)
     )
 
 
@@ -848,6 +882,8 @@ class CaseRetriever:
                 + (0.60 * profile_score)
             )
             combined_score = max(legacy_score, profile_combined_score)
+            if _has_specific_action_match(query_profile, case.profile):
+                combined_score = max(combined_score, MIN_CASE_SCORE)
             if combined_score < MIN_CASE_SCORE:
                 continue
             ranked.append(

@@ -146,6 +146,8 @@
           "id": "loan_repayment",
           "label": "대출금 상환",
           "profile_updates": {
+            "fraud_family": ["loan_fraud"],
+            "lure": ["loan_repayment"],
             "requested_actions": ["repay_loan"],
             "target_assets": ["loan_account"]
           }
