@@ -21,7 +21,7 @@ from app.services.ocr import mask_sensitive_data
 
 DEFAULT_KNOWLEDGE_DIR = Path(__file__).resolve().parents[2] / "data" / "knowledge"
 DEFAULT_CASES_DIR = Path(__file__).resolve().parents[2] / "data" / "cases"
-MIN_CASE_SCORE = 0.35
+MIN_CASE_SCORE = 0.47
 logger = logging.getLogger(__name__)
 
 CHANNEL_LABELS = {
@@ -650,6 +650,15 @@ def _profile_overlap_score(query: CaseProfile, case: CaseProfile) -> float:
     return (2 * overlap) / (len(query_tokens) + len(case_tokens))
 
 
+def _has_conflicting_fraud_family(query: CaseProfile, case: CaseProfile) -> bool:
+    """Reject a candidate when both profiles name incompatible primary scam types."""
+    return bool(
+        query.fraud_family
+        and case.fraud_family
+        and not set(query.fraud_family).intersection(case.fraud_family)
+    )
+
+
 def _is_unpaid_in_platform_trade(request: AnalyzeRequest) -> bool:
     channels = set(request.channels or ([request.channel] if request.channel else []))
     requested_actions = set(_answer_values(request, "requested_action"))
@@ -815,6 +824,8 @@ class CaseRetriever:
         ranked: list[CaseResult] = []
 
         for index, case in enumerate(self._cases):
+            if _has_conflicting_fraud_family(query_profile, case.profile):
+                continue
             matched_features = tuple(feature for feature in case.features if feature in query_features)
             profile_score = _profile_overlap_score(query_profile, case.profile)
             if specific_query_features and not any(

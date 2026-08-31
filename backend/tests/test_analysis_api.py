@@ -336,9 +336,9 @@ def test_analyze_returns_official_sources_for_combined_ocr_and_answers() -> None
     )
 
     assert response.status_code == 200
-    similar_cases = response.json()["similar_cases"]
-    assert similar_cases
-    assert any(case["source_url"].startswith("https://") for case in similar_cases)
+    actions = response.json()["actions"]
+    assert actions
+    assert any(source["source_url"].startswith("https://") for source in actions[0]["sources"])
 
 
 def test_suspicious_actions_include_concrete_steps_and_official_sources() -> None:

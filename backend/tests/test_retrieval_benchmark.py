@@ -32,7 +32,12 @@ def test_retrieval_evaluation_merges_luna_profile_before_search() -> None:
                 fraud_family=("crypto_asset_fraud",),
                 impersonated_entity=("crypto_exchange",),
                 lure=("identity_verification",),
-                requested_actions=("credentials",),
+                contact_channels=("email",),
+                requested_actions=("click_link", "credentials", "verification_code"),
+                attack_techniques=("impersonation", "phishing_link", "fake_website"),
+                target_assets=("crypto_asset", "credentials"),
+                payment_methods=("crypto",),
+                urgency_tactics=("threat", "time_pressure"),
             )
 
     scenario = {
