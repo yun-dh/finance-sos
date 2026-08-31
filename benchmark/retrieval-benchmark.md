@@ -18,4 +18,14 @@ cd backend
 python scripts/run_retrieval_benchmark.py
 ```
 
+Luna 보완 프로필을 포함한 실제 운영 흐름 평가는 API 키를 환경 변수로 설정한 뒤 실행한다. 이 실행은 100회 모델 호출을 하므로, 단위 테스트나 기본 CI에서는 사용하지 않는다.
+
+```bash
+cd backend
+set -a && source .env && set +a
+python scripts/run_retrieval_benchmark.py --online \
+  --json-out ../benchmark/retrieval-benchmark-luna-report.json \
+  --markdown-out ../benchmark/retrieval-benchmark-luna-report.md
+```
+
 출력은 `benchmark/retrieval-benchmark-report.json`과 `benchmark/retrieval-benchmark-report.md`에 생성된다.

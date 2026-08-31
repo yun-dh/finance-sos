@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from app.schemas import AnalyzeRequest
+from app.services.llm_case_profile import merge_profiles
 from app.services.retrieval import CaseRetriever, case_profile_for, load_case_records
 
 
@@ -76,9 +77,20 @@ def load_retrieval_benchmark(path: str | Path = DEFAULT_FIXTURE_PATH) -> dict[st
     return document
 
 
-def evaluate_retrieval_scenario(scenario: dict[str, Any], *, retriever: CaseRetriever | None = None) -> dict[str, Any]:
+def evaluate_retrieval_scenario(
+    scenario: dict[str, Any],
+    *,
+    retriever: CaseRetriever | None = None,
+    profile_enricher: Any | None = None,
+) -> dict[str, Any]:
     request = AnalyzeRequest.model_validate(scenario["request"])
-    results = (retriever or CaseRetriever()).search(request, top_k=3, query_profile=case_profile_for(request))
+    base_profile = case_profile_for(request)
+    query_profile = (
+        merge_profiles(base_profile, profile_enricher.enrich(request))
+        if profile_enricher is not None
+        else base_profile
+    )
+    results = (retriever or CaseRetriever()).search(request, top_k=3, query_profile=query_profile)
     actual_ids = [result.case_id for result in results]
     expected = scenario["retrieval_expectation"]
     acceptable = set(expected["acceptable_case_ids"])
@@ -91,6 +103,7 @@ def evaluate_retrieval_scenario(scenario: dict[str, Any], *, retriever: CaseRetr
     return {
         "id": scenario["id"],
         "group": scenario["group"],
+        "profile_mode": "luna_enriched" if profile_enricher is not None else "rule_only",
         "actual_case_ids": actual_ids,
         "top1_hit": top1_hit,
         "top3_hit": top3_hit,
@@ -118,8 +131,18 @@ def aggregate_retrieval_metrics(results: list[dict[str, Any]]) -> dict[str, Any]
     }
 
 
-def evaluate_retrieval_benchmark(document: dict[str, Any]) -> dict[str, Any]:
+def evaluate_retrieval_benchmark(
+    document: dict[str, Any], *, profile_enricher: Any | None = None
+) -> dict[str, Any]:
     validate_retrieval_benchmark(document)
     retriever = CaseRetriever()
-    results = [evaluate_retrieval_scenario(item, retriever=retriever) for item in document["scenarios"]]
-    return {"version": document["version"], "results": results, "metrics": aggregate_retrieval_metrics(results)}
+    results = [
+        evaluate_retrieval_scenario(item, retriever=retriever, profile_enricher=profile_enricher)
+        for item in document["scenarios"]
+    ]
+    return {
+        "version": document["version"],
+        "profile_mode": "luna_enriched" if profile_enricher is not None else "rule_only",
+        "results": results,
+        "metrics": aggregate_retrieval_metrics(results),
+    }

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from evaluation.retrieval_benchmark import evaluate_retrieval_benchmark, load_retrieval_benchmark
+from app.services.llm_case_profile import LunaProfileEnricher
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def markdown(report: dict) -> str:
     metrics = report["metrics"]
-    lines = ["# RAG 검색 벤치마크 기준선", "", "내부 공식 사례 검색만 평가한다. 외부 LLM·웹 검색은 실행하지 않는다.", "", "| 지표 | 결과 |", "| --- | ---: |"]
+    mode = "Luna 보완 프로필 포함" if report["profile_mode"] == "luna_enriched" else "규칙 기반 프로필만 사용"
+    lines = ["# RAG 검색 벤치마크 기준선", "", f"평가 모드: {mode}. 외부 웹 검색은 실행하지 않는다.", "", "| 지표 | 결과 |", "| --- | ---: |"]
     for name in ("top1", "top3"):
         item = metrics[name]
         lines.append(f"| {name.upper()} | {item['numerator']}/{item['denominator']} ({item['numerator'] / item['denominator'] * 100:.1f}%) |")
@@ -32,8 +35,14 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json-out", type=Path, default=ROOT / "benchmark" / "retrieval-benchmark-report.json")
     parser.add_argument("--markdown-out", type=Path, default=ROOT / "benchmark" / "retrieval-benchmark-report.md")
+    parser.add_argument("--online", action="store_true", help="Luna API로 입력별 프로필을 보완한 뒤 평가합니다.")
     args = parser.parse_args()
-    report = evaluate_retrieval_benchmark(load_retrieval_benchmark())
+    if args.online and not os.getenv("OPENAI_API_KEY", "").strip():
+        parser.error("--online requires OPENAI_API_KEY in the process environment")
+    report = evaluate_retrieval_benchmark(
+        load_retrieval_benchmark(),
+        profile_enricher=LunaProfileEnricher() if args.online else None,
+    )
     args.json_out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     args.markdown_out.write_text(markdown(report), encoding="utf-8")
     print(markdown(report))
