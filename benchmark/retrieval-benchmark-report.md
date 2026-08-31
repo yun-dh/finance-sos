@@ -4,8 +4,8 @@
 
 | 지표 | 결과 |
 | --- | ---: |
-| TOP1 | 43/80 (53.8%) |
-| TOP3 | 46/80 (57.5%) |
+| TOP1 | 54/80 (67.5%) |
+| TOP3 | 58/80 (72.5%) |
 | 정상·누락 입력 오검색 | 0 |
 | 금지 사례 노출 | 1 |
 
@@ -13,8 +13,8 @@
 
 | 그룹 | 통과 |
 | --- | ---: |
-| representative_fraud | 30/60 |
-| hard_negative | 16/20 |
+| representative_fraud | 40/60 |
+| hard_negative | 18/20 |
 | normal_or_sparse | 15/15 |
 | catalog_miss | 5/5 |
 

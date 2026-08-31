@@ -444,6 +444,144 @@ CASE_PROFILE_KEYWORD_SIGNALS: tuple[
     ),
 )
 
+# A single word such as "지원금" or "카드" is not enough to classify a fraud
+# family. These rules require a concrete lure and a risky requested action to
+# appear together, so the API fallback remains useful without overmatching
+# ordinary messages.
+CASE_PROFILE_COMPOUND_KEYWORD_SIGNALS: tuple[
+    tuple[tuple[str, ...], dict[str, tuple[str, ...]]], ...
+] = (
+    (
+        ("가상자산", "거래소"),
+        {
+            "fraud_family": ("crypto_asset_fraud",),
+            "impersonated_entity": ("crypto_exchange",),
+            "lure": ("identity_verification",),
+            "requested_actions": ("credentials", "verification_code"),
+            "attack_techniques": ("phishing_link", "fake_website"),
+            "target_assets": ("credentials", "crypto_asset"),
+        },
+    ),
+    (
+        ("지원금", "설치"),
+        {
+            "fraud_family": ("institution_impersonation", "malware_delivery"),
+            "impersonated_entity": ("public_agency",),
+            "lure": ("government_policy",),
+            "requested_actions": ("click_link", "install_app"),
+            "attack_techniques": ("impersonation", "malicious_app"),
+            "target_assets": ("mobile_device",),
+        },
+    ),
+    (
+        ("카드 배송", "원격제어"),
+        {
+            "fraud_family": ("payment_fraud",),
+            "impersonated_entity": ("card_company", "delivery_company"),
+            "lure": ("payment_alert", "delivery_notice"),
+            "requested_actions": ("install_app", "remote_control"),
+            "attack_techniques": ("impersonation", "malicious_app", "remote_control"),
+            "target_assets": ("card", "mobile_device"),
+        },
+    ),
+    (
+        ("고액", "아르바이트", "현금"),
+        {
+            "fraud_family": ("money_mule_recruitment",),
+            "lure": ("job_offer",),
+            "requested_actions": ("cash_delivery",),
+            "attack_techniques": ("social_engineering",),
+            "target_assets": ("money",),
+        },
+    ),
+    (
+        ("전세", "임대인", "송금"),
+        {
+            "fraud_family": ("rental_fraud",),
+            "impersonated_entity": ("seller",),
+            "lure": ("rental_listing",),
+            "requested_actions": ("transfer_money", "identity_document"),
+            "attack_techniques": ("impersonation",),
+            "target_assets": ("money", "identity"),
+        },
+    ),
+    (
+        ("배송취소", "환불", "계좌"),
+        {
+            "fraud_family": ("delivery_scam",),
+            "impersonated_entity": ("delivery_company", "seller"),
+            "lure": ("delivery_notice", "compensation"),
+            "requested_actions": ("click_link", "credentials"),
+            "attack_techniques": ("smishing", "phishing_link"),
+            "target_assets": ("credentials", "bank_account"),
+        },
+    ),
+)
+
+SAFE_SELF_INITIATED_CRYPTO_TERMS = ("공식 앱", "본인이 요청")
+SAFE_VOUCHER_NON_SHARING_TERMS = ("전달하지 않았", "보내지 않았", "요구가 없었")
+
+# Each inner tuple is an OR group and every group must match.  These are
+# taxonomy-level expressions shared by multiple official cases, rather than
+# one-off strings tied to a single case title.
+CASE_PROFILE_ALTERNATIVE_COMPOUND_SIGNALS: tuple[
+    tuple[tuple[tuple[str, ...], ...], dict[str, tuple[str, ...]]], ...
+] = (
+    (
+        (("상품권", "기프티콘"), ("핀번호", "pin", "코드 전송")),
+        {
+            "fraud_family": ("family_impersonation",),
+            "impersonated_entity": ("family_or_friend",),
+            "lure": ("family_emergency",),
+            "requested_actions": ("voucher_pin",),
+            "attack_techniques": ("impersonation", "social_engineering"),
+            "target_assets": ("money",),
+        },
+    ),
+    (
+        (("가상자산", "코인", "지갑"), ("환급", "손실 복구", "피해보상"), ("수수료", "세금", "출금")),
+        {
+            "fraud_family": ("crypto_asset_fraud",),
+            "lure": ("loss_recovery", "compensation"),
+            "requested_actions": ("pay_fee", "crypto_transfer"),
+            "attack_techniques": ("social_engineering",),
+            "target_assets": ("crypto_asset", "money"),
+        },
+    ),
+    (
+        (("중고거래", "직거래", "판매자"), ("안전결제 밖", "개인 계좌", "외부 결제", "재입금")),
+        {
+            "fraud_family": ("online_trade_fraud",),
+            "impersonated_entity": ("seller",),
+            "lure": ("product_sale",),
+            "requested_actions": ("off_platform_payment", "transfer_money"),
+            "attack_techniques": ("off_platform_payment",),
+            "target_assets": ("money", "product_payment"),
+        },
+    ),
+    (
+        (("정책자금", "저금리", "대출 승인"), ("수수료", "보증금", "공탁금", "상환")),
+        {
+            "fraud_family": ("loan_fraud",),
+            "impersonated_entity": ("loan_provider", "financial_institution"),
+            "lure": ("loan_approval", "low_interest_loan"),
+            "requested_actions": ("pay_fee", "repay_loan", "transfer_money"),
+            "target_assets": ("money", "loan_account"),
+        },
+    ),
+    (
+        (("리딩방", "원금 보장", "고수익", "상장 임박"), ("입금", "투자", "회원가입비", "수수료")),
+        {
+            "fraud_family": ("investment_fraud",),
+            "impersonated_entity": ("investment_company",),
+            "lure": ("high_return",),
+            "requested_actions": ("transfer_money", "pay_fee"),
+            "attack_techniques": ("social_engineering",),
+            "target_assets": ("money",),
+        },
+    ),
+)
+
 
 def _answer_values(request: AnalyzeRequest, key: str) -> tuple[str, ...]:
     value = request.answers.get(key)
@@ -474,6 +612,27 @@ def case_profile_for(request: AnalyzeRequest) -> CaseProfile:
     normalized_text = mask_sensitive_data(free_text).casefold()
     for terms, signals in CASE_PROFILE_KEYWORD_SIGNALS:
         if any(term.casefold() in normalized_text for term in terms):
+            add_signals(signals)
+
+    for required_terms, signals in CASE_PROFILE_COMPOUND_KEYWORD_SIGNALS:
+        if (
+            "crypto_asset_fraud" in signals.get("fraud_family", ())
+            and all(term in normalized_text for term in SAFE_SELF_INITIATED_CRYPTO_TERMS)
+        ):
+            continue
+        if all(term.casefold() in normalized_text for term in required_terms):
+            add_signals(signals)
+
+    for term_groups, signals in CASE_PROFILE_ALTERNATIVE_COMPOUND_SIGNALS:
+        if (
+            "family_impersonation" in signals.get("fraud_family", ())
+            and any(term in normalized_text for term in SAFE_VOUCHER_NON_SHARING_TERMS)
+        ):
+            continue
+        if all(
+            any(term.casefold() in normalized_text for term in alternatives)
+            for alternatives in term_groups
+        ):
             add_signals(signals)
 
     return CaseProfile(**{field: tuple(field_values) for field, field_values in values.items()})

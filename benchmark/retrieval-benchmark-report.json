@@ -103,14 +103,15 @@
       "id": "coverage_08_police_cash_collector_high_pay_job_001",
       "group": "representative_fraud",
       "actual_case_ids": [
+        "police_cash_collector_high_pay_job_001",
         "fsc_safety_account_001"
       ],
-      "top1_hit": false,
-      "top3_hit": false,
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "coverage_09_police_direct_trade_001",
@@ -153,9 +154,9 @@
       "id": "coverage_12_fsc_romance_cost_request_001",
       "group": "representative_fraud",
       "actual_case_ids": [
-        "police_investment_fake_document_001",
         "police_fake_hts_withdrawal_fee_001",
-        "police_investment_openchat_hts_001"
+        "police_investment_openchat_hts_001",
+        "police_investment_fake_document_001"
       ],
       "top1_hit": false,
       "top3_hit": false,
@@ -168,16 +169,16 @@
       "id": "coverage_13_kisa_crypto_exchange_account_smishing_001",
       "group": "representative_fraud",
       "actual_case_ids": [
-        "kisa_smishing_delivery_001",
-        "fsc_delivery_policy_001",
-        "fsc_finance_channel_impersonation_001"
+        "kisa_crypto_exchange_account_smishing_001",
+        "kisa_crypto_exchange_abnormal_login_sms_001",
+        "kisa_crypto_exchange_new_device_email_001"
       ],
-      "top1_hit": false,
-      "top3_hit": false,
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "coverage_14_fsc_wedding_birthday_001",
@@ -225,7 +226,8 @@
       "group": "representative_fraud",
       "actual_case_ids": [
         "police_investment_loss_recovery_001",
-        "police_investment_fake_document_001"
+        "police_investment_openchat_hts_001",
+        "police_fake_hts_withdrawal_fee_001"
       ],
       "top1_hit": true,
       "top3_hit": true,
@@ -359,7 +361,8 @@
       "group": "representative_fraud",
       "actual_case_ids": [
         "police_loan_impersonation_001",
-        "fsc_loan_fee_001"
+        "fsc_loan_fee_001",
+        "police_contract_breach_cash_repayment_001"
       ],
       "top1_hit": true,
       "top3_hit": true,
@@ -404,13 +407,16 @@
     {
       "id": "coverage_31_kisa_crypto_refund_wallet_fee_001",
       "group": "representative_fraud",
-      "actual_case_ids": [],
-      "top1_hit": false,
-      "top3_hit": false,
+      "actual_case_ids": [
+        "kisa_crypto_refund_wallet_fee_001",
+        "police_investment_loss_recovery_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "coverage_32_kisa_delivery_address_error_browser_app_001",
@@ -517,13 +523,17 @@
     {
       "id": "coverage_40_kisa_crypto_exchange_new_device_email_001",
       "group": "representative_fraud",
-      "actual_case_ids": [],
-      "top1_hit": false,
-      "top3_hit": false,
+      "actual_case_ids": [
+        "kisa_crypto_exchange_new_device_email_001",
+        "kisa_crypto_exchange_abnormal_login_sms_001",
+        "kisa_crypto_exchange_search_ad_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "coverage_41_fsc_court_mail_link_001",
@@ -596,15 +606,16 @@
       "id": "coverage_46_kisa_government_support_pdf_malware_001",
       "group": "representative_fraud",
       "actual_case_ids": [
+        "kisa_government_support_pdf_malware_001",
         "fsc_wedding_birthday_001",
-        "kisa_smishing_delivery_001"
+        "kisa_admin_fine_malware_001"
       ],
-      "top1_hit": false,
-      "top3_hit": false,
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "coverage_47_fsc_no_show_proxy_purchase_001",
@@ -625,7 +636,9 @@
       "id": "coverage_48_kisa_card_delivery_remote_control_001",
       "group": "representative_fraud",
       "actual_case_ids": [
-        "kisa_card_delivery_remote_control_001"
+        "kisa_card_delivery_remote_control_001",
+        "kisa_ecommerce_delivery_fake_callcenter_001",
+        "fsc_overseas_payment_smishing_001"
       ],
       "top1_hit": true,
       "top3_hit": true,
@@ -637,13 +650,17 @@
     {
       "id": "coverage_49_kisa_crypto_exchange_abnormal_login_sms_001",
       "group": "representative_fraud",
-      "actual_case_ids": [],
-      "top1_hit": false,
-      "top3_hit": false,
+      "actual_case_ids": [
+        "kisa_crypto_exchange_abnormal_login_sms_001",
+        "kisa_crypto_exchange_account_smishing_001",
+        "kisa_crypto_exchange_new_device_email_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "coverage_50_police_holiday_gift_address_smishing_001",
@@ -659,13 +676,17 @@
     {
       "id": "coverage_51_police_family_voucher_pin_001",
       "group": "representative_fraud",
-      "actual_case_ids": [],
-      "top1_hit": false,
-      "top3_hit": false,
+      "actual_case_ids": [
+        "police_family_voucher_pin_001",
+        "police_family_phone_broken_transfer_001",
+        "fsc_messenger_proxy_purchase_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "coverage_52_kisa_official_number_spoofing_card_delivery_001",
@@ -684,16 +705,16 @@
       "id": "coverage_53_police_unlisted_stock_listing_scam_001",
       "group": "representative_fraud",
       "actual_case_ids": [
+        "police_unlisted_stock_listing_scam_001",
         "police_fake_hts_withdrawal_fee_001",
-        "police_investment_fake_document_001",
         "police_investment_openchat_hts_001"
       ],
-      "top1_hit": false,
-      "top3_hit": false,
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "coverage_54_police_policy_loan_file_install_001",
@@ -710,14 +731,16 @@
       "id": "coverage_55_kisa_mobile_subsidy_smishing_001",
       "group": "representative_fraud",
       "actual_case_ids": [
-        "fsc_wedding_birthday_001"
+        "kisa_mobile_subsidy_smishing_001",
+        "fsc_wedding_birthday_001",
+        "kisa_covid_mask_chrome_update_001"
       ],
-      "top1_hit": false,
-      "top3_hit": false,
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "coverage_56_police_used_car_delivery_extra_money_001",
@@ -746,13 +769,17 @@
     {
       "id": "coverage_58_kisa_crypto_exchange_search_ad_001",
       "group": "representative_fraud",
-      "actual_case_ids": [],
-      "top1_hit": false,
-      "top3_hit": false,
+      "actual_case_ids": [
+        "kisa_crypto_exchange_search_ad_001",
+        "kisa_crypto_exchange_new_device_email_001",
+        "kisa_crypto_exchange_account_smishing_001"
+      ],
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "coverage_59_police_delivery_cancel_refund_account_001",
@@ -840,7 +867,8 @@
       "group": "hard_negative",
       "actual_case_ids": [
         "fsc_loan_fee_001",
-        "police_loan_impersonation_001"
+        "police_loan_impersonation_001",
+        "police_policy_loan_decoy_sms_001"
       ],
       "top1_hit": true,
       "top3_hit": true,
@@ -869,23 +897,23 @@
       "group": "hard_negative",
       "actual_case_ids": [
         "fsc_family_impersonation_001",
-        "police_family_phone_broken_transfer_001",
-        "fsc_family_kidnapping_001"
+        "police_family_voucher_pin_001",
+        "police_family_phone_broken_transfer_001"
       ],
       "top1_hit": false,
-      "top3_hit": false,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "boundary_08_off_platform_used_trade",
       "group": "hard_negative",
       "actual_case_ids": [
         "police_direct_trade_001",
-        "police_game_site_item_sale_001",
-        "police_investment_openchat_hts_001"
+        "police_shopping_mall_001",
+        "police_used_car_third_party_001"
       ],
       "top1_hit": true,
       "top3_hit": true,
@@ -942,7 +970,7 @@
       "actual_case_ids": [
         "police_investment_openchat_hts_001",
         "police_fake_hts_withdrawal_fee_001",
-        "fsc_loan_fee_001"
+        "police_proxy_investment_elderly_001"
       ],
       "top1_hit": true,
       "top3_hit": true,
@@ -955,14 +983,16 @@
       "id": "boundary_13_crypto_exchange_otp_phishing",
       "group": "hard_negative",
       "actual_case_ids": [
-        "fsc_finance_channel_impersonation_001"
+        "kisa_crypto_exchange_new_device_email_001",
+        "kisa_crypto_exchange_search_ad_001",
+        "kisa_crypto_cloud_wallet_email_001"
       ],
-      "top1_hit": false,
-      "top3_hit": false,
+      "top1_hit": true,
+      "top3_hit": true,
       "expect_no_case": false,
       "false_match": false,
       "forbidden_case_ids": [],
-      "passed": false
+      "passed": true
     },
     {
       "id": "boundary_14_tax_refund_identity_phishing",
@@ -1287,11 +1317,11 @@
   "metrics": {
     "total": 100,
     "top1": {
-      "numerator": 43,
+      "numerator": 54,
       "denominator": 80
     },
     "top3": {
-      "numerator": 46,
+      "numerator": 58,
       "denominator": 80
     },
     "false_matches": 0,
@@ -1299,11 +1329,11 @@
     "groups": {
       "representative_fraud": {
         "total": 60,
-        "passed": 30
+        "passed": 40
       },
       "hard_negative": {
         "total": 20,
-        "passed": 16
+        "passed": 18
       },
       "normal_or_sparse": {
         "total": 15,
