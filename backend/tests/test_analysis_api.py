@@ -28,6 +28,19 @@ def test_health_endpoint_returns_ok() -> None:
     assert response.json() == {"status": "ok"}
 
 
+def test_cors_allows_the_isolated_frontend_port() -> None:
+    response = client.options(
+        "/api/triage/next",
+        headers={
+            "Origin": "http://localhost:3002",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3002"
+
+
 def test_analyze_returns_structured_guidance_for_transfer() -> None:
     response = client.post(
         "/api/analyze",
