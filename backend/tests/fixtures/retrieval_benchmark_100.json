@@ -1,0 +1,2846 @@
+{
+  "version": "2.0",
+  "scenarios": [
+    {
+      "id": "coverage_01_fsc_crypto_asset_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가상자산을 직접 탈취하거나 현금을 가상자산으로 전환한 사례",
+      "source_case_id": "fsc_crypto_asset_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "보이스피싱 과정에서 피해자의 가상자산을 직접 빼내거나, 탈취한 현금을 가상자산으로 바꾸어 자금세탁에 이용하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_crypto_asset_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_02_kisa_smishing_delivery_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 택배 배송조회 문자로 링크 접속을 유도한 스미싱",
+      "source_case_id": "kisa_smishing_delivery_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "택배 배송조회를 가장한 문자로 링크 접속을 유도하고, 가짜 사이트나 악성 앱으로 이어지게 하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_03_fsc_family_impersonation_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: AI로 조작한 자녀 목소리로 납치를 빙자해 송금을 요구한 사례",
+      "source_case_id": "fsc_family_impersonation_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "자녀 이름과 학교·학원 정보를 언급하고 AI로 조작한 자녀 목소리를 들려준 뒤 납치를 빙자해 금전을 요구하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_family_impersonation_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_04_police_malicious_app_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가짜 우편·공문서 뒤 악성 앱 설치를 유도한 사례",
+      "source_case_id": "police_malicious_app_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "가짜 우편이나 공문서로 수사기관을 사칭한 뒤 악성 앱 설치와 원격제어를 유도한 피해 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_malicious_app_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_05_police_investment_fake_document_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가짜 공문서·유명인 사칭 후 투자 손실보상을 빙자한 사례",
+      "source_case_id": "police_investment_fake_document_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message",
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "유명인이나 투자회사를 사칭하고 금융당국 명의의 가짜 공문서를 보여준 뒤 손실보상이나 가상자산 투자를 권유하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_investment_fake_document_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_06_fsc_loan_fee_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 대출 승인을 빌미로 공탁금·보증금 선입금을 요구한 사례",
+      "source_case_id": "fsc_loan_fee_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "금융회사를 사칭해 대출 승인에 공탁금·보증금·보험료·예탁금이 필요하다고 속이고 먼저 이체를 요구하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_loan_fee_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_07_kisa_quishing_qr_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: QR코드로 악성 앱 설치를 유도한 큐싱",
+      "source_case_id": "kisa_quishing_qr_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "web_qr"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "QR코드를 스캔하면 악성 앱 설치나 가짜 사이트 접속으로 이어지도록 유도하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_quishing_qr_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_08_police_cash_collector_high_pay_job_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 고액 아르바이트 광고로 모집한 보이스피싱 현금수거책",
+      "source_case_id": "police_cash_collector_high_pay_job_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "경찰청이 공개한 사례로, 고액 아르바이트 구인광고를 보고 가담한 사람이 저금리 대출 전환을 빌미로 준비된 현금을 수거하는 보이스피싱 현금수거책 역할을 수행했습니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_cash_collector_high_pay_job_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_09_police_direct_trade_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 중고거래 판매자 사칭 후 플랫폼 밖 결제를 유도한 사례",
+      "source_case_id": "police_direct_trade_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "온라인 거래 판매자를 가장해 플랫폼 밖 결제나 별도 계좌 송금을 유도하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_direct_trade_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_10_fsc_card_company_password_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 카드사 사칭 후 카드 비밀번호를 요구한 사례",
+      "source_case_id": "fsc_card_company_password_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "카드회사를 사칭해 결제나 사고 처리를 이유로 카드 비밀번호 등 금융정보를 요구하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_card_company_password_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_11_police_jeonse_fake_contract_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 인터넷 허위광고로 가짜 임대인·임차인을 모집한 전세대출 사기",
+      "source_case_id": "police_jeonse_fake_contract_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "경찰청 특별단속 사례로, 인터넷 허위광고로 가짜 임대인과 임차인을 모집하고 허위 전세계약서를 이용해 전세자금대출을 편취한 조직이 검거됐습니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_jeonse_fake_contract_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_12_fsc_romance_cost_request_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: SNS·메신저에서 친분을 만든 뒤 비용 납부를 요구한 로맨스스캠",
+      "source_case_id": "fsc_romance_cost_request_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "social_trade",
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "유명인·전문직·특수군인 등을 사칭해 SNS나 메신저에서 감정적 유대관계를 만든 뒤, 각종 비용 납부나 허위 고수익 투자를 이유로 돈을 요구한 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_romance_cost_request_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_13_kisa_crypto_exchange_account_smishing_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가상자산 거래소 로그인 페이지를 사칭해 계정정보를 탈취한 스미싱",
+      "source_case_id": "kisa_crypto_exchange_account_smishing_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "가상자산 거래소를 포함한 서비스의 로그인 사칭 페이지 URL을 문자에 넣어 아이디·전화번호·비밀번호·2차 인증 정보를 탈취하는 KISA 보호나라 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_crypto_exchange_account_smishing_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_14_fsc_wedding_birthday_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 청첩장·돌잔치 안내를 사칭한 링크 유도 사례",
+      "source_case_id": "fsc_wedding_birthday_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "청첩장이나 돌잔치 초대장처럼 보이는 문자로 링크를 누르게 하고 악성 앱이나 가짜 사이트로 연결하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_wedding_birthday_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_15_fsc_family_kidnapping_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가족 납치를 빙자해 금전을 요구한 사례",
+      "source_case_id": "fsc_family_kidnapping_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "가족에게 사고나 납치가 발생했다고 거짓말해 피해자의 불안을 높인 뒤 즉시 금전을 요구하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_family_kidnapping_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_16_fsc_safety_account_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 검사·금감원 사칭 후 모텔 투숙으로 고립을 유도한 사례",
+      "source_case_id": "fsc_safety_account_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "검사나 금융감독원을 사칭해 구속수사를 피하려면 혼자 숙박업소에 머물러야 한다고 요구하며 외부 도움을 차단하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_safety_account_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_17_police_investment_loss_recovery_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 리딩방 투자 손실보상을 미끼로 가상자산 투자를 권유한 사례",
+      "source_case_id": "police_investment_loss_recovery_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone",
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "과거 리딩방 손실을 보상해주겠다고 접근해 가상자산 투자를 권유하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_investment_loss_recovery_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_18_fsc_finance_channel_impersonation_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 금융회사 유튜브·카카오톡 채널을 사칭한 사례",
+      "source_case_id": "fsc_finance_channel_impersonation_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message",
+          "social_trade",
+          "app"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "금융회사의 공식 채널처럼 꾸민 계정이나 메시지로 접근해 투자·대출·확인 절차를 빌미로 링크나 개인정보를 요구하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_finance_channel_impersonation_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_19_fsc_qr_remote_payment_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 공유형 이동수단·행사 QR코드로 악성앱과 소액결제를 유도한 큐싱",
+      "source_case_id": "fsc_qr_remote_payment_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "web_qr"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "공유형 이동수단 이용이나 행사정보 제공에 쓰이는 QR코드에 악성앱 설치 URL을 넣어, 개인정보·금융정보 탈취와 스마트폰 원격조종 또는 소액결제로 이어지게 하는 금융위 안내 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_qr_remote_payment_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_20_police_shopping_mall_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 온라인 쇼핑몰 상품 미배송·연락두절 사기",
+      "source_case_id": "police_shopping_mall_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "상품을 제공할 것처럼 광고하고 결제를 받은 뒤 상품을 보내지 않거나 판매자와 연락이 끊기는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_shopping_mall_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_21_fsc_overseas_payment_smishing_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 해외결제 승인 문자 후 원격조정 악성 앱 설치를 유도한 사례",
+      "source_case_id": "fsc_overseas_payment_smishing_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "해외구매 승인 문자를 보낸 뒤 쇼핑몰 직원을 사칭해 구매내역 확인을 이유로 원격조정 악성 앱 설치를 유도하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_overseas_payment_smishing_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_22_kisa_crypto_cloud_wallet_email_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가상자산 커뮤니티 이용자를 골라 피싱메일로 지갑정보를 탈취한 사례",
+      "source_case_id": "kisa_crypto_cloud_wallet_email_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "email"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "가상자산 커뮤니티 공개글로 공격 대상을 정한 뒤 포털 피싱메일을 유포하고, 사용자가 계정정보를 입력하면 클라우드 저장소의 지갑정보가 노출되어 해커 지갑주소로 전송될 수 있는 KISA 합동분석 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_crypto_cloud_wallet_email_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_23_fsc_delivery_policy_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 택배회사·정부정책을 빙자한 보이스피싱 사례",
+      "source_case_id": "fsc_delivery_policy_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone",
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "택배회사나 정부정책을 빙자해 피해자에게 연락한 뒤 확인·신청 절차를 이유로 금융정보나 금전을 요구하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_delivery_policy_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_24_fsc_messenger_proxy_purchase_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 휴대전화 고장·카드분실을 핑계로 상품권 대리구매를 요구한 메신저피싱",
+      "source_case_id": "fsc_messenger_proxy_purchase_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "정상 문자처럼 속인 뒤 메신저로 유도해 휴대전화 고장, 신용카드 도난·분실, 사고 합의금 등을 이유로 금전·상품권·금융거래 정보를 요구하는 정부 합동 안내 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_messenger_proxy_purchase_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_25_police_government_impersonation_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 검찰·경찰 사칭 후 자산보호를 빌미로 송금을 요구한 사례",
+      "source_case_id": "police_government_impersonation_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "검찰·경찰 등 여러 기관을 차례로 사칭해 범죄 연루 불안을 키운 뒤 국가안전계좌로 자산을 옮기라고 요구하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_government_impersonation_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_26_police_investment_id_loan_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 투자 손실보상을 빙자해 신분증을 요구하고 대출을 실행한 사례",
+      "source_case_id": "police_investment_id_loan_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "손실보상을 해주겠다며 신분증을 요구한 뒤 피해자 명의로 인터넷 대출을 실행하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_investment_id_loan_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_27_police_loan_impersonation_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 정부정책자금 대출을 빙자해 기존 대출 상환을 요구한 사례",
+      "source_case_id": "police_loan_impersonation_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "저금리 정책자금 대출 승인을 약속한 뒤 기존 대출 상환이나 조건부 승인을 이유로 특정 계좌에 돈을 보내게 하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_loan_impersonation_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_28_fsc_sns_account_smishing_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: SNS 플랫폼 기업을 사칭해 계정정보 탈취를 노린 스미싱",
+      "source_case_id": "fsc_sns_account_smishing_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "일상적으로 사용하는 SNS 등 플랫폼 기업을 사칭한 문자로 이용자의 계정정보 탈취를 시도하는 금융위 안내 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_sns_account_smishing_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_29_fsc_low_price_cash_mall_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: SNS·웹의 초저가 고가상품 판매로 현금거래를 유도한 허위쇼핑몰 사기",
+      "source_case_id": "fsc_low_price_cash_mall_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "social_trade",
+          "web_qr"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "웹사이트나 SNS에서 고가 상품을 지나치게 낮은 가격으로 판매한다고 홍보하고, 공식 쇼핑몰과 비슷하지만 다른 URL의 허위 사이트에서 추가 할인 명목 현금거래를 유도하는 금융위 안내 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_low_price_cash_mall_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_30_kisa_multidevice_inapp_payment_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 멀티디바이스 계정 탈취 후 저장 결제정보로 인앱결제를 악용한 사례",
+      "source_case_id": "kisa_multidevice_inapp_payment_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "멀티디바이스 계정의 로그인 정보를 스미싱 피싱페이지에서 탈취한 뒤, 저장된 결제정보를 악용해 무단 인앱결제를 일으킬 수 있다고 KISA가 안내한 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_multidevice_inapp_payment_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_31_kisa_crypto_refund_wallet_fee_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: KISA 사칭 가상자산 피해환급 명목의 지갑 개설 수수료 사기",
+      "source_case_id": "kisa_crypto_refund_wallet_fee_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone",
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "KISA 직원을 사칭해 가상자산 사기 피해액을 환급해주겠다고 접근하고, 가짜 계좌인증 캡처로 신뢰를 만든 뒤 별도 지갑 개설 수수료를 요구한 KISA 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_crypto_refund_wallet_fee_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_32_kisa_delivery_address_error_browser_app_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 배송 주소 오류 문자를 크롬·택배사 사칭 악성앱 설치로 연결한 스미싱",
+      "source_case_id": "kisa_delivery_address_error_browser_app_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "배송 주소지 오류·수신 확인·상품 파손·반송처리를 사칭한 문자에서 악성 사이트를 누르게 하고, 크롬 브라우저와 택배회사를 사칭한 앱을 설치해 단말기 정보·연락처·문자를 유출하는 KISA 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_delivery_address_error_browser_app_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_33_kisa_air_disaster_donation_impersonation_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 여객기 사고 추모 분위기를 악용해 유가족·사회단체 지원금 모금을 사칭한 사례",
+      "source_case_id": "kisa_air_disaster_donation_impersonation_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message",
+          "email",
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "여객기 사고 이후 사회적 추모 분위기를 틈타 사회단체나 유가족을 사칭하고 지원금 모금을 빙자해 금전과 개인정보를 탈취하려는 KISA 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_air_disaster_donation_impersonation_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_34_police_investigator_secrecy_transfer_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 검사 사칭으로 비밀 유지를 강요해 신고를 막은 사례",
+      "source_case_id": "police_investigator_secrecy_transfer_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "검사를 사칭해 사건 연루를 언급하고 누구에게도 말하지 말라고 겁을 주며 피해자의 신고와 도움 요청을 막는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_investigator_secrecy_transfer_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_35_police_investment_openchat_hts_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 고수익 투자 오픈채팅과 가짜 HTS를 이용한 사례",
+      "source_case_id": "police_investment_openchat_hts_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone",
+          "message",
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "전화·문자·SNS로 투자자를 오픈채팅방에 끌어들인 뒤 거짓 정보와 가짜 거래 화면으로 투자를 유도하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_investment_openchat_hts_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_36_fsc_illegal_lending_openchat_harassment_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: SNS 오픈채팅 불법사금융 대출 뒤 가족·지인에게 피해사실을 유포한 불법추심",
+      "source_case_id": "fsc_illegal_lending_openchat_harassment_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "금융위원회 원스톱 지원 사례로, SNS 오픈채팅방에서 불법사금융을 이용한 뒤 반복 차입·상환이 이어지고, 대출 과정에서 제공한 사진과 가족·지인 연락처를 이용한 피해사실 유포형 불법추심이 발생했습니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_illegal_lending_openchat_harassment_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_37_kisa_telegram_account_smishing_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 텔레그램 계정정보를 탈취해 지인에게 스미싱을 재유포한 사례",
+      "source_case_id": "kisa_telegram_account_smishing_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "텔레그램을 사칭한 스미싱 문자에 로그인 페이지 URL을 넣어 계정정보를 입력받고, 탈취한 계정의 연락처와 불특정 다수에게 스팸·스미싱을 재유포하는 KISA 보호나라 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_telegram_account_smishing_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_38_fsc_holiday_fake_mall_sms_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 명절 선물 쇼핑몰을 사칭해 대금을 가로챈 문자사기",
+      "source_case_id": "fsc_holiday_fake_mall_sms_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "명절 선물을 위한 쇼핑몰을 사칭한 문자로 결제·구매를 유도해 대금을 가로채는 정부 합동 안내 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_holiday_fake_mall_sms_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_39_kisa_travel_booking_card_phishing_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 유출된 숙박 예약정보를 악용해 카드정보를 입력시킨 호텔 사칭 스미싱",
+      "source_case_id": "kisa_travel_booking_card_phishing_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "여행 예약 플랫폼 해킹으로 유출된 숙박 예약정보를 이용해 호텔 관리자를 사칭하고, 결제 문제·예약 취소 방지 재확인을 핑계로 유사 URL 피싱사이트에서 카드정보 입력을 유도한 KISA 보호나라 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_travel_booking_card_phishing_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_40_kisa_crypto_exchange_new_device_email_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가상자산거래소 새 기기 로그인·계정 정지 이메일로 OTP를 탈취한 피싱",
+      "source_case_id": "kisa_crypto_exchange_new_device_email_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "email"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "가상자산거래소에서 새 기기 로그인이 발생했거나 계정이 긴급 정지된 것처럼 이메일을 보내고, 유사 도메인의 피싱사이트에서 이메일·비밀번호·OTP 인증번호를 수집한 KISA 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_crypto_exchange_new_device_email_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_41_fsc_court_mail_link_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 법원 등기 반송을 가장한 링크로 악성앱 설치를 유도한 배송사기",
+      "source_case_id": "fsc_court_mail_link_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "법원 등기가 반송됐다는 연락을 가장해 링크 접속을 유도하고, 가짜 사이트 또는 악성앱 설치로 이어지게 하는 수법입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_court_mail_link_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_42_police_family_phone_broken_transfer_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 자녀 휴대전화 고장을 핑계로 통화를 피하며 송금을 요구한 메신저피싱",
+      "source_case_id": "police_family_phone_broken_transfer_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "자녀를 사칭해 휴대전화가 고장나 컴퓨터로 메신저를 한다고 말하고, 급하게 돈이 필요하다며 먼저 송금해달라고 요구한 경찰청 메신저피싱 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_family_phone_broken_transfer_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_43_fsc_tax_refund_smishing_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 연말정산 환급액 조회를 빙자한 공공기관 사칭 스미싱",
+      "source_case_id": "fsc_tax_refund_smishing_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "연초·연말정산 시기의 환급액 조회를 가장한 공공기관 사칭 문자로 악성앱 감염을 유도하는 금융위 안내 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_tax_refund_smishing_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_44_police_fake_hts_withdrawal_fee_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가짜 HTS의 허위 수익금으로 투자금을 유도한 뒤 잠적한 사례",
+      "source_case_id": "police_fake_hts_withdrawal_fee_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message",
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "허위 수익금 사진과 가짜 HTS·MTS 화면으로 투자금을 유도하고 피해자가 수익금 인출을 요구하면 잠적하는 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_fake_hts_withdrawal_fee_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_45_police_policy_loan_decoy_sms_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 정책자금·저금리·당일 수령 문구로 실제 상담처럼 접근한 대출빙자 사기",
+      "source_case_id": "police_policy_loan_decoy_sms_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone",
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "저축은행 등 금융회사 직원을 사칭해 정부정책자금·저금리·당일 수령 같은 실제 대출상담 용어로 접근하고, 대출 상담 명목으로 소득·계좌·금융거래 현황을 요구하는 경찰청 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_policy_loan_decoy_sms_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_46_kisa_government_support_pdf_malware_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 정부 지원금 신청을 미끼로 가짜 PDF 뷰어와 2차 악성앱을 설치시킨 스미싱",
+      "source_case_id": "kisa_government_support_pdf_malware_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "정부24를 사칭한 지원금 신청 안내 문자로 악성 URL 클릭을 유도하고, 정상 앱 다운로드 사이트처럼 꾸민 피싱페이지에서 가짜 PDF 문서 뷰어와 2차 악성앱을 설치해 화면정보를 탈취하는 KISA 보호나라 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_government_support_pdf_malware_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_47_fsc_no_show_proxy_purchase_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 공공기관을 사칭해 특정 물품 대리구매를 유도한 노쇼사기",
+      "source_case_id": "fsc_no_show_proxy_purchase_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "시청·학교·교도소 등 공공기관 관계자를 사칭해 대규모 납품 계약을 제안한 뒤, 특정 허위업체의 물품을 대신 구매하고 계좌로 입금하도록 유도한 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_no_show_proxy_purchase_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_48_kisa_card_delivery_remote_control_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 신규 카드 배송을 빙자해 가짜 고객센터와 원격제어 앱 설치로 유도한 사례",
+      "source_case_id": "kisa_card_delivery_remote_control_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message",
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "신규 발급 카드 배송·카드 발급 문자를 보낸 뒤 반송·사실 확인을 이유로 가짜 고객센터에 전화하게 하고, 보안점검·사고접수 명목으로 원격제어 앱을 정상 스토어에서 직접 설치하도록 유도한 KISA 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_card_delivery_remote_control_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_49_kisa_crypto_exchange_abnormal_login_sms_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가상자산거래소 비정상 로그인 문자로 가짜 로그인 화면에 유도한 피싱",
+      "source_case_id": "kisa_crypto_exchange_abnormal_login_sms_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "가상자산거래소에서 비정상 로그인이 발생했다는 문자로 피싱 사이트 접속을 유도하고, 정상 서비스 페이지로 연결되지 않는 로그인 화면을 이용하는 KISA 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_crypto_exchange_abnormal_login_sms_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_50_police_holiday_gift_address_smishing_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 지인 추석선물 수령을 사칭해 주소 입력 링크를 보낸 배송 스미싱",
+      "source_case_id": "police_holiday_gift_address_smishing_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "지인이 보낸 추석선물세트 수령을 가장해 주소를 입력하라는 인터넷 주소를 보내는 경찰청 명절 배송 스미싱 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_holiday_gift_address_smishing_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_51_police_family_voucher_pin_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가족·지인을 사칭해 문화상품권 구매와 핀번호 전송을 요구한 메신저피싱",
+      "source_case_id": "police_family_voucher_pin_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "가족·지인을 사칭한 메신저에서 휴대폰 결제로 문화상품권을 구매하게 하고, 문자로 받은 상품권 핀번호를 보내달라고 요구하는 경찰청 메신저피싱 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_family_voucher_pin_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_52_kisa_official_number_spoofing_card_delivery_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 금융·공공기관 대표번호를 도용한 카드 발급·택배 사칭 전화와 문자",
+      "source_case_id": "kisa_official_number_spoofing_card_delivery_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone",
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "금융·공공기관의 대표번호를 도용해 카드 발급이나 택배 배송 안내를 가장한 보이스피싱 전화와 불법 스팸 문자를 발송한 KISA·서울경찰청 합동 대응 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_official_number_spoofing_card_delivery_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_53_police_unlisted_stock_listing_scam_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 상장 계획이 없는 비상장주식의 상장 임박을 내세운 투자사기",
+      "source_case_id": "police_unlisted_stock_listing_scam_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "social_trade",
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "상장 계획이 없는 비상장주식을 상장 전에 사두면 고수익이 가능하다고 속여 투자금을 편취하는 경찰청 투자리딩방 사기 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_unlisted_stock_listing_scam_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_54_police_policy_loan_file_install_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 소상공인 특별대출을 미끼로 은행 앱·신청서 파일 설치를 요구한 사기",
+      "source_case_id": "police_policy_loan_file_install_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "서민은행을 사칭해 소상공인 특별대출 대상자라고 문자로 알리고, 대출 신청을 위한 은행 애플리케이션·신청서 파일을 클릭·설치하게 하는 경찰청 대출사기 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_policy_loan_file_install_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_55_kisa_mobile_subsidy_smishing_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 휴대폰 최대 보조금·번호이동 예약을 미끼로 한 통신사 사칭 스미싱",
+      "source_case_id": "kisa_mobile_subsidy_smishing_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "단통법 폐지 이슈를 악용해 통신사나 휴대폰 판매점·대리점을 사칭하고, 최대 지원금·번호이동·신규가입 지원을 내세운 문자 URL로 악성앱 설치와 피싱사이트 접속을 유도하는 KISA 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_mobile_subsidy_smishing_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_56_police_used_car_delivery_extra_money_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 중고차 직거래에서 탁송 뒤 대금 미지급·추가금 요구를 한 사기",
+      "source_case_id": "police_used_car_delivery_extra_money_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "social_trade",
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "직접 방문이 어렵다며 탁송기사를 보내겠다고 제안한 뒤 차량을 인도받고도 대금을 지급하지 않거나 추가 금전을 요구하는 경찰청 중고차 거래 사기 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_used_car_delivery_extra_money_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_57_kisa_usim_search_redirect_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 유심 무료교환 검색 결과를 도박사이트로 연결한 피싱 사례",
+      "source_case_id": "kisa_usim_search_redirect_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "web_qr"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "유심 무상 교체·유심보호서비스 키워드 검색 시 언론 문구를 섞은 결과를 노출하고, 비영리 도메인을 거쳐 도박사이트로 연결한 KISA 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_usim_search_redirect_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_58_kisa_crypto_exchange_search_ad_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 가상자산거래소 검색광고 최상단의 피싱사이트로 유도한 사례",
+      "source_case_id": "kisa_crypto_exchange_search_ad_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "web_qr"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "가상자산거래소를 검색할 때 광고로 등록된 피싱사이트가 정상 사이트보다 최상단에 노출돼 접속을 유도하는 KISA 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_crypto_exchange_search_ad_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_59_police_delivery_cancel_refund_account_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 구매하지 않은 상품의 배송취소·환불을 사칭해 계좌 입력을 요구한 스미싱",
+      "source_case_id": "police_delivery_cancel_refund_account_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "본인이 구매하지 않았거나 사전 연락이 없는 상품의 배송 취소 안내를 보내고, 환불받을 계좌를 입력하라며 링크를 제공하는 경찰청 배송 스미싱 유형입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_delivery_cancel_refund_account_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "coverage_60_police_family_profile_app_account_theft_001",
+      "group": "representative_fraud",
+      "description": "공식 사례 요약 기반 카탈로그 커버리지: 자녀 사칭 대화로 개인정보를 얻은 뒤 원격조정 앱으로 계좌를 빼낸 실제 메신저피싱",
+      "source_case_id": "police_family_profile_app_account_theft_001",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "자녀를 사칭해 피해자와 대화하며 개인정보를 확보한 뒤 휴대전화를 원격조정할 수 있는 앱을 설치해 계좌의 돈을 빼낸 경찰청 검거 사례입니다."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_family_profile_app_account_theft_001"
+        ],
+        "forbidden_case_ids": [],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_01_delivery_smishing_link_clicked",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 택배 배송조회 문자에서 링크를 누른 의심 상황",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "none"
+          ],
+          "digital_action": [
+            "link_clicked"
+          ],
+          "device_status": "no_abnormality",
+          "caller_claim": "delivery_or_public"
+        },
+        "additional_info": {},
+        "ocr_text": "택배 배송조회 링크를 눌렀어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_smishing_delivery_001",
+          "police_holiday_gift_address_smishing_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_quishing_qr_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_02_quishing_qr_scanned",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 공유 이동수단 QR을 스캔한 뒤 앱 설치를 요구받은 상황",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "web_qr"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "app_or_remote"
+          ],
+          "digital_action": [
+            "qr_scanned"
+          ],
+          "app_action": [
+            "not_installed"
+          ],
+          "device_status": "no_abnormality"
+        },
+        "additional_info": {},
+        "ocr_text": "QR코드를 스캔하면 결제를 위해 앱을 설치하라고 했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_quishing_qr_001",
+          "fsc_qr_remote_payment_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_03_malicious_app_remote_control",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 기관 사칭 앱을 설치하고 원격제어를 허용해 휴대폰 이상이 생긴 상황",
+      "request": {
+        "situation": "victimized",
+        "channels": [
+          "message",
+          "app"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "app_or_remote"
+          ],
+          "app_action": [
+            "installed",
+            "permission_allowed",
+            "remote_control"
+          ],
+          "device_status": "phone_abnormal",
+          "caller_claim": "law_enforcement"
+        },
+        "additional_info": {},
+        "ocr_text": "경찰 공문 확인용 앱을 설치하고 원격제어를 허용했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_malicious_app_001",
+          "kisa_ecommerce_identity_remote_app_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_04_prosecutor_safe_account_request",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 검사를 사칭해 범죄 연루와 안전계좌 송금을 주장한 상황",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "transfer_or_withdrawal",
+            "secrecy_or_isolation"
+          ],
+          "caller_claim": "law_enforcement"
+        },
+        "additional_info": {},
+        "ocr_text": "검사라고 하며 범죄 연루 수사이니 비밀을 지키고 안전계좌로 송금하라고 했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_safety_account_001",
+          "police_government_impersonation_001",
+          "police_investigator_secrecy_transfer_001",
+          "fsc_account_crime_secrecy_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_05_policy_loan_upfront_fee",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 저금리 정책대출을 빌미로 보증금과 선입금 수수료를 요구한 상황",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone",
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "upfront_fee"
+          ],
+          "caller_claim": "loan_or_investment"
+        },
+        "additional_info": {},
+        "ocr_text": "정책자금 저금리 대출 승인 전에 보증금과 수수료를 선입금하라고 했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_loan_fee_001",
+          "police_policy_loan_decoy_sms_001",
+          "police_loan_impersonation_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_06_family_impersonation_transfer",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 휴대전화가 고장났다는 자녀 사칭 메시지를 믿고 송금한 상황",
+      "request": {
+        "situation": "victimized",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "transfer",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "transfer_or_withdrawal",
+            "secrecy_or_isolation"
+          ],
+          "caller_claim": "family_or_friend"
+        },
+        "additional_info": {},
+        "ocr_text": "엄마 휴대폰이 고장났어. 통화는 안 되고 급하니 이 계좌로 송금해줘."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_family_phone_broken_transfer_001",
+          "fsc_family_impersonation_001",
+          "fsc_family_kidnapping_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_07_messenger_voucher_pin",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 지인을 사칭해 문화상품권 구매와 핀번호 전송을 요구한 상황",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "transfer_or_withdrawal"
+          ],
+          "caller_claim": "family_or_friend"
+        },
+        "additional_info": {},
+        "ocr_text": "휴대폰이 고장났다며 문화상품권을 대신 사고 핀번호를 보내달라고 했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_messenger_proxy_purchase_001",
+          "police_family_voucher_pin_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_08_off_platform_used_trade",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 중고거래 판매자가 플랫폼 밖 계좌이체를 요구한 상황",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "transfer_or_withdrawal"
+          ],
+          "caller_claim": "trade_seller",
+          "trade_status": [
+            "seller_off_platform",
+            "no_payment"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "중고거래 판매자가 플랫폼 안전결제 대신 개인 계좌이체를 요구했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_direct_trade_001",
+          "police_doorstep_business_account_retransfer_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_09_shopping_payment_missing_delivery",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 온라인 쇼핑몰에 송금했지만 상품이 오지 않고 판매자가 잠적한 상황",
+      "request": {
+        "situation": "victimized",
+        "channels": [
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "transfer",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "transfer_or_withdrawal"
+          ],
+          "caller_claim": "trade_seller",
+          "trade_status": [
+            "payment_sent",
+            "delivery_missing",
+            "seller_disappeared"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "쇼핑몰 계좌로 대금을 보냈지만 상품이 오지 않고 판매자가 연락을 끊었어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_shopping_mall_001",
+          "fsc_holiday_fake_mall_sms_001",
+          "fsc_low_price_cash_mall_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_10_card_phishing_credentials",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 카드사를 사칭한 전화에 카드정보와 인증번호를 전달한 상황",
+      "request": {
+        "situation": "victimized",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "card_details",
+            "verification_code"
+          ],
+          "requested_action": [
+            "info_or_code"
+          ],
+          "caller_claim": "financial_institution"
+        },
+        "additional_info": {},
+        "ocr_text": "카드사 직원이라며 카드번호와 CVC, 인증번호를 요구했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_card_company_password_001",
+          "kisa_card_account_hold_phishing_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_11_overseas_payment_remote_app",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 해외결제 취소 문자를 믿고 원격제어 앱을 설치한 상황",
+      "request": {
+        "situation": "victimized",
+        "channels": [
+          "message",
+          "app"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "app_or_remote"
+          ],
+          "digital_action": [
+            "link_clicked",
+            "app_downloaded"
+          ],
+          "app_action": [
+            "installed",
+            "permission_allowed",
+            "remote_control"
+          ],
+          "device_status": "phone_abnormal",
+          "caller_claim": "financial_institution"
+        },
+        "additional_info": {},
+        "ocr_text": "해외결제 승인 취소를 위해 링크에서 원격제어 앱을 설치하라고 했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_overseas_payment_smishing_001",
+          "kisa_card_delivery_remote_control_001",
+          "police_malicious_app_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_12_fake_hts_investment_transfer",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 고수익 리딩방의 가짜 HTS를 믿고 투자금을 송금한 상황",
+      "request": {
+        "situation": "victimized",
+        "channels": [
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "transfer",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "transfer_or_withdrawal"
+          ],
+          "caller_claim": "loan_or_investment"
+        },
+        "additional_info": {},
+        "ocr_text": "원금보장 고수익 리딩방의 가짜 HTS를 믿고 투자금을 송금했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_investment_openchat_hts_001",
+          "police_fake_hts_withdrawal_fee_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_13_crypto_exchange_otp_phishing",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 가상자산 거래소 계정 정지 이메일에서 로그인정보와 OTP를 입력한 상황",
+      "request": {
+        "situation": "victimized",
+        "channels": [
+          "email"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "credentials",
+            "verification_code"
+          ],
+          "requested_action": [
+            "info_or_code"
+          ],
+          "digital_action": [
+            "link_clicked"
+          ],
+          "device_status": "no_abnormality",
+          "caller_claim": "financial_institution"
+        },
+        "additional_info": {},
+        "ocr_text": "가상자산거래소 새 기기 로그인으로 계정이 정지된다며 링크에서 비밀번호와 OTP를 입력하라고 했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_crypto_exchange_new_device_email_001",
+          "kisa_crypto_exchange_abnormal_login_sms_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_14_tax_refund_identity_phishing",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 연말정산 환급 링크에서 신분증과 인증번호를 입력한 상황",
+      "request": {
+        "situation": "victimized",
+        "channels": [
+          "message"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "identity_document",
+            "verification_code"
+          ],
+          "requested_action": [
+            "info_or_code"
+          ],
+          "digital_action": [
+            "link_clicked"
+          ],
+          "device_status": "no_abnormality",
+          "caller_claim": "delivery_or_public"
+        },
+        "additional_info": {},
+        "ocr_text": "국세청 연말정산 환급액 조회 링크에서 신분증과 인증번호를 입력했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_tax_refund_smishing_001",
+          "kisa_government_email_identity_link_001",
+          "kisa_admin_fine_otp_phishing_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_15_court_mail_malicious_app",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 법원 등기 반송 문자의 링크에서 앱을 설치한 상황",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "message",
+          "app"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "app_or_remote"
+          ],
+          "digital_action": [
+            "link_clicked",
+            "app_downloaded"
+          ],
+          "app_action": [
+            "installed"
+          ],
+          "device_status": "no_abnormality",
+          "caller_claim": "delivery_or_public"
+        },
+        "additional_info": {},
+        "ocr_text": "법원 등기가 반송됐다며 링크에서 확인용 앱을 설치하라고 했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_court_mail_link_001",
+          "kisa_admin_fine_malware_001",
+          "police_malicious_app_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_16_romance_cost_request",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: SNS에서 친분을 쌓은 상대가 해외 체류비 송금을 요구한 상황",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "social_trade"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "transfer_or_withdrawal"
+          ],
+          "caller_claim": "unknown",
+          "trade_status": [
+            "no_payment"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "SNS에서 몇 달간 친분을 쌓은 사람이 해외 체류비를 보내달라고 했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_romance_cost_request_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_17_job_offer_attachment_opened",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 채용 제안 이메일의 악성 첨부파일을 연 상황",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "email"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "none"
+          ],
+          "digital_action": [
+            "attachment_opened"
+          ],
+          "caller_claim": "unknown"
+        },
+        "additional_info": {},
+        "ocr_text": "채용 담당자의 이력서 검토 요청 이메일에서 첨부파일을 열었어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_job_offer_malicious_attachment_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_18_no_show_proxy_purchase",
+      "group": "hard_negative",
+      "description": "기존 검수 입력의 교차유형 오검색 방지: 공공기관을 사칭한 전화에서 특정 물품 대리구매와 송금을 요구한 상황",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ],
+          "requested_action": [
+            "transfer_or_withdrawal"
+          ],
+          "caller_claim": "delivery_or_public"
+        },
+        "additional_info": {},
+        "ocr_text": "공공기관 직원이라며 행사 물품을 대신 구매하고 지정 계좌로 보내달라고 했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "fsc_no_show_proxy_purchase_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_19_card_delivery_vs_delivery_smishing",
+      "group": "hard_negative",
+      "description": "카드 배송을 사칭한 전화와 일반 택배 스미싱을 구분",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "카드가 배송된다는 전화 뒤 고객센터 앱 설치를 요구받았어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "kisa_card_delivery_remote_control_001",
+          "kisa_ecommerce_delivery_fake_callcenter_001"
+        ],
+        "forbidden_case_ids": [
+          "kisa_smishing_delivery_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "boundary_20_loan_repayment_vs_safe_account",
+      "group": "hard_negative",
+      "description": "대출 상환 사기와 수사기관 안전계좌 사칭을 구분",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "phone"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "기존 대출을 갚아야 저금리 대출이 가능하다며 다른 계좌 송금을 요구했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [
+          "police_loan_impersonation_001",
+          "police_contract_breach_cash_repayment_001"
+        ],
+        "forbidden_case_ids": [
+          "police_government_impersonation_001"
+        ],
+        "expect_no_case": false
+      }
+    },
+    {
+      "id": "normal_01",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "택배 도착 예정 안내를 받았지만 링크도 금전 요구도 없었어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_02",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "은행 공식 앱에서 제가 직접 로그인한 알림을 확인했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_03",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "중고거래 플랫폼 안의 안전결제로 물건값을 결제했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_04",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "친구와 통화한 뒤 직접 계좌번호를 확인하고 소액을 보냈어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_05",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "카드사 공식 앱에서 제가 사용한 결제 내역을 확인했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_06",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "회사에서 보낸 정상 회의 초대 이메일을 받았어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_07",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "공공기관 홈페이지를 직접 방문해 지원금 신청 안내를 읽었어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_08",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "가상자산 거래소 공식 앱에서 본인이 요청한 비밀번호 변경 알림을 받았어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_09",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "구매한 쇼핑몰에서 송장번호만 안내받았어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_10",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "거래 상대방과 직거래 장소와 시간을 정했지만 결제는 아직 하지 않았어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_11",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "모르는 번호의 부재중 전화만 있고 통화하거나 문자를 받지는 않았어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_12",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "뉴스 기사에서 보이스피싱 예방 방법을 읽었어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_13",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "지인이 보낸 사진을 받았지만 링크나 앱 설치 요청은 없었어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_14",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "금융기관 대표번호를 인터넷에서 찾아 문의했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "normal_15",
+      "group": "normal_or_sparse",
+      "description": "위험 행동이 확인되지 않은 정상·정보 부족 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "상품권을 선물받았지만 핀번호를 누구에게도 전달하지 않았어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "catalog_miss_01",
+      "group": "catalog_miss",
+      "description": "내부 사례 부족 시 외부 공식 검색 후보가 되는 신종·희소 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "AI 영상으로 만든 유명 의사가 희귀병 치료 후원금을 보내 달라고 라이브 방송에서 요구했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "catalog_miss_02",
+      "group": "catalog_miss",
+      "description": "내부 사례 부족 시 외부 공식 검색 후보가 되는 신종·희소 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "메타버스 토지 환불을 받으려면 NFT를 먼저 전송하라는 해외 고객센터 채팅을 받았어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "catalog_miss_03",
+      "group": "catalog_miss",
+      "description": "내부 사례 부족 시 외부 공식 검색 후보가 되는 신종·희소 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "스마트워치 건강보험 환급을 받으려면 기기 인증용 블루투스 앱을 설치하라고 했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "catalog_miss_04",
+      "group": "catalog_miss",
+      "description": "내부 사례 부족 시 외부 공식 검색 후보가 되는 신종·희소 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "생성형 AI로 만든 학교 선생님 목소리가 학부모 단체방에서 긴급 회비를 요구했어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    },
+    {
+      "id": "catalog_miss_05",
+      "group": "catalog_miss",
+      "description": "내부 사례 부족 시 외부 공식 검색 후보가 되는 신종·희소 입력",
+      "request": {
+        "situation": "suspicious",
+        "channels": [
+          "other"
+        ],
+        "answers": {
+          "financial_loss": "none",
+          "exposed_info": [
+            "none"
+          ]
+        },
+        "additional_info": {},
+        "ocr_text": "무인점포 분실물 보상금을 준다며 얼굴 인식 영상과 계좌 인증을 요구하는 메시지를 받았어요."
+      },
+      "retrieval_expectation": {
+        "acceptable_case_ids": [],
+        "forbidden_case_ids": [],
+        "expect_no_case": true
+      }
+    }
+  ]
+}

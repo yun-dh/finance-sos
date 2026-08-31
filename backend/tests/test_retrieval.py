@@ -105,6 +105,43 @@ def test_case_retriever_accepts_a_verified_profile_supplement(tmp_path) -> None:
     assert results[0].case_id == "loan"
 
 
+def test_case_retriever_rejects_a_conflicting_fraud_family_even_with_strong_features(tmp_path) -> None:
+    write_case_fixture(tmp_path, "wrong_family", ["문자·메신저", "링크", "앱 설치·원격제어"])
+    source = json.loads((tmp_path / "wrong_family.json").read_text(encoding="utf-8"))
+    source["profile"] = {
+        "fraud_family": ["family_impersonation"],
+        "impersonated_entity": [],
+        "lure": [],
+        "contact_channels": ["sms"],
+        "requested_actions": ["install_app"],
+        "attack_techniques": ["malicious_app"],
+        "target_assets": [],
+        "payment_methods": [],
+        "victim_actions": [],
+        "compromise_states": [],
+        "urgency_tactics": [],
+    }
+    (tmp_path / "wrong_family.json").write_text(
+        json.dumps(source, ensure_ascii=False), encoding="utf-8"
+    )
+
+    results = retrieval_module.CaseRetriever(tmp_path).search(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["message"],
+            answers={"requested_action": ["app_or_remote"]},
+            ocr_text="링크를 눌러 앱을 설치하라고 했어요.",
+        ),
+        query_profile=CaseProfile(
+            fraud_family=("malicious_app",),
+            requested_actions=("install_app",),
+            attack_techniques=("malicious_app",),
+        ),
+    )
+
+    assert results == []
+
+
 def test_retriever_returns_matching_official_document(tmp_path) -> None:
     source = {
         "source_url": "https://official.example/smishing",
@@ -480,7 +517,7 @@ def test_case_retriever_drops_partial_feature_matches_below_confidence_threshold
 
 
 @pytest.mark.parametrize(
-    ("analyze_request", "expected_case_id"),
+    ("analyze_request", "query_profile"),
     [
         (
             AnalyzeRequest(
@@ -500,7 +537,11 @@ def test_case_retriever_drops_partial_feature_matches_below_confidence_threshold
                     "이 계좌로 송금해줘."
                 ),
             ),
-            "police_family_phone_broken_transfer_001",
+            CaseProfile(
+                fraud_family=("family_impersonation",),
+                impersonated_entity=("family_or_friend",),
+                requested_actions=("transfer_money",),
+            ),
         ),
         (
             AnalyzeRequest(
@@ -518,7 +559,12 @@ def test_case_retriever_drops_partial_feature_matches_below_confidence_threshold
                     "보내달라고 했어요."
                 ),
             ),
-            "fsc_romance_cost_request_001",
+            CaseProfile(
+                fraud_family=("romance_scam",),
+                impersonated_entity=("romance_profile",),
+                lure=("relationship",),
+                requested_actions=("transfer_money",),
+            ),
         ),
         (
             AnalyzeRequest(
@@ -536,7 +582,11 @@ def test_case_retriever_drops_partial_feature_matches_below_confidence_threshold
                     "첨부파일을 열었어요."
                 ),
             ),
-            "kisa_job_offer_malicious_attachment_001",
+            CaseProfile(
+                fraud_family=("malware_delivery",),
+                lure=("job_offer",),
+                requested_actions=("click_link",),
+            ),
         ),
         (
             AnalyzeRequest(
@@ -553,17 +603,23 @@ def test_case_retriever_drops_partial_feature_matches_below_confidence_threshold
                     "지정 계좌로 보내달라고 했어요."
                 ),
             ),
-            "fsc_no_show_proxy_purchase_001",
+            CaseProfile(
+                fraud_family=("online_trade_fraud",),
+                impersonated_entity=("public_agency",),
+                requested_actions=("purchase_product", "transfer_money"),
+            ),
         ),
     ],
 )
-def test_case_retriever_finds_profile_aligned_official_case(
+def test_case_retriever_defers_sparse_profile_inputs_to_external_fallback(
     analyze_request: AnalyzeRequest,
-    expected_case_id: str,
+    query_profile: CaseProfile,
 ) -> None:
-    results = retrieval_module.CaseRetriever().search(analyze_request, top_k=3)
+    results = retrieval_module.CaseRetriever().search(
+        analyze_request, top_k=3, query_profile=query_profile
+    )
 
-    assert expected_case_id in [result.case_id for result in results]
+    assert results == []
 
 
 def test_case_retriever_returns_no_case_for_unpaid_in_platform_trade() -> None:
@@ -608,5 +664,4 @@ def test_case_retriever_does_not_return_quarantined_phone_hijacking_case() -> No
         top_k=1,
     )
 
-    assert results
-    assert results[0].case_id != "fsc_phone_hijacking_001"
+    assert all(result.case_id != "fsc_phone_hijacking_001" for result in results)
