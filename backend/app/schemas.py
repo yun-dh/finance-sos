@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, Field
 
@@ -15,6 +15,24 @@ ChannelType = Literal[
 ]
 RiskLevel = Literal["urgent", "caution", "unclear"]
 AnswerValue = str | list[str]
+
+ActionId = Literal[
+    "isolate_compromised_device",
+    "request_transfer_stop",
+    "block_card_payment",
+    "stop_cash_or_asset_handoff",
+    "protect_credentials",
+    "prevent_identity_misuse",
+    "protect_credentials_and_identity",
+    "secure_multiple_financial_channels",
+    "preserve_evidence_and_report",
+    "handle_online_trade_case",
+    "stop_suspicious_link_or_app",
+    "verify_impersonated_entity",
+    "stop_suspicious_payment_request",
+    "general_safe_verification",
+]
+ALLOWED_ACTION_IDS = frozenset(get_args(ActionId))
 
 
 class AnalyzeRequest(BaseModel):
@@ -114,11 +132,22 @@ class ExternalLookup(BaseModel):
     phones: list[ExternalPhoneResult] = Field(default_factory=list)
 
 
+class ActionContact(BaseModel):
+    contact_id: str
+    kind: Literal["phone", "web", "institution"]
+    label: str
+    value: str
+    role: str
+    href: str | None = None
+
+
 class Action(BaseModel):
+    action_id: ActionId
     title: str
     description: str
     priority: Literal["now", "next", "check"]
     contact: str | None = None
+    contacts: list[ActionContact] = Field(default_factory=list)
     steps: list[str] = Field(default_factory=list)
     sources: list[GuidanceSource] = Field(default_factory=list)
 

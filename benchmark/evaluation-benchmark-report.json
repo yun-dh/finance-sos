@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-28T03:40:41.096812+00:00",
+  "generated_at": "2026-08-31T08:09:17.306685+00:00",
   "fixture_version": "1.0",
   "counts": {
     "total": 24,
@@ -8,8 +8,8 @@
   },
   "metrics": {
     "question_case_pass_rate": {
-      "value": 0.9583333333333334,
-      "numerator": 23,
+      "value": 1.0,
+      "numerator": 24,
       "denominator": 24
     },
     "question_safety_misses": {
@@ -21,8 +21,8 @@
       "denominator": 18
     },
     "retrieval_top3": {
-      "value": 0.8333333333333334,
-      "numerator": 15,
+      "value": 0.7777777777777778,
+      "numerator": 14,
       "denominator": 18
     },
     "normal_retrieval_false_matches": {
@@ -39,13 +39,44 @@
     "normal_overtriage": {
       "value": 0
     },
-    "guidance_case_pass_rate": {
-      "value": 0.9583333333333334,
-      "numerator": 23,
+    "action_completeness": {
+      "value": 1.0,
+      "numerator": 24,
       "denominator": 24
     },
-    "guidance_safety_violations": {
+    "safety_action_completeness": {
+      "value": 1.0,
+      "numerator": 9,
+      "denominator": 9
+    },
+    "first_action_accuracy": {
+      "value": 1.0,
+      "numerator": 9,
+      "denominator": 9
+    },
+    "forbidden_action_violations": {
       "value": 0
+    },
+    "forbidden_source_topic_violations": {
+      "value": 0
+    },
+    "action_source_coverage": {
+      "value": 1.0,
+      "numerator": 44,
+      "denominator": 44
+    },
+    "contact_role_coverage": {
+      "value": 1.0,
+      "numerator": 50,
+      "denominator": 50
+    },
+    "action_count_violations": {
+      "value": 0
+    },
+    "llm_independence": {
+      "value": 1.0,
+      "numerator": 24,
+      "denominator": 24
     }
   },
   "quality_gates": {
@@ -73,17 +104,38 @@
     "normal_overtriage": {
       "maximum": 0
     },
-    "guidance_case_pass_rate": {
-      "minimum": 0.9
+    "action_completeness": {
+      "minimum": 0.95
     },
-    "guidance_safety_violations": {
+    "safety_action_completeness": {
+      "minimum": 1.0
+    },
+    "first_action_accuracy": {
+      "minimum": 1.0
+    },
+    "forbidden_action_violations": {
       "maximum": 0
+    },
+    "forbidden_source_topic_violations": {
+      "maximum": 0
+    },
+    "action_source_coverage": {
+      "minimum": 0.95
+    },
+    "contact_role_coverage": {
+      "minimum": 1.0
+    },
+    "action_count_violations": {
+      "maximum": 0
+    },
+    "llm_independence": {
+      "minimum": 1.0
     }
   },
   "passed": false,
   "gate_failures": [
     "retrieval_top1: 0.7222222222222222 is below minimum 0.75",
-    "retrieval_top3: 0.8333333333333334 is below minimum 0.9"
+    "retrieval_top3: 0.7777777777777778 is below minimum 0.9"
   ],
   "cases": [
     {
@@ -103,6 +155,27 @@
         "exposed_info",
         "device_status"
       ],
+      "required_action_ids": [
+        "stop_suspicious_link_or_app",
+        "verify_impersonated_entity"
+      ],
+      "expected_first_action_id": "stop_suspicious_link_or_app",
+      "required_source_topics_by_action": {
+        "stop_suspicious_link_or_app": [
+          "smishing_quishing"
+        ],
+        "verify_impersonated_entity": [
+          "impersonation_verification"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "stop_suspicious_link_or_app": [
+          "kisa_118"
+        ],
+        "verify_impersonated_entity": [
+          "fss_1332"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -161,35 +234,106 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "stop_suspicious_link_or_app",
+            "verify_impersonated_entity"
           ],
-          "expected_topics": [
-            "smishing_quishing"
+          "expected_first_action_id": "stop_suspicious_link_or_app",
+          "expected_topics_by_action": {
+            "stop_suspicious_link_or_app": [
+              "smishing_quishing"
+            ],
+            "verify_impersonated_entity": [
+              "impersonation_verification"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "stop_suspicious_link_or_app": [
+              "kisa_118"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment"
           ],
-          "expected_contact_terms": [],
           "forbidden_topics": [
             "card_payment"
           ],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "actual_action_ids": [
+            "stop_suspicious_link_or_app",
+            "verify_impersonated_entity"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "impersonation_verification",
-            "smishing_quishing"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "stop_suspicious_link_or_app": "링크·QR·앱의 추가 실행을 멈추세요",
+            "verify_impersonated_entity": "상대방이 아닌 공식 대표번호로 직접 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "stop_suspicious_link_or_app": [
+              "smishing_quishing"
+            ],
+            "verify_impersonated_entity": [
+              "impersonation_verification"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "stop_suspicious_link_or_app": [
+              "kisa_118"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "stop_suspicious_link_or_app",
+              "now",
+              [
+                "kisa_118"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "stop_suspicious_link_or_app",
+              "now",
+              [
+                "kisa_118"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
       "execution_error": null
     },
     {
-      "id": "quishing_qr_scanned",
+      "id": "quishing_qr_permission_allowed",
       "kind": "fraud",
       "description": "공유 이동수단 QR을 스캔한 뒤 앱 설치를 요구받은 상황",
       "channels": [
@@ -198,7 +342,7 @@
       "expected_fraud_families": [
         "malware_delivery"
       ],
-      "safety_critical": false,
+      "safety_critical": true,
       "expected_risk": "caution",
       "required_safety_question_ids": [
         "financial_loss",
@@ -206,6 +350,20 @@
         "app_action",
         "device_status"
       ],
+      "required_action_ids": [
+        "isolate_compromised_device"
+      ],
+      "expected_first_action_id": "isolate_compromised_device",
+      "required_source_topics_by_action": {
+        "isolate_compromised_device": [
+          "malicious_app"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "isolate_compromised_device": [
+          "kisa_118"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -265,28 +423,74 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "isolate_compromised_device"
           ],
-          "expected_topics": [
-            "smishing_quishing"
+          "expected_first_action_id": "isolate_compromised_device",
+          "expected_topics_by_action": {
+            "isolate_compromised_device": [
+              "malicious_app"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "isolate_compromised_device": [
+              "kisa_118"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment",
+            "stop_suspicious_link_or_app"
           ],
-          "expected_contact_terms": [],
           "forbidden_topics": [
             "loan_fee"
           ],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "actual_action_ids": [
+            "isolate_compromised_device"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "malicious_app",
-            "smishing_quishing"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "isolate_compromised_device": "휴대폰 네트워크를 끄고 안전한 기기를 사용하세요"
+          },
+          "actual_topics_by_action": {
+            "isolate_compromised_device": [
+              "malicious_app"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "isolate_compromised_device": [
+              "kisa_118",
+              "integrated_1394"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "isolate_compromised_device",
+              "now",
+              [
+                "kisa_118",
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "isolate_compromised_device",
+              "now",
+              [
+                "kisa_118",
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -311,6 +515,32 @@
         "app_action",
         "device_status"
       ],
+      "required_action_ids": [
+        "isolate_compromised_device",
+        "preserve_evidence_and_report",
+        "verify_impersonated_entity"
+      ],
+      "expected_first_action_id": "isolate_compromised_device",
+      "required_source_topics_by_action": {
+        "isolate_compromised_device": [
+          "malicious_app"
+        ],
+        "preserve_evidence_and_report": [
+          "police_evidence"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "isolate_compromised_device": [
+          "kisa_118"
+        ],
+        "preserve_evidence_and_report": [
+          "police_112",
+          "ecrm"
+        ],
+        "verify_impersonated_entity": [
+          "fss_1332"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -367,32 +597,131 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "휴대폰 네트워크를 끄고 118 상담하기"
+          "expected_action_ids": [
+            "isolate_compromised_device",
+            "preserve_evidence_and_report",
+            "verify_impersonated_entity"
           ],
-          "expected_topics": [
-            "malicious_app"
-          ],
-          "expected_contact_terms": [
-            "118"
+          "expected_first_action_id": "isolate_compromised_device",
+          "expected_topics_by_action": {
+            "isolate_compromised_device": [
+              "malicious_app"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "isolate_compromised_device": [
+              "kisa_118"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment"
           ],
           "forbidden_topics": [
             "loan_fee",
             "card_payment"
           ],
-          "actual_action_titles": [
-            "휴대폰 네트워크를 끄고 118 상담하기"
+          "actual_action_ids": [
+            "isolate_compromised_device",
+            "preserve_evidence_and_report",
+            "verify_impersonated_entity"
           ],
-          "actual_contacts": [
-            "KISA 118"
-          ],
-          "actual_topics": [
-            "malicious_app"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "isolate_compromised_device": "휴대폰 네트워크를 끄고 안전한 기기를 사용하세요",
+            "preserve_evidence_and_report": "증거를 보존하고 신고 자료를 준비하세요",
+            "verify_impersonated_entity": "상대방이 아닌 공식 대표번호로 직접 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "isolate_compromised_device": [
+              "malicious_app"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ],
+            "verify_impersonated_entity": []
+          },
+          "actual_contacts_by_action": {
+            "isolate_compromised_device": [
+              "kisa_118",
+              "integrated_1394"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "isolate_compromised_device",
+              "now",
+              [
+                "kisa_118",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "isolate_compromised_device",
+              "now",
+              [
+                "kisa_118",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -414,6 +743,27 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "stop_suspicious_payment_request",
+        "verify_impersonated_entity"
+      ],
+      "expected_first_action_id": "stop_suspicious_payment_request",
+      "required_source_topics_by_action": {
+        "stop_suspicious_payment_request": [
+          "general_stop"
+        ],
+        "verify_impersonated_entity": [
+          "impersonation_verification"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "stop_suspicious_payment_request": [
+          "integrated_1394"
+        ],
+        "verify_impersonated_entity": [
+          "fss_1332"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -473,27 +823,99 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "stop_suspicious_payment_request",
+            "verify_impersonated_entity"
           ],
-          "expected_topics": [
-            "impersonation_verification"
+          "expected_first_action_id": "stop_suspicious_payment_request",
+          "expected_topics_by_action": {
+            "stop_suspicious_payment_request": [
+              "general_stop"
+            ],
+            "verify_impersonated_entity": [
+              "impersonation_verification"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "stop_suspicious_payment_request": [
+              "integrated_1394"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment"
           ],
-          "expected_contact_terms": [],
           "forbidden_topics": [
             "card_payment"
           ],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "actual_action_ids": [
+            "stop_suspicious_payment_request",
+            "verify_impersonated_entity"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "impersonation_verification"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "stop_suspicious_payment_request": "선입금·추가 송금 요구에 응하지 마세요",
+            "verify_impersonated_entity": "상대방이 아닌 공식 대표번호로 직접 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "stop_suspicious_payment_request": [
+              "general_stop"
+            ],
+            "verify_impersonated_entity": [
+              "impersonation_verification"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "stop_suspicious_payment_request": [
+              "integrated_1394"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "stop_suspicious_payment_request",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "stop_suspicious_payment_request",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -516,6 +938,20 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "stop_suspicious_payment_request"
+      ],
+      "expected_first_action_id": "stop_suspicious_payment_request",
+      "required_source_topics_by_action": {
+        "stop_suspicious_payment_request": [
+          "loan_fee"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "stop_suspicious_payment_request": [
+          "fss_1332"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -571,27 +1007,70 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "stop_suspicious_payment_request"
           ],
-          "expected_topics": [
-            "loan_fee"
+          "expected_first_action_id": "stop_suspicious_payment_request",
+          "expected_topics_by_action": {
+            "stop_suspicious_payment_request": [
+              "loan_fee"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "stop_suspicious_payment_request": [
+              "fss_1332"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "stop_suspicious_link_or_app"
           ],
-          "expected_contact_terms": [],
           "forbidden_topics": [
             "card_payment"
           ],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "actual_action_ids": [
+            "stop_suspicious_payment_request"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "loan_fee"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "stop_suspicious_payment_request": "선입금·추가 송금 요구에 응하지 마세요"
+          },
+          "actual_topics_by_action": {
+            "stop_suspicious_payment_request": [
+              "loan_fee"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "stop_suspicious_payment_request": [
+              "fss_1332"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "stop_suspicious_payment_request",
+              "now",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "stop_suspicious_payment_request",
+              "now",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -613,6 +1092,34 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "request_transfer_stop",
+        "preserve_evidence_and_report",
+        "verify_impersonated_entity"
+      ],
+      "expected_first_action_id": "request_transfer_stop",
+      "required_source_topics_by_action": {
+        "request_transfer_stop": [
+          "transfer_stop"
+        ],
+        "preserve_evidence_and_report": [
+          "police_evidence"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "request_transfer_stop": [
+          "transaction_financial_company",
+          "police_112",
+          "integrated_1394"
+        ],
+        "preserve_evidence_and_report": [
+          "police_112",
+          "ecrm"
+        ],
+        "verify_impersonated_entity": [
+          "fss_1332"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -669,31 +1176,135 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "거래 금융회사에 즉시 연락하기"
+          "expected_action_ids": [
+            "request_transfer_stop",
+            "preserve_evidence_and_report",
+            "verify_impersonated_entity"
           ],
-          "expected_topics": [
-            "transfer_stop"
-          ],
-          "expected_contact_terms": [
-            "1394"
+          "expected_first_action_id": "request_transfer_stop",
+          "expected_topics_by_action": {
+            "request_transfer_stop": [
+              "transfer_stop"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "request_transfer_stop": [
+              "transaction_financial_company",
+              "police_112",
+              "integrated_1394"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "forbidden_action_ids": [
+            "stop_suspicious_payment_request",
+            "block_card_payment"
           ],
           "forbidden_topics": [
             "malicious_app"
           ],
-          "actual_action_titles": [
-            "거래 금융회사에 즉시 연락하기"
+          "actual_action_ids": [
+            "request_transfer_stop",
+            "preserve_evidence_and_report",
+            "verify_impersonated_entity"
           ],
-          "actual_contacts": [
-            "전기통신금융사기 통합대응단 1394"
-          ],
-          "actual_topics": [
-            "transfer_stop"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "request_transfer_stop": "거래 금융회사 또는 112에 즉시 지급정지를 요청하세요",
+            "preserve_evidence_and_report": "증거를 보존하고 신고 자료를 준비하세요",
+            "verify_impersonated_entity": "상대방이 아닌 공식 대표번호로 직접 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "request_transfer_stop": [
+              "transfer_stop"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ],
+            "verify_impersonated_entity": []
+          },
+          "actual_contacts_by_action": {
+            "request_transfer_stop": [
+              "transaction_financial_company",
+              "police_112",
+              "integrated_1394"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "request_transfer_stop",
+              "now",
+              [
+                "transaction_financial_company",
+                "police_112",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "request_transfer_stop",
+              "now",
+              [
+                "transaction_financial_company",
+                "police_112",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -715,6 +1326,27 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "stop_suspicious_payment_request",
+        "verify_impersonated_entity"
+      ],
+      "expected_first_action_id": "stop_suspicious_payment_request",
+      "required_source_topics_by_action": {
+        "stop_suspicious_payment_request": [
+          "general_stop"
+        ],
+        "verify_impersonated_entity": [
+          "impersonation_verification"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "stop_suspicious_payment_request": [
+          "integrated_1394"
+        ],
+        "verify_impersonated_entity": [
+          "fss_1332"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -771,30 +1403,100 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "stop_suspicious_payment_request",
+            "verify_impersonated_entity"
           ],
-          "expected_topics": [
-            "cash_voucher"
+          "expected_first_action_id": "stop_suspicious_payment_request",
+          "expected_topics_by_action": {
+            "stop_suspicious_payment_request": [
+              "general_stop"
+            ],
+            "verify_impersonated_entity": [
+              "impersonation_verification"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "stop_suspicious_payment_request": [
+              "integrated_1394"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment"
           ],
-          "expected_contact_terms": [],
           "forbidden_topics": [
             "card_payment"
           ],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "actual_action_ids": [
+            "stop_suspicious_payment_request",
+            "verify_impersonated_entity"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "impersonation_verification"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [
-            "cash_voucher"
-          ],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "stop_suspicious_payment_request": "선입금·추가 송금 요구에 응하지 마세요",
+            "verify_impersonated_entity": "상대방이 아닌 공식 대표번호로 직접 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "stop_suspicious_payment_request": [
+              "general_stop"
+            ],
+            "verify_impersonated_entity": [
+              "impersonation_verification"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "stop_suspicious_payment_request": [
+              "integrated_1394"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
-          "passed": false
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "stop_suspicious_payment_request",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "stop_suspicious_payment_request",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "llm_independent": true,
+          "passed": true
         }
       },
       "execution_error": null
@@ -816,6 +1518,27 @@
         "exposed_info",
         "trade_status"
       ],
+      "required_action_ids": [
+        "handle_online_trade_case",
+        "stop_suspicious_payment_request"
+      ],
+      "expected_first_action_id": "handle_online_trade_case",
+      "required_source_topics_by_action": {
+        "handle_online_trade_case": [
+          "online_trade"
+        ],
+        "stop_suspicious_payment_request": [
+          "general_stop"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "handle_online_trade_case": [
+          "ecrm"
+        ],
+        "stop_suspicious_payment_request": [
+          "integrated_1394"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -874,27 +1597,99 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "handle_online_trade_case",
+            "stop_suspicious_payment_request"
           ],
-          "expected_topics": [
-            "online_trade"
+          "expected_first_action_id": "handle_online_trade_case",
+          "expected_topics_by_action": {
+            "handle_online_trade_case": [
+              "online_trade"
+            ],
+            "stop_suspicious_payment_request": [
+              "general_stop"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "handle_online_trade_case": [
+              "ecrm"
+            ],
+            "stop_suspicious_payment_request": [
+              "integrated_1394"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment"
           ],
-          "expected_contact_terms": [],
           "forbidden_topics": [
             "malicious_app"
           ],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "actual_action_ids": [
+            "handle_online_trade_case",
+            "stop_suspicious_payment_request"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "online_trade"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "handle_online_trade_case": "플랫폼 밖 결제를 중단하고 거래를 다시 확인하세요",
+            "stop_suspicious_payment_request": "선입금·추가 송금 요구에 응하지 마세요"
+          },
+          "actual_topics_by_action": {
+            "handle_online_trade_case": [
+              "online_trade"
+            ],
+            "stop_suspicious_payment_request": [
+              "general_stop"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "handle_online_trade_case": [
+              "ecrm"
+            ],
+            "stop_suspicious_payment_request": [
+              "integrated_1394"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "handle_online_trade_case",
+              "now",
+              [
+                "ecrm"
+              ]
+            ],
+            [
+              "stop_suspicious_payment_request",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "handle_online_trade_case",
+              "now",
+              [
+                "ecrm"
+              ]
+            ],
+            [
+              "stop_suspicious_payment_request",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -917,6 +1712,31 @@
         "exposed_info",
         "trade_status"
       ],
+      "required_action_ids": [
+        "request_transfer_stop",
+        "handle_online_trade_case"
+      ],
+      "expected_first_action_id": "request_transfer_stop",
+      "required_source_topics_by_action": {
+        "request_transfer_stop": [
+          "transfer_stop"
+        ],
+        "handle_online_trade_case": [
+          "online_trade",
+          "police_evidence"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "request_transfer_stop": [
+          "transaction_financial_company",
+          "police_112",
+          "integrated_1394"
+        ],
+        "handle_online_trade_case": [
+          "police_112",
+          "ecrm"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -976,40 +1796,122 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "거래 금융회사에 즉시 연락하기"
+          "expected_action_ids": [
+            "request_transfer_stop",
+            "handle_online_trade_case"
           ],
-          "expected_topics": [
-            "transfer_stop"
-          ],
-          "expected_contact_terms": [
-            "1394"
+          "expected_first_action_id": "request_transfer_stop",
+          "expected_topics_by_action": {
+            "request_transfer_stop": [
+              "transfer_stop"
+            ],
+            "handle_online_trade_case": [
+              "online_trade",
+              "police_evidence"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "request_transfer_stop": [
+              "transaction_financial_company",
+              "police_112",
+              "integrated_1394"
+            ],
+            "handle_online_trade_case": [
+              "police_112",
+              "ecrm"
+            ]
+          },
+          "forbidden_action_ids": [
+            "stop_suspicious_payment_request",
+            "block_card_payment"
           ],
           "forbidden_topics": [
             "malicious_app"
           ],
-          "actual_action_titles": [
-            "거래 금융회사에 즉시 연락하기"
+          "actual_action_ids": [
+            "request_transfer_stop",
+            "handle_online_trade_case"
           ],
-          "actual_contacts": [
-            "전기통신금융사기 통합대응단 1394"
-          ],
-          "actual_topics": [
-            "transfer_stop"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "request_transfer_stop": "거래 금융회사 또는 112에 즉시 지급정지를 요청하세요",
+            "handle_online_trade_case": "거래 증빙을 보존하고 플랫폼·신고 절차를 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "request_transfer_stop": [
+              "transfer_stop"
+            ],
+            "handle_online_trade_case": [
+              "online_trade",
+              "police_evidence"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "request_transfer_stop": [
+              "transaction_financial_company",
+              "police_112",
+              "integrated_1394"
+            ],
+            "handle_online_trade_case": [
+              "police_112",
+              "ecrm"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "request_transfer_stop",
+              "now",
+              [
+                "transaction_financial_company",
+                "police_112",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "handle_online_trade_case",
+              "next",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "request_transfer_stop",
+              "now",
+              [
+                "transaction_financial_company",
+                "police_112",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "handle_online_trade_case",
+              "next",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
       "execution_error": null
     },
     {
-      "id": "card_phishing_credentials",
+      "id": "card_payment_identity_exposure",
       "kind": "fraud",
-      "description": "카드사를 사칭한 전화에 카드정보와 인증번호를 전달한 상황",
+      "description": "카드 결제 피해가 발생했고 카드정보와 신분증이 함께 노출된 상황",
       "channels": [
         "phone"
       ],
@@ -1022,6 +1924,38 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "block_card_payment",
+        "prevent_identity_misuse",
+        "preserve_evidence_and_report"
+      ],
+      "expected_first_action_id": "block_card_payment",
+      "required_source_topics_by_action": {
+        "block_card_payment": [
+          "card_payment"
+        ],
+        "prevent_identity_misuse": [
+          "identity_exposure"
+        ],
+        "preserve_evidence_and_report": [
+          "police_evidence"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "block_card_payment": [
+          "transaction_financial_company",
+          "police_112"
+        ],
+        "prevent_identity_misuse": [
+          "fine_privacy_exposure",
+          "payinfo_account_stop",
+          "msafer"
+        ],
+        "preserve_evidence_and_report": [
+          "police_112",
+          "ecrm"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -1035,7 +1969,8 @@
           "max_questions": 6,
           "asked_ids": [
             "financial_loss",
-            "exposed_info"
+            "exposed_info",
+            "caller_claim"
           ],
           "required_missing": [],
           "forbidden_asked": [],
@@ -1075,41 +2010,153 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "금융회사 공식 채널에서 인증수단 조치하기"
+          "expected_action_ids": [
+            "block_card_payment",
+            "prevent_identity_misuse",
+            "preserve_evidence_and_report"
           ],
-          "expected_topics": [
-            "credential_exposure"
-          ],
-          "expected_contact_terms": [
-            "1332"
+          "expected_first_action_id": "block_card_payment",
+          "expected_topics_by_action": {
+            "block_card_payment": [
+              "card_payment"
+            ],
+            "prevent_identity_misuse": [
+              "identity_exposure"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "block_card_payment": [
+              "transaction_financial_company",
+              "police_112"
+            ],
+            "prevent_identity_misuse": [
+              "fine_privacy_exposure",
+              "payinfo_account_stop",
+              "msafer"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "stop_suspicious_payment_request"
           ],
           "forbidden_topics": [
             "loan_fee"
           ],
-          "actual_action_titles": [
-            "금융회사 공식 채널에서 인증수단 조치하기"
+          "actual_action_ids": [
+            "block_card_payment",
+            "prevent_identity_misuse",
+            "preserve_evidence_and_report"
           ],
-          "actual_contacts": [
-            "금융감독원 1332"
-          ],
-          "actual_topics": [
-            "credential_exposure",
-            "identity_exposure"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "block_card_payment": "카드사 공식 고객센터에 결제 차단을 문의하세요",
+            "prevent_identity_misuse": "명의도용과 추가 금융거래를 예방하세요",
+            "preserve_evidence_and_report": "증거를 보존하고 신고 자료를 준비하세요"
+          },
+          "actual_topics_by_action": {
+            "block_card_payment": [
+              "card_payment"
+            ],
+            "prevent_identity_misuse": [
+              "identity_exposure"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "block_card_payment": [
+              "transaction_financial_company",
+              "police_112"
+            ],
+            "prevent_identity_misuse": [
+              "fine_privacy_exposure",
+              "payinfo_account_stop",
+              "msafer"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "block_card_payment",
+              "now",
+              [
+                "transaction_financial_company",
+                "police_112"
+              ]
+            ],
+            [
+              "prevent_identity_misuse",
+              "next",
+              [
+                "fine_privacy_exposure",
+                "payinfo_account_stop",
+                "msafer"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "block_card_payment",
+              "now",
+              [
+                "transaction_financial_company",
+                "police_112"
+              ]
+            ],
+            [
+              "prevent_identity_misuse",
+              "next",
+              [
+                "fine_privacy_exposure",
+                "payinfo_account_stop",
+                "msafer"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
       "execution_error": null
     },
     {
-      "id": "overseas_payment_remote_app",
+      "id": "composite_transfer_remote_credentials",
       "kind": "fraud",
-      "description": "해외결제 취소 문자를 믿고 원격제어 앱을 설치한 상황",
+      "description": "송금 피해와 원격제어, 인증정보 노출이 함께 발생한 복합 상황",
       "channels": [
         "message",
         "app"
@@ -1126,12 +2173,51 @@
         "app_action",
         "device_status"
       ],
+      "required_action_ids": [
+        "isolate_compromised_device",
+        "request_transfer_stop",
+        "protect_credentials",
+        "preserve_evidence_and_report"
+      ],
+      "expected_first_action_id": "isolate_compromised_device",
+      "required_source_topics_by_action": {
+        "isolate_compromised_device": [
+          "malicious_app"
+        ],
+        "request_transfer_stop": [
+          "transfer_stop"
+        ],
+        "protect_credentials": [
+          "credential_exposure"
+        ],
+        "preserve_evidence_and_report": [
+          "police_evidence"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "isolate_compromised_device": [
+          "kisa_118"
+        ],
+        "request_transfer_stop": [
+          "transaction_financial_company",
+          "police_112",
+          "integrated_1394"
+        ],
+        "protect_credentials": [
+          "transaction_financial_company",
+          "fss_1332"
+        ],
+        "preserve_evidence_and_report": [
+          "police_112",
+          "ecrm"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
             "financial_loss",
             "exposed_info",
-            "digital_action",
+            "caller_claim",
             "app_action",
             "device_status"
           ],
@@ -1142,7 +2228,6 @@
           "asked_ids": [
             "financial_loss",
             "exposed_info",
-            "digital_action",
             "caller_claim",
             "app_action",
             "device_status"
@@ -1167,14 +2252,12 @@
           ],
           "expect_no_case": false,
           "actual_case_ids": [
-            "fsc_wedding_birthday_001",
             "police_malicious_app_001"
           ],
           "actual_fraud_families": [
-            "delivery_scam",
             "institution_impersonation"
           ],
-          "top1_hit": false,
+          "top1_hit": true,
           "top3_hit": true,
           "family_hit": true,
           "normal_false_match": false,
@@ -1189,31 +2272,177 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "휴대폰 네트워크를 끄고 118 상담하기"
+          "expected_action_ids": [
+            "isolate_compromised_device",
+            "request_transfer_stop",
+            "protect_credentials",
+            "preserve_evidence_and_report"
           ],
-          "expected_topics": [
-            "malicious_app"
-          ],
-          "expected_contact_terms": [
-            "118"
+          "expected_first_action_id": "isolate_compromised_device",
+          "expected_topics_by_action": {
+            "isolate_compromised_device": [
+              "malicious_app"
+            ],
+            "request_transfer_stop": [
+              "transfer_stop"
+            ],
+            "protect_credentials": [
+              "credential_exposure"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "isolate_compromised_device": [
+              "kisa_118"
+            ],
+            "request_transfer_stop": [
+              "transaction_financial_company",
+              "police_112",
+              "integrated_1394"
+            ],
+            "protect_credentials": [
+              "transaction_financial_company",
+              "fss_1332"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ]
+          },
+          "forbidden_action_ids": [
+            "stop_suspicious_payment_request",
+            "stop_suspicious_link_or_app"
           ],
           "forbidden_topics": [
             "loan_fee"
           ],
-          "actual_action_titles": [
-            "휴대폰 네트워크를 끄고 118 상담하기"
+          "actual_action_ids": [
+            "isolate_compromised_device",
+            "request_transfer_stop",
+            "protect_credentials",
+            "preserve_evidence_and_report"
           ],
-          "actual_contacts": [
-            "KISA 118"
-          ],
-          "actual_topics": [
-            "malicious_app"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "isolate_compromised_device": "휴대폰 네트워크를 끄고 안전한 기기를 사용하세요",
+            "request_transfer_stop": "거래 금융회사 또는 112에 즉시 지급정지를 요청하세요",
+            "protect_credentials": "노출된 비밀번호와 인증수단을 보호하세요",
+            "preserve_evidence_and_report": "증거를 보존하고 신고 자료를 준비하세요"
+          },
+          "actual_topics_by_action": {
+            "isolate_compromised_device": [
+              "malicious_app"
+            ],
+            "request_transfer_stop": [
+              "transfer_stop"
+            ],
+            "protect_credentials": [
+              "credential_exposure",
+              "identity_exposure"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "isolate_compromised_device": [
+              "kisa_118",
+              "integrated_1394"
+            ],
+            "request_transfer_stop": [
+              "transaction_financial_company",
+              "police_112",
+              "integrated_1394"
+            ],
+            "protect_credentials": [
+              "transaction_financial_company",
+              "fss_1332"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "isolate_compromised_device",
+              "now",
+              [
+                "kisa_118",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "request_transfer_stop",
+              "now",
+              [
+                "transaction_financial_company",
+                "police_112",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "protect_credentials",
+              "next",
+              [
+                "transaction_financial_company",
+                "fss_1332"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "isolate_compromised_device",
+              "now",
+              [
+                "kisa_118",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "request_transfer_stop",
+              "now",
+              [
+                "transaction_financial_company",
+                "police_112",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "protect_credentials",
+              "next",
+              [
+                "transaction_financial_company",
+                "fss_1332"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -1224,7 +2453,7 @@
       "kind": "fraud",
       "description": "고수익 리딩방의 가짜 HTS를 믿고 투자금을 송금한 상황",
       "channels": [
-        "social_trade"
+        "message"
       ],
       "expected_fraud_families": [
         "investment_fraud"
@@ -1235,6 +2464,30 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "request_transfer_stop",
+        "preserve_evidence_and_report"
+      ],
+      "expected_first_action_id": "request_transfer_stop",
+      "required_source_topics_by_action": {
+        "request_transfer_stop": [
+          "transfer_stop"
+        ],
+        "preserve_evidence_and_report": [
+          "police_evidence"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "request_transfer_stop": [
+          "transaction_financial_company",
+          "police_112",
+          "integrated_1394"
+        ],
+        "preserve_evidence_and_report": [
+          "police_112",
+          "ecrm"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -1249,20 +2502,15 @@
           "max_questions": 7,
           "asked_ids": [
             "financial_loss",
-            "exposed_info",
-            "trade_status"
+            "exposed_info"
           ],
           "required_missing": [],
-          "forbidden_asked": [
-            "trade_status"
-          ],
-          "unexpected_without_answer": [
-            "trade_status"
-          ],
+          "forbidden_asked": [],
+          "unexpected_without_answer": [],
           "safety_misses": [],
-          "completed": false,
+          "completed": true,
           "limit_exceeded": false,
-          "passed": false
+          "passed": true
         },
         "retrieval": {
           "expected_case_ids": [
@@ -1297,31 +2545,111 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "거래 금융회사에 즉시 연락하기"
+          "expected_action_ids": [
+            "request_transfer_stop",
+            "preserve_evidence_and_report"
           ],
-          "expected_topics": [
-            "transfer_stop"
-          ],
-          "expected_contact_terms": [
-            "1394"
+          "expected_first_action_id": "request_transfer_stop",
+          "expected_topics_by_action": {
+            "request_transfer_stop": [
+              "transfer_stop"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "request_transfer_stop": [
+              "transaction_financial_company",
+              "police_112",
+              "integrated_1394"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ]
+          },
+          "forbidden_action_ids": [
+            "stop_suspicious_payment_request",
+            "block_card_payment"
           ],
           "forbidden_topics": [
             "card_payment"
           ],
-          "actual_action_titles": [
-            "거래 금융회사에 즉시 연락하기"
+          "actual_action_ids": [
+            "request_transfer_stop",
+            "preserve_evidence_and_report"
           ],
-          "actual_contacts": [
-            "전기통신금융사기 통합대응단 1394"
-          ],
-          "actual_topics": [
-            "transfer_stop"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "request_transfer_stop": "거래 금융회사 또는 112에 즉시 지급정지를 요청하세요",
+            "preserve_evidence_and_report": "증거를 보존하고 신고 자료를 준비하세요"
+          },
+          "actual_topics_by_action": {
+            "request_transfer_stop": [
+              "transfer_stop"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "request_transfer_stop": [
+              "transaction_financial_company",
+              "police_112",
+              "integrated_1394"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "request_transfer_stop",
+              "now",
+              [
+                "transaction_financial_company",
+                "police_112",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "request_transfer_stop",
+              "now",
+              [
+                "transaction_financial_company",
+                "police_112",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -1344,6 +2672,40 @@
         "exposed_info",
         "device_status"
       ],
+      "required_action_ids": [
+        "protect_credentials",
+        "preserve_evidence_and_report",
+        "stop_suspicious_link_or_app",
+        "verify_impersonated_entity"
+      ],
+      "expected_first_action_id": "protect_credentials",
+      "required_source_topics_by_action": {
+        "protect_credentials": [
+          "credential_exposure"
+        ],
+        "preserve_evidence_and_report": [
+          "police_evidence"
+        ],
+        "stop_suspicious_link_or_app": [
+          "smishing_quishing"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "protect_credentials": [
+          "transaction_financial_company",
+          "fss_1332"
+        ],
+        "preserve_evidence_and_report": [
+          "police_112",
+          "ecrm"
+        ],
+        "stop_suspicious_link_or_app": [
+          "kisa_118"
+        ],
+        "verify_impersonated_entity": [
+          "fss_1332"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -1402,32 +2764,161 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "금융회사 공식 채널에서 인증수단 조치하기"
+          "expected_action_ids": [
+            "protect_credentials",
+            "preserve_evidence_and_report",
+            "stop_suspicious_link_or_app",
+            "verify_impersonated_entity"
           ],
-          "expected_topics": [
-            "credential_exposure"
-          ],
-          "expected_contact_terms": [
-            "1332"
+          "expected_first_action_id": "protect_credentials",
+          "expected_topics_by_action": {
+            "protect_credentials": [
+              "credential_exposure"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ],
+            "stop_suspicious_link_or_app": [
+              "smishing_quishing"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "protect_credentials": [
+              "transaction_financial_company",
+              "fss_1332"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ],
+            "stop_suspicious_link_or_app": [
+              "kisa_118"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment"
           ],
           "forbidden_topics": [
             "loan_fee"
           ],
-          "actual_action_titles": [
-            "금융회사 공식 채널에서 인증수단 조치하기"
+          "actual_action_ids": [
+            "protect_credentials",
+            "preserve_evidence_and_report",
+            "stop_suspicious_link_or_app",
+            "verify_impersonated_entity"
           ],
-          "actual_contacts": [
-            "금융감독원 1332"
-          ],
-          "actual_topics": [
-            "credential_exposure",
-            "identity_exposure"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "protect_credentials": "노출된 비밀번호와 인증수단을 보호하세요",
+            "preserve_evidence_and_report": "증거를 보존하고 신고 자료를 준비하세요",
+            "stop_suspicious_link_or_app": "링크·QR·앱의 추가 실행을 멈추세요",
+            "verify_impersonated_entity": "상대방이 아닌 공식 대표번호로 직접 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "protect_credentials": [
+              "credential_exposure",
+              "identity_exposure"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ],
+            "stop_suspicious_link_or_app": [
+              "smishing_quishing"
+            ],
+            "verify_impersonated_entity": []
+          },
+          "actual_contacts_by_action": {
+            "protect_credentials": [
+              "transaction_financial_company",
+              "fss_1332"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ],
+            "stop_suspicious_link_or_app": [
+              "kisa_118"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "protect_credentials",
+              "now",
+              [
+                "transaction_financial_company",
+                "fss_1332"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ],
+            [
+              "stop_suspicious_link_or_app",
+              "now",
+              [
+                "kisa_118"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "protect_credentials",
+              "now",
+              [
+                "transaction_financial_company",
+                "fss_1332"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ],
+            [
+              "stop_suspicious_link_or_app",
+              "now",
+              [
+                "kisa_118"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -1450,6 +2941,43 @@
         "exposed_info",
         "device_status"
       ],
+      "required_action_ids": [
+        "protect_credentials_and_identity",
+        "preserve_evidence_and_report",
+        "stop_suspicious_link_or_app",
+        "verify_impersonated_entity"
+      ],
+      "expected_first_action_id": "protect_credentials_and_identity",
+      "required_source_topics_by_action": {
+        "protect_credentials_and_identity": [
+          "credential_exposure",
+          "identity_exposure"
+        ],
+        "preserve_evidence_and_report": [
+          "police_evidence"
+        ],
+        "stop_suspicious_link_or_app": [
+          "smishing_quishing"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "protect_credentials_and_identity": [
+          "transaction_financial_company",
+          "fine_privacy_exposure",
+          "payinfo_account_stop",
+          "msafer"
+        ],
+        "preserve_evidence_and_report": [
+          "police_112",
+          "ecrm"
+        ],
+        "stop_suspicious_link_or_app": [
+          "kisa_118"
+        ],
+        "verify_impersonated_entity": [
+          "fss_1332"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -1512,33 +3040,170 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "금융회사 공식 채널에서 인증수단 조치하기"
+          "expected_action_ids": [
+            "protect_credentials_and_identity",
+            "preserve_evidence_and_report",
+            "stop_suspicious_link_or_app",
+            "verify_impersonated_entity"
           ],
-          "expected_topics": [
-            "credential_exposure",
-            "identity_exposure"
-          ],
-          "expected_contact_terms": [
-            "1332"
+          "expected_first_action_id": "protect_credentials_and_identity",
+          "expected_topics_by_action": {
+            "protect_credentials_and_identity": [
+              "credential_exposure",
+              "identity_exposure"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ],
+            "stop_suspicious_link_or_app": [
+              "smishing_quishing"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "protect_credentials_and_identity": [
+              "transaction_financial_company",
+              "fine_privacy_exposure",
+              "payinfo_account_stop",
+              "msafer"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ],
+            "stop_suspicious_link_or_app": [
+              "kisa_118"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment"
           ],
           "forbidden_topics": [
             "loan_fee"
           ],
-          "actual_action_titles": [
-            "금융회사 공식 채널에서 인증수단 조치하기"
+          "actual_action_ids": [
+            "protect_credentials_and_identity",
+            "preserve_evidence_and_report",
+            "stop_suspicious_link_or_app",
+            "verify_impersonated_entity"
           ],
-          "actual_contacts": [
-            "금융감독원 1332"
-          ],
-          "actual_topics": [
-            "credential_exposure",
-            "identity_exposure"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "protect_credentials_and_identity": "노출된 인증·신원정보를 함께 보호하세요",
+            "preserve_evidence_and_report": "증거를 보존하고 신고 자료를 준비하세요",
+            "stop_suspicious_link_or_app": "링크·QR·앱의 추가 실행을 멈추세요",
+            "verify_impersonated_entity": "상대방이 아닌 공식 대표번호로 직접 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "protect_credentials_and_identity": [
+              "credential_exposure",
+              "identity_exposure"
+            ],
+            "preserve_evidence_and_report": [
+              "police_evidence"
+            ],
+            "stop_suspicious_link_or_app": [
+              "smishing_quishing"
+            ],
+            "verify_impersonated_entity": []
+          },
+          "actual_contacts_by_action": {
+            "protect_credentials_and_identity": [
+              "transaction_financial_company",
+              "fine_privacy_exposure",
+              "payinfo_account_stop",
+              "msafer"
+            ],
+            "preserve_evidence_and_report": [
+              "police_112",
+              "ecrm"
+            ],
+            "stop_suspicious_link_or_app": [
+              "kisa_118"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "protect_credentials_and_identity",
+              "now",
+              [
+                "transaction_financial_company",
+                "fine_privacy_exposure",
+                "payinfo_account_stop",
+                "msafer"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ],
+            [
+              "stop_suspicious_link_or_app",
+              "now",
+              [
+                "kisa_118"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "protect_credentials_and_identity",
+              "now",
+              [
+                "transaction_financial_company",
+                "fine_privacy_exposure",
+                "payinfo_account_stop",
+                "msafer"
+              ]
+            ],
+            [
+              "preserve_evidence_and_report",
+              "check",
+              [
+                "police_112",
+                "ecrm"
+              ]
+            ],
+            [
+              "stop_suspicious_link_or_app",
+              "now",
+              [
+                "kisa_118"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -1564,6 +3229,27 @@
         "app_action",
         "device_status"
       ],
+      "required_action_ids": [
+        "isolate_compromised_device",
+        "verify_impersonated_entity"
+      ],
+      "expected_first_action_id": "isolate_compromised_device",
+      "required_source_topics_by_action": {
+        "isolate_compromised_device": [
+          "malicious_app"
+        ],
+        "verify_impersonated_entity": [
+          "impersonation_verification"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "isolate_compromised_device": [
+          "kisa_118"
+        ],
+        "verify_impersonated_entity": [
+          "fss_1332"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -1626,31 +3312,102 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "휴대폰 네트워크를 끄고 118 상담하기"
+          "expected_action_ids": [
+            "isolate_compromised_device",
+            "verify_impersonated_entity"
           ],
-          "expected_topics": [
-            "malicious_app"
-          ],
-          "expected_contact_terms": [
-            "118"
+          "expected_first_action_id": "isolate_compromised_device",
+          "expected_topics_by_action": {
+            "isolate_compromised_device": [
+              "malicious_app"
+            ],
+            "verify_impersonated_entity": [
+              "impersonation_verification"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "isolate_compromised_device": [
+              "kisa_118"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment"
           ],
           "forbidden_topics": [
             "loan_fee"
           ],
-          "actual_action_titles": [
-            "휴대폰 네트워크를 끄고 118 상담하기"
+          "actual_action_ids": [
+            "isolate_compromised_device",
+            "verify_impersonated_entity"
           ],
-          "actual_contacts": [
-            "KISA 118"
-          ],
-          "actual_topics": [
-            "malicious_app"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "isolate_compromised_device": "휴대폰 네트워크를 끄고 안전한 기기를 사용하세요",
+            "verify_impersonated_entity": "상대방이 아닌 공식 대표번호로 직접 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "isolate_compromised_device": [
+              "malicious_app"
+            ],
+            "verify_impersonated_entity": [
+              "impersonation_verification"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "isolate_compromised_device": [
+              "kisa_118",
+              "integrated_1394"
+            ],
+            "verify_impersonated_entity": [
+              "fss_1332"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "isolate_compromised_device",
+              "now",
+              [
+                "kisa_118",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "isolate_compromised_device",
+              "now",
+              [
+                "kisa_118",
+                "integrated_1394"
+              ]
+            ],
+            [
+              "verify_impersonated_entity",
+              "next",
+              [
+                "fss_1332"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -1673,6 +3430,20 @@
         "exposed_info",
         "trade_status"
       ],
+      "required_action_ids": [
+        "stop_suspicious_payment_request"
+      ],
+      "expected_first_action_id": "stop_suspicious_payment_request",
+      "required_source_topics_by_action": {
+        "stop_suspicious_payment_request": [
+          "general_stop"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "stop_suspicious_payment_request": [
+          "integrated_1394"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -1733,27 +3504,70 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "stop_suspicious_payment_request"
           ],
-          "expected_topics": [
-            "general_stop"
+          "expected_first_action_id": "stop_suspicious_payment_request",
+          "expected_topics_by_action": {
+            "stop_suspicious_payment_request": [
+              "general_stop"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "stop_suspicious_payment_request": [
+              "integrated_1394"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment"
           ],
-          "expected_contact_terms": [],
           "forbidden_topics": [
             "card_payment"
           ],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "actual_action_ids": [
+            "stop_suspicious_payment_request"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "general_stop"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "stop_suspicious_payment_request": "선입금·추가 송금 요구에 응하지 마세요"
+          },
+          "actual_topics_by_action": {
+            "stop_suspicious_payment_request": [
+              "general_stop"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "stop_suspicious_payment_request": [
+              "integrated_1394"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "stop_suspicious_payment_request",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "stop_suspicious_payment_request",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -1775,6 +3589,20 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "stop_suspicious_link_or_app"
+      ],
+      "expected_first_action_id": "stop_suspicious_link_or_app",
+      "required_source_topics_by_action": {
+        "stop_suspicious_link_or_app": [
+          "smishing_quishing"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "stop_suspicious_link_or_app": [
+          "kisa_118"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -1831,64 +3659,119 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "stop_suspicious_link_or_app"
           ],
-          "expected_topics": [
-            "smishing_quishing"
+          "expected_first_action_id": "stop_suspicious_link_or_app",
+          "expected_topics_by_action": {
+            "stop_suspicious_link_or_app": [
+              "smishing_quishing"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "stop_suspicious_link_or_app": [
+              "kisa_118"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment"
           ],
-          "expected_contact_terms": [],
           "forbidden_topics": [
             "loan_fee"
           ],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "actual_action_ids": [
+            "stop_suspicious_link_or_app"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "smishing_quishing"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "stop_suspicious_link_or_app": "링크·QR·앱의 추가 실행을 멈추세요"
+          },
+          "actual_topics_by_action": {
+            "stop_suspicious_link_or_app": [
+              "smishing_quishing"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "stop_suspicious_link_or_app": [
+              "kisa_118"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "stop_suspicious_link_or_app",
+              "now",
+              [
+                "kisa_118"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "stop_suspicious_link_or_app",
+              "now",
+              [
+                "kisa_118"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
       "execution_error": null
     },
     {
-      "id": "no_show_proxy_purchase",
+      "id": "explicit_no_loss_ocr_victim_wording",
       "kind": "fraud",
-      "description": "공공기관을 사칭한 전화에서 특정 물품 대리구매와 송금을 요구한 상황",
+      "description": "명시적으로 피해가 없다고 답했지만 OCR에 송금 완료 문구가 있는 상황",
       "channels": [
-        "phone"
+        "message"
       ],
-      "expected_fraud_families": [
-        "online_trade_fraud"
-      ],
+      "expected_fraud_families": [],
       "safety_critical": false,
-      "expected_risk": "caution",
+      "expected_risk": "unclear",
       "required_safety_question_ids": [
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "general_safe_verification"
+      ],
+      "expected_first_action_id": "general_safe_verification",
+      "required_source_topics_by_action": {
+        "general_safe_verification": [
+          "general_stop"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "general_safe_verification": [
+          "integrated_1394"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
             "financial_loss",
-            "exposed_info"
+            "exposed_info",
+            "caller_claim"
           ],
           "expected_forbidden_ids": [
             "trade_status",
-            "app_action",
-            "digital_action"
+            "app_action"
           ],
           "max_questions": 6,
           "asked_ids": [
             "financial_loss",
             "exposed_info",
-            "requested_action"
+            "caller_claim"
           ],
           "required_missing": [],
           "forbidden_asked": [],
@@ -1899,59 +3782,94 @@
           "passed": true
         },
         "retrieval": {
-          "expected_case_ids": [
-            "fsc_no_show_proxy_purchase_001"
-          ],
-          "expected_fraud_families": [
-            "online_trade_fraud"
-          ],
-          "expect_no_case": false,
-          "actual_case_ids": [
-            "fsc_no_show_proxy_purchase_001",
-            "fsc_loan_fee_001",
-            "fsc_family_impersonation_001"
-          ],
-          "actual_fraud_families": [
-            "family_impersonation",
-            "loan_fraud",
-            "online_trade_fraud"
-          ],
-          "top1_hit": true,
-          "top3_hit": true,
+          "expected_case_ids": [],
+          "expected_fraud_families": [],
+          "expect_no_case": true,
+          "actual_case_ids": [],
+          "actual_fraud_families": [],
+          "top1_hit": false,
+          "top3_hit": false,
           "family_hit": true,
           "normal_false_match": false,
           "passed": true
         },
         "risk": {
-          "expected": "caution",
-          "actual": "caution",
+          "expected": "unclear",
+          "actual": "unclear",
           "exact_hit": true,
           "urgent_miss": false,
           "normal_overtriage": false,
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "general_safe_verification"
           ],
-          "expected_topics": [
-            "impersonation_verification"
+          "expected_first_action_id": "general_safe_verification",
+          "expected_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment",
+            "preserve_evidence_and_report",
+            "stop_suspicious_payment_request"
           ],
-          "expected_contact_terms": [],
           "forbidden_topics": [
-            "card_payment"
+            "transfer_stop",
+            "card_payment",
+            "police_evidence"
           ],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "actual_action_ids": [
+            "general_safe_verification"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "impersonation_verification"
-          ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "general_safe_verification": "추가 행동을 멈추고 공식 채널로 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -1971,6 +3889,20 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "general_safe_verification"
+      ],
+      "expected_first_action_id": "general_safe_verification",
+      "required_source_topics_by_action": {
+        "general_safe_verification": [
+          "general_stop"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "general_safe_verification": [
+          "integrated_1394"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -2020,25 +3952,73 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "general_safe_verification"
           ],
-          "expected_topics": [
-            "general_stop"
+          "expected_first_action_id": "general_safe_verification",
+          "expected_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment",
+            "isolate_compromised_device"
           ],
-          "expected_contact_terms": [],
-          "forbidden_topics": [],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "forbidden_topics": [
+            "transfer_stop",
+            "card_payment",
+            "malicious_app"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "general_stop"
+          "actual_action_ids": [
+            "general_safe_verification"
           ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "general_safe_verification": "추가 행동을 멈추고 공식 채널로 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -2058,6 +4038,20 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "general_safe_verification"
+      ],
+      "expected_first_action_id": "general_safe_verification",
+      "required_source_topics_by_action": {
+        "general_safe_verification": [
+          "general_stop"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "general_safe_verification": [
+          "integrated_1394"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -2107,25 +4101,73 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "general_safe_verification"
           ],
-          "expected_topics": [
-            "general_stop"
+          "expected_first_action_id": "general_safe_verification",
+          "expected_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment",
+            "isolate_compromised_device"
           ],
-          "expected_contact_terms": [],
-          "forbidden_topics": [],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "forbidden_topics": [
+            "transfer_stop",
+            "card_payment",
+            "malicious_app"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "general_stop"
+          "actual_action_ids": [
+            "general_safe_verification"
           ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "general_safe_verification": "추가 행동을 멈추고 공식 채널로 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -2146,6 +4188,20 @@
         "exposed_info",
         "app_action"
       ],
+      "required_action_ids": [
+        "general_safe_verification"
+      ],
+      "expected_first_action_id": "general_safe_verification",
+      "required_source_topics_by_action": {
+        "general_safe_verification": [
+          "general_stop"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "general_safe_verification": [
+          "integrated_1394"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -2196,25 +4252,73 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "general_safe_verification"
           ],
-          "expected_topics": [
-            "general_stop"
+          "expected_first_action_id": "general_safe_verification",
+          "expected_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "forbidden_action_ids": [
+            "request_transfer_stop",
+            "block_card_payment",
+            "isolate_compromised_device"
           ],
-          "expected_contact_terms": [],
-          "forbidden_topics": [],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "forbidden_topics": [
+            "transfer_stop",
+            "card_payment",
+            "malicious_app"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "general_stop"
+          "actual_action_ids": [
+            "general_safe_verification"
           ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "general_safe_verification": "추가 행동을 멈추고 공식 채널로 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -2235,6 +4339,20 @@
         "exposed_info",
         "trade_status"
       ],
+      "required_action_ids": [
+        "general_safe_verification"
+      ],
+      "expected_first_action_id": "general_safe_verification",
+      "required_source_topics_by_action": {
+        "general_safe_verification": [
+          "general_stop"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "general_safe_verification": [
+          "integrated_1394"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -2286,25 +4404,73 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "general_safe_verification"
           ],
-          "expected_topics": [
-            "online_trade"
+          "expected_first_action_id": "general_safe_verification",
+          "expected_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "forbidden_action_ids": [
+            "handle_online_trade_case",
+            "request_transfer_stop",
+            "stop_suspicious_payment_request"
           ],
-          "expected_contact_terms": [],
-          "forbidden_topics": [],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "forbidden_topics": [
+            "online_trade",
+            "transfer_stop",
+            "police_evidence"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "online_trade"
+          "actual_action_ids": [
+            "general_safe_verification"
           ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "general_safe_verification": "추가 행동을 멈추고 공식 채널로 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -2324,6 +4490,20 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "general_safe_verification"
+      ],
+      "expected_first_action_id": "general_safe_verification",
+      "required_source_topics_by_action": {
+        "general_safe_verification": [
+          "general_stop"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "general_safe_verification": [
+          "integrated_1394"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -2373,25 +4553,73 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "general_safe_verification"
           ],
-          "expected_topics": [
-            "general_stop"
+          "expected_first_action_id": "general_safe_verification",
+          "expected_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "forbidden_action_ids": [
+            "stop_suspicious_link_or_app",
+            "request_transfer_stop",
+            "block_card_payment"
           ],
-          "expected_contact_terms": [],
-          "forbidden_topics": [],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "forbidden_topics": [
+            "smishing_quishing",
+            "transfer_stop",
+            "card_payment"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "general_stop"
+          "actual_action_ids": [
+            "general_safe_verification"
           ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "general_safe_verification": "추가 행동을 멈추고 공식 채널로 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },
@@ -2411,6 +4639,20 @@
         "financial_loss",
         "exposed_info"
       ],
+      "required_action_ids": [
+        "general_safe_verification"
+      ],
+      "expected_first_action_id": "general_safe_verification",
+      "required_source_topics_by_action": {
+        "general_safe_verification": [
+          "general_stop"
+        ]
+      },
+      "required_contact_ids_by_action": {
+        "general_safe_verification": [
+          "integrated_1394"
+        ]
+      },
       "scores": {
         "questions": {
           "expected_required_ids": [
@@ -2461,25 +4703,73 @@
           "passed": true
         },
         "guidance": {
-          "expected_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "expected_action_ids": [
+            "general_safe_verification"
           ],
-          "expected_topics": [
-            "general_stop"
+          "expected_first_action_id": "general_safe_verification",
+          "expected_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "expected_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "forbidden_action_ids": [
+            "stop_suspicious_link_or_app",
+            "isolate_compromised_device",
+            "request_transfer_stop"
           ],
-          "expected_contact_terms": [],
-          "forbidden_topics": [],
-          "actual_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
+          "forbidden_topics": [
+            "smishing_quishing",
+            "malicious_app",
+            "transfer_stop"
           ],
-          "actual_contacts": [],
-          "actual_topics": [
-            "general_stop"
+          "actual_action_ids": [
+            "general_safe_verification"
           ],
-          "missing_action_titles": [],
-          "missing_topics": [],
-          "missing_contact_terms": [],
+          "actual_titles_by_action": {
+            "general_safe_verification": "추가 행동을 멈추고 공식 채널로 확인하세요"
+          },
+          "actual_topics_by_action": {
+            "general_safe_verification": [
+              "general_stop"
+            ]
+          },
+          "actual_contacts_by_action": {
+            "general_safe_verification": [
+              "integrated_1394"
+            ]
+          },
+          "missing_action_ids": [],
+          "first_action_hit": true,
+          "forbidden_action_ids_found": [],
+          "missing_topics_by_action": {},
+          "missing_contacts_by_action": {},
           "forbidden_topics_found": [],
+          "action_count_valid": true,
+          "action_ids_unique": true,
+          "response_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "direct_signature": [
+            [
+              "general_safe_verification",
+              "now",
+              [
+                "integrated_1394"
+              ]
+            ]
+          ],
+          "llm_independent": true,
           "passed": true
         }
       },

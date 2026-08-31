@@ -12,6 +12,42 @@ export interface GuidanceSource {
   similarity?: number;
 }
 
+export type ActionId =
+  | "isolate_compromised_device"
+  | "request_transfer_stop"
+  | "block_card_payment"
+  | "stop_cash_or_asset_handoff"
+  | "protect_credentials"
+  | "prevent_identity_misuse"
+  | "protect_credentials_and_identity"
+  | "secure_multiple_financial_channels"
+  | "preserve_evidence_and_report"
+  | "handle_online_trade_case"
+  | "stop_suspicious_link_or_app"
+  | "verify_impersonated_entity"
+  | "stop_suspicious_payment_request"
+  | "general_safe_verification";
+
+export interface ActionContact {
+  contact_id: string;
+  kind: "phone" | "web" | "institution";
+  label: string;
+  value: string;
+  role: string;
+  href?: string | null;
+}
+
+export interface AnalysisAction {
+  action_id: ActionId;
+  title: string;
+  description: string;
+  priority: "now" | "next" | "check";
+  contact?: string | null;
+  contacts?: ActionContact[];
+  steps?: string[];
+  sources?: GuidanceSource[];
+}
+
 export type ExternalURLStatus = "detected" | "not_detected" | "unavailable";
 export type ExternalPhoneStatus = "official_match" | "mentions_found" | "no_public_mentions" | "unavailable";
 
@@ -65,14 +101,7 @@ export interface AnalysisResult {
     origin?: "internal_catalog" | "external_official_search";
     verification_status?: string | null;
   }>;
-  actions: Array<{
-    title: string;
-    description: string;
-    priority: "now" | "next" | "check";
-    contact?: string | null;
-    steps?: string[];
-    sources?: GuidanceSource[];
-  }>;
+  actions: AnalysisAction[];
   disclaimer: string;
   ocr_text?: string;
   display_ocr_text?: string;

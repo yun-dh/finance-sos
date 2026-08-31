@@ -4,7 +4,12 @@ import { useState, useEffect, useRef } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import ImagePreviewGallery from '../components/ImagePreviewGallery'
 import RegistrationPanel from '../components/RegistrationPanel'
-import { prepareIntakeForQuestions, requestAnalysis, requestNextQuestion, type AnalysisResult, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
+import { prepareIntakeForQuestions, requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
+import {
+  ANALYSIS_FAILURE_GUIDANCE,
+  getContactHref,
+  groupActionsByPriority,
+} from '../lib/action-plan'
 import {
   getExternalLookupTargets,
   getExternalLookupStatusLabel,
@@ -1685,24 +1690,46 @@ function ResultsScreen({
   onHome: () => void
 }) {
   const [activeTab, setActiveTab] = useState<ResultTab>('analysis')
+  const [expandedActionIds, setExpandedActionIds] = useState<Set<string>>(new Set())
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const resultState = getAnalysisResultState(analysisError)
+
+  const toggleAction = (actionId: string) => {
+    setExpandedActionIds(current => {
+      const next = new Set(current)
+      if (next.has(actionId)) next.delete(actionId)
+      else next.add(actionId)
+      return next
+    })
+  }
 
   if (resultState === 'error') {
     return (
       <PageShell onHome={onHome}>
-        <div style={{ maxWidth: 620, margin: '0 auto', paddingTop: 96, paddingBottom: 100, textAlign: 'center' }}>
-          <div style={{ fontSize: 42, marginBottom: 18 }} aria-hidden="true">⚠️</div>
-          <h2 style={{ fontSize: 28, fontWeight: 800, color: '#0F1923', margin: '0 0 12px' }}>
-            분석 결과를 불러오지 못했습니다
+        <div style={{ maxWidth: 620, margin: '0 auto', paddingTop: 72, paddingBottom: 100 }}>
+          <div style={{ fontSize: 42, marginBottom: 18, textAlign: 'center' }} aria-hidden="true">⚠️</div>
+          <h2 style={{ fontSize: 28, fontWeight: 800, color: '#0F1923', margin: '0 0 12px', textAlign: 'center' }}>
+            분석을 완료하지 못했어요
           </h2>
-          <p style={{ margin: '0 0 28px', color: '#475569', fontSize: 16, lineHeight: 1.7 }}>
-            백엔드 연결 또는 분석 처리에 문제가 있을 수 있어요. 잠시 후 다시 시도해주세요.
+          <p style={{ margin: '0 0 24px', color: '#475569', fontSize: 16, lineHeight: 1.7, textAlign: 'center' }}>
+            아래 내용은 개인화된 분석 결과가 아닌 공통 안전 안내예요.
           </p>
+          <ol style={{ margin: '0 0 22px', padding: '20px 22px 20px 42px', display: 'flex', flexDirection: 'column', gap: 10, backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 12, color: '#78350F', lineHeight: 1.65 }}>
+            {ANALYSIS_FAILURE_GUIDANCE.steps.map((step, index) => (
+              <li key={`failure-guidance-${index}`}>{step}</li>
+            ))}
+          </ol>
+          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 28 }}>
+            {ANALYSIS_FAILURE_GUIDANCE.contacts.map(contact => (
+              <a key={contact.href} href={contact.href} style={{ padding: '10px 14px', borderRadius: 9, backgroundColor: '#EEF3FF', color: '#1B4FD8', fontWeight: 700, textDecoration: 'none' }}>
+                {contact.label}
+              </a>
+            ))}
+          </div>
           <button
             type="button"
             onClick={onRestart}
-            style={{ minWidth: 180, height: 52, padding: '0 22px', border: 'none', borderRadius: 12, backgroundColor: '#1B4FD8', color: '#FFFFFF', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}
+            style={{ display: 'block', minWidth: 180, height: 52, margin: '0 auto', padding: '0 22px', border: 'none', borderRadius: 12, backgroundColor: '#1B4FD8', color: '#FFFFFF', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}
           >
             처음부터 다시 하기
           </button>
@@ -1742,26 +1769,7 @@ function ResultsScreen({
 
   const colors = summaryColorMap[level]
 
-  const fallbackSignals = [
-    hasAnswer(answers, 'financial_loss', 'transfer', 'payment', 'cash_or_asset')
-      ? '금전 피해가 발생했어요'
-      : '',
-    hasSensitiveInfoExposure(answers)
-      ? '민감한 정보가 노출되었을 수 있어요'
-      : '',
-    hasAnswer(answers, 'digital_action', 'link_clicked', 'qr_scanned', 'attachment_opened', 'app_downloaded')
-      || hasAnswer(answers, 'app_action', 'installed', 'permission_allowed', 'remote_control')
-      ? '링크·QR·앱 관련 행동이 있었어요'
-      : '',
-    hasDeviceCompromise(answers)
-      ? '휴대폰 또는 금융앱 접근 위험이 있어요'
-      : '',
-    hasMeaningfulSelection(answers, 'requested_action')
-      ? '상대방이 금융 행동을 요구했어요'
-      : '',
-  ].filter(Boolean)
-
-  const signals = analysis?.signals.map(signal => signal.title) ?? fallbackSignals
+  const signals = analysis?.signals.map(signal => signal.title) ?? []
 
   const similarCases = analysis?.similar_cases.map(item => ({
     caseId: item.case_id,
@@ -1778,52 +1786,99 @@ function ResultsScreen({
   })) ?? []
   const similarCaseDisplayState = getSimilarCaseDisplayState(similarCases.length)
 
-  const actions = analysis?.actions.map((action, index) => ({
-    priority: index + 1,
-    label: action.title,
-    desc: action.description,
-    contact: action.contact ?? null,
-    steps: action.steps ?? [],
-    sources: action.sources ?? [],
-    urgent: action.priority === 'now' && level === 'urgent',
-  })) ?? [
-    {
-      priority: 1,
-      label: '금융회사에 연락하기',
-      desc: '거래한 은행 고객센터에 상황을 알리고 계좌 보호를 요청하세요.',
-      contact: '전기통신금융사기 통합대응단 1394',
-      steps: [],
-      sources: [],
-      urgent: level === 'urgent',
-    },
-    {
-      priority: 2,
-      label: '긴급하면 경찰에 신고하기',
-      desc: '현금 전달, 협박, 대면 유도처럼 즉시 위험한 상황이면 경찰에 신고하세요.',
-      contact: '경찰 긴급신고 112',
-      steps: [],
-      sources: [],
-      urgent: false,
-    },
-    {
-      priority: 3,
-      label: '금융감독원에 상담하기',
-      desc: '금융거래와 피해구제 절차가 궁금하면 금융감독원에 상담을 요청하세요.',
-      contact: '금융감독원 금융상담 1332',
-      steps: [],
-      sources: [],
-      urgent: false,
-    },
-    {
-      priority: 4,
-      label: '스미싱·인터넷 보안 상담하기',
-      desc: '의심 문자, 악성 링크, 앱 설치가 관련되었다면 KISA에 상담을 요청하세요.',
-      contact: 'KISA 스미싱·인터넷 보안 상담 118',
-      steps: [],
-      sources: [],
-      urgent: false,
-    },
-  ]
+  const serverActions = analysis?.actions ?? []
+  const actionGroups = groupActionsByPriority(serverActions)
+  const primaryAction = actionGroups.primary
+
+  const actionNumber = (action: AnalysisAction) => (
+    serverActions.findIndex(item => item.action_id === action.action_id) + 1
+  )
+
+  const renderContact = (action: AnalysisAction, compact = false) => {
+    const structuredContacts = action.contacts ?? []
+    if (structuredContacts.length > 0) {
+      const contacts = compact ? structuredContacts.slice(0, 1) : structuredContacts
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 10 }}>
+          {contacts.map(contact => {
+            const href = getContactHref(contact)
+            const content = (
+              <>
+                <strong>{contact.label} · {contact.value}</strong>
+                {!compact && <span style={{ color: '#64748B', fontWeight: 500 }}> — {contact.role}</span>}
+              </>
+            )
+            return href ? (
+              <a
+                key={contact.contact_id}
+                href={href}
+                {...(href.startsWith('https://') ? { target: '_blank', rel: 'noreferrer' } : {})}
+                style={{ color: '#1B4FD8', fontSize: 14, lineHeight: 1.5, textDecoration: 'none' }}
+              >
+                {content}
+              </a>
+            ) : (
+              <div key={contact.contact_id} style={{ color: '#1B4FD8', fontSize: 14, lineHeight: 1.5 }}>
+                {content}
+              </div>
+            )
+          })}
+        </div>
+      )
+    }
+    return action.contact ? (
+      <div style={{ marginTop: 10, color: '#1B4FD8', fontSize: 14, fontWeight: 600 }}>
+        {action.contact}
+      </div>
+    ) : null
+  }
+
+  const renderActionDetails = (action: AnalysisAction) => {
+    const steps = action.steps ?? []
+    const sources = action.sources ?? []
+    return (
+      <>
+        {renderContact(action)}
+        {steps.length > 0 && (
+          <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #E2E8F0' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>
+              구체적으로 할 일
+            </div>
+            <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {steps.map((step, stepIndex) => (
+                <li key={`${action.action_id}-step-${stepIndex}`} style={{ fontSize: 14, color: '#475569', lineHeight: 1.55 }}>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #E2E8F0' }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>
+            공식 근거
+          </div>
+          {sources.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {sources.map(source => (
+                <div key={`${action.action_id}-${source.document_id}-${source.chunk_id}`}>
+                  <a href={source.source_url} target="_blank" rel="noreferrer" style={{ color: '#1B4FD8', fontSize: 13, lineHeight: 1.5, textDecoration: 'none' }}>
+                    {source.institution} · {source.title}
+                  </a>
+                  <div style={{ marginTop: 2, color: '#64748B', fontSize: 12, lineHeight: 1.45 }}>
+                    {source.description}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ margin: 0, color: '#64748B', fontSize: 13, lineHeight: 1.5 }}>
+              공식 근거 링크를 불러오지 못했어요
+            </p>
+          )}
+        </div>
+      </>
+    )
+  }
 
   return (
     <PageShell onHome={onHome}>
@@ -1941,24 +1996,6 @@ function ResultsScreen({
             </h2>
           </div>
         </div>
-
-        {analysisError && (
-          <div
-            role="alert"
-            style={{
-              margin: '-24px 0 40px',
-              padding: '14px 18px',
-              backgroundColor: '#FFFBEB',
-              border: '1px solid #FDE68A',
-              borderRadius: 10,
-              color: '#78350F',
-              fontSize: 14,
-              lineHeight: 1.6,
-            }}
-          >
-            자동 분석 서버에 연결되지 않아 입력하신 내용으로 기본 안내를 보여드리고 있어요. 중요한 피해 상황은 금융회사와 공식 기관에 직접 확인해주세요.
-          </div>
-        )}
 
         {analysis?.situation_summary && (
           <section style={{ order: RESULT_SECTION_ORDER.response, marginBottom: 32, padding: '22px 24px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 14 }}>
@@ -2160,108 +2197,99 @@ function ResultsScreen({
           )}
         </section>
 
-        {/* Response details for the one priority action */}
+        {/* Response details for primary and follow-up actions */}
         <section style={{ order: RESULT_SECTION_ORDER.response, marginBottom: 48 }}>
           <h3 style={sectionTitle}>대응 방안</h3>
           <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
             아래 순서대로 추가 피해를 막고 필요한 기관에 확인하세요.
           </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {actions.map((action, i) => (
-              <div key={action.label} style={{
-                display: 'flex',
-                gap: 16,
-                padding: '20px 22px',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E2E8F0',
-                borderRadius: 12,
-                alignItems: 'flex-start',
-              }}>
-                <div style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  backgroundColor: '#EEF3FF',
-                  color: '#1B4FD8',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 14,
-                  fontWeight: 800,
-                  flexShrink: 0,
-                }}>
-                  {action.priority}
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 17, fontWeight: 700, color: '#0F1923', marginBottom: 4 }}>
-                    {action.label}
-                  </div>
-                  <div style={{ fontSize: 15, color: '#475569', lineHeight: 1.6 }}>
-                    {action.desc}
-                  </div>
-                  {action.contact && (
-                    <div style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      marginTop: 8,
-                      fontSize: 14,
-                      fontWeight: 600,
-                      color: '#1B4FD8',
-                    }}>
-                      📞 {action.contact}
-                    </div>
-                  )}
-                  {action.steps.length > 0 && (
-                    <div style={{
-                      marginTop: 14,
-                      paddingTop: 14,
-                      borderTop: '1px solid #E2E8F0',
-                    }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>
-                        구체적으로 할 일
-                      </div>
-                      <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        {action.steps.map(step => (
-                          <li key={step} style={{ fontSize: 14, color: '#475569', lineHeight: 1.55 }}>
-                            {step}
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  )}
-                  {action.sources.length > 0 && (
-                    <div style={{
-                      marginTop: 14,
-                      paddingTop: 14,
-                      borderTop: '1px solid #E2E8F0',
-                    }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>
-                        공식 근거
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {action.sources.map(source => (
-                          <div key={`${source.institution}-${source.title}-${source.source_url}`}>
-                            <a
-                              href={source.source_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{ color: '#1B4FD8', fontSize: 13, lineHeight: 1.5, textDecoration: 'none' }}
-                            >
-                              {source.institution} · {source.title}
-                            </a>
-                            <div style={{ marginTop: 2, color: '#64748B', fontSize: 12, lineHeight: 1.45 }}>
-                              {source.description}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
+          {primaryAction && (
+            <div key={primaryAction.action_id} style={{ display: 'flex', gap: 16, padding: '22px 24px', marginBottom: 20, backgroundColor: '#FFFFFF', border: `1.5px solid ${level === 'urgent' && primaryAction.priority === 'now' ? '#FCA5A5' : '#BFDBFE'}`, borderRadius: 14, alignItems: 'flex-start' }}>
+              <div style={{ width: 36, height: 36, borderRadius: '50%', backgroundColor: level === 'urgent' && primaryAction.priority === 'now' ? '#EF4444' : '#1B4FD8', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 800, flexShrink: 0 }}>
+                1
               </div>
-            ))}
-          </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ marginBottom: 6, color: level === 'urgent' ? '#991B1B' : '#1B4FD8', fontSize: 13, fontWeight: 800 }}>
+                  가장 먼저
+                </div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#0F1923', marginBottom: 6 }}>
+                  {primaryAction.title}
+                </div>
+                <div style={{ fontSize: 15, color: '#475569', lineHeight: 1.65 }}>
+                  {primaryAction.description}
+                </div>
+                {renderActionDetails(primaryAction)}
+              </div>
+            </div>
+          )}
+
+          {actionGroups.followUp.length > 0 && (
+            <div style={{ marginTop: 20 }}>
+              <h4 style={{ margin: '0 0 10px', color: '#334155', fontSize: 16, fontWeight: 800 }}>바로 이어서</h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {actionGroups.followUp.map(action => (
+                  <div key={action.action_id} style={{ padding: '18px 20px', backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12 }}>
+                    <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                      <div style={{ width: 30, height: 30, borderRadius: '50%', backgroundColor: '#EEF3FF', color: '#1B4FD8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800, flexShrink: 0 }}>
+                        {actionNumber(action)}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 16, fontWeight: 750, color: '#0F1923', marginBottom: 4 }}>{action.title}</div>
+                        <div style={{ fontSize: 14, color: '#64748B', lineHeight: 1.55 }}>{action.description}</div>
+                        {renderContact(action, true)}
+                        <button
+                          type="button"
+                          aria-expanded={expandedActionIds.has(action.action_id)}
+                          aria-controls={`action-details-${action.action_id}`}
+                          onClick={() => toggleAction(action.action_id)}
+                          style={{ marginTop: 12, padding: 0, border: 'none', backgroundColor: 'transparent', color: '#1B4FD8', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          {expandedActionIds.has(action.action_id) ? '접기' : '구체적으로 보기'}
+                        </button>
+                        <div id={`action-details-${action.action_id}`} hidden={!expandedActionIds.has(action.action_id)}>
+                          {renderActionDetails(action)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {actionGroups.check.length > 0 && (
+            <div style={{ marginTop: 24 }}>
+              <h4 style={{ margin: '0 0 10px', color: '#334155', fontSize: 16, fontWeight: 800 }}>확인·준비</h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {actionGroups.check.map(action => (
+                  <div key={action.action_id} style={{ padding: '18px 20px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12 }}>
+                    <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                      <div style={{ width: 30, height: 30, borderRadius: '50%', backgroundColor: '#E2E8F0', color: '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800, flexShrink: 0 }}>
+                        {actionNumber(action)}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 16, fontWeight: 750, color: '#0F1923', marginBottom: 4 }}>{action.title}</div>
+                        <div style={{ fontSize: 14, color: '#64748B', lineHeight: 1.55 }}>{action.description}</div>
+                        {renderContact(action, true)}
+                        <button
+                          type="button"
+                          aria-expanded={expandedActionIds.has(action.action_id)}
+                          aria-controls={`action-details-${action.action_id}`}
+                          onClick={() => toggleAction(action.action_id)}
+                          style={{ marginTop: 12, padding: 0, border: 'none', backgroundColor: 'transparent', color: '#1B4FD8', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          {expandedActionIds.has(action.action_id) ? '접기' : '구체적으로 보기'}
+                        </button>
+                        <div id={`action-details-${action.action_id}`} hidden={!expandedActionIds.has(action.action_id)}>
+                          {renderActionDetails(action)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Disclaimer */}

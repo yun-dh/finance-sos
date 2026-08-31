@@ -6,12 +6,16 @@ from pathlib import Path
 from typing import Sequence
 
 
-BACKEND_ROOT = Path(__file__).resolve().parents[1]
-PROJECT_ROOT = BACKEND_ROOT.parent
-if str(BACKEND_ROOT) not in sys.path:
-    sys.path.insert(0, str(BACKEND_ROOT))
+BENCHMARK_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = BENCHMARK_ROOT.parent
+BACKEND_ROOT = PROJECT_ROOT / "backend"
 
-from evaluation.benchmark import (  # noqa: E402
+for import_root in (PROJECT_ROOT, BACKEND_ROOT):
+    import_path = str(import_root)
+    if import_path not in sys.path:
+        sys.path.insert(0, import_path)
+
+from benchmark.benchmark import (  # noqa: E402
     DEFAULT_FIXTURE_PATH,
     METRIC_LABELS,
     BenchmarkValidationError,
@@ -29,12 +33,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--json-out",
         type=Path,
-        default=PROJECT_ROOT / "docs" / "evaluation-benchmark-report.json",
+        default=BENCHMARK_ROOT / "evaluation-benchmark-report.json",
     )
     parser.add_argument(
         "--markdown-out",
         type=Path,
-        default=PROJECT_ROOT / "docs" / "evaluation-benchmark-report.md",
+        default=BENCHMARK_ROOT / "evaluation-benchmark-report.md",
     )
     return parser
 

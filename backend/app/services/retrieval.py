@@ -783,16 +783,9 @@ class KnowledgeRetriever:
         situation: str | None,
     ) -> list[KnowledgeResult]:
         candidate_indices = self._candidate_indices(topics=topics, situation=situation)
-        effective_topics = topics
-        if not candidate_indices and situation and topics:
-            effective_topics = ("general_stop",)
-            candidate_indices = self._candidate_indices(
-                topics=effective_topics,
-                situation=situation,
-            )
 
         ranked_candidates: list[tuple[float, int]] = []
-        effective_topic_set = set(effective_topics)
+        effective_topic_set = set(topics)
         for index in candidate_indices:
             chunk = self._chunks[index]
             topic_overlap = effective_topic_set.intersection(chunk.action_topics)

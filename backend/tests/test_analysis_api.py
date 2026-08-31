@@ -10,6 +10,17 @@ from app.services.official_case_search import ExternalOfficialCase
 client = TestClient(app)
 
 
+def action_signature(body: dict) -> list[tuple[str, str, tuple[str, ...]]]:
+    return [
+        (
+            action["action_id"],
+            action["priority"],
+            tuple(contact["contact_id"] for contact in action["contacts"]),
+        )
+        for action in body["actions"]
+    ]
+
+
 def test_health_endpoint_returns_ok() -> None:
     response = client.get("/health")
 
@@ -197,6 +208,92 @@ def test_victimized_remote_control_is_urgent() -> None:
     assert any("접근" in signal["title"] for signal in body["signals"])
 
 
+def test_composite_victimization_returns_all_actions_in_safety_order() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "channels": ["message", "app"],
+            "answers": {
+                "financial_loss": "transfer",
+                "exposed_info": ["credentials", "verification_code"],
+                "app_action": ["installed", "permission_allowed", "remote_control"],
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    actions = response.json()["actions"]
+    assert [action["action_id"] for action in actions] == [
+        "isolate_compromised_device",
+        "request_transfer_stop",
+        "protect_credentials",
+        "preserve_evidence_and_report",
+    ]
+    assert actions[0]["priority"] == "now"
+    assert len({action["action_id"] for action in actions}) == len(actions)
+    assert all(action["steps"] for action in actions)
+
+
+def test_transfer_action_exposes_urgent_and_support_contact_roles() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={"situation": "victimized", "answers": {"financial_loss": "transfer"}},
+    )
+
+    action = response.json()["actions"][0]
+    contact_ids = [contact["contact_id"] for contact in action["contacts"]]
+    assert action["action_id"] == "request_transfer_stop"
+    assert contact_ids == [
+        "transaction_financial_company",
+        "police_112",
+        "integrated_1394",
+    ]
+    assert action["contact"].startswith(action["contacts"][0]["label"])
+    assert "긴급" not in action["contacts"][2]["role"]
+
+
+def test_card_and_identity_exposure_do_not_collapse_to_one_generic_action() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {
+                "financial_loss": "payment",
+                "exposed_info": ["card_details", "identity_document"],
+            },
+        },
+    )
+
+    assert [action["action_id"] for action in response.json()["actions"]] == [
+        "block_card_payment",
+        "prevent_identity_misuse",
+        "preserve_evidence_and_report",
+    ]
+
+
+def test_online_trade_payment_keeps_containment_before_trade_follow_up() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "channels": ["social_trade"],
+            "answers": {
+                "trade_status": [
+                    "payment_sent",
+                    "delivery_missing",
+                    "seller_disappeared",
+                ]
+            },
+        },
+    )
+
+    assert [action["action_id"] for action in response.json()["actions"]] == [
+        "request_transfer_stop",
+        "handle_online_trade_case",
+    ]
+
+
 def test_victimized_remote_control_prioritizes_118_device_protection() -> None:
     response = client.post(
         "/api/analyze",
@@ -210,8 +307,11 @@ def test_victimized_remote_control_prioritizes_118_device_protection() -> None:
 
     assert response.status_code == 200
     actions = response.json()["actions"]
-    assert len(actions) == 1
-    assert actions[0]["title"] == "휴대폰 네트워크를 끄고 118 상담하기"
+    assert [action["action_id"] for action in actions] == [
+        "isolate_compromised_device",
+        "preserve_evidence_and_report",
+    ]
+    assert actions[0]["contacts"][0]["contact_id"] == "kisa_118"
 
 
 def test_victimized_actions_include_steps_and_official_sources() -> None:
@@ -226,14 +326,22 @@ def test_victimized_actions_include_steps_and_official_sources() -> None:
     assert response.status_code == 200
     actions = response.json()["actions"]
     assert actions[0]["steps"]
-    assert actions[0]["contact"] == "전기통신금융사기 통합대응단 1394"
+    assert actions[0]["contact"].startswith("거래 금융회사")
+    assert [contact["contact_id"] for contact in actions[0]["contacts"]] == [
+        "transaction_financial_company",
+        "police_112",
+        "integrated_1394",
+    ]
     assert actions[0]["sources"]
     assert actions[0]["sources"][0]["source_url"].startswith("https://")
     assert actions[0]["sources"][0]["document_id"]
     assert actions[0]["sources"][0]["chunk_id"]
     assert actions[0]["sources"][0]["action_topics"]
     assert any("이체" in step or "결제" in step for step in actions[0]["steps"])
-    assert len(actions) == 1
+    assert [action["action_id"] for action in actions] == [
+        "request_transfer_stop",
+        "preserve_evidence_and_report",
+    ]
 
 
 def test_victimized_financial_action_prioritizes_financial_guidance_source() -> None:
@@ -369,7 +477,9 @@ def test_transfer_action_uses_transfer_sources_and_current_integrated_contact() 
 
     assert response.status_code == 200
     first_action = response.json()["actions"][0]
-    assert "1394" in first_action["contact"]
+    assert "integrated_1394" in {
+        contact["contact_id"] for contact in first_action["contacts"]
+    }
     assert first_action["sources"]
     assert all(
         "transfer_stop" in source["action_topics"]
@@ -377,7 +487,78 @@ def test_transfer_action_uses_transfer_sources_and_current_integrated_contact() 
     )
 
 
-def test_transfer_returns_only_the_financial_company_priority_action() -> None:
+def test_unavailable_external_lookup_keeps_baseline_actions(monkeypatch) -> None:
+    def fake_lookup(request, *, raw_ocr_text: str = "", client=None):
+        return ExternalLookup(
+            consented=True,
+            urls=[
+                ExternalURLResult(
+                    display_value="https://unknown.example/…",
+                    status="unavailable",
+                    provider="Google Web Risk",
+                )
+            ],
+        )
+
+    monkeypatch.setattr(analysis_service, "lookup_external_targets", fake_lookup)
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {"financial_loss": "transfer"},
+            "external_lookup_consent": True,
+        },
+    )
+
+    assert response.status_code == 200
+    assert [action["action_id"] for action in response.json()["actions"]] == [
+        "request_transfer_stop",
+        "preserve_evidence_and_report",
+    ]
+
+
+def test_situation_summary_changes_do_not_change_actions(monkeypatch) -> None:
+    payload = {
+        "situation": "victimized",
+        "answers": {
+            "financial_loss": "transfer",
+            "app_action": ["remote_control"],
+        },
+    }
+    monkeypatch.setattr(
+        analysis_service.situation_summarizer,
+        "summarize",
+        lambda request: "첫 번째 요약",
+    )
+    first = client.post("/api/analyze", json=payload).json()
+    monkeypatch.setattr(
+        analysis_service.situation_summarizer,
+        "summarize",
+        lambda request: "두 번째 요약",
+    )
+    second = client.post("/api/analyze", json=payload).json()
+
+    assert action_signature(first) == action_signature(second)
+
+
+def test_situation_summary_failure_keeps_actions(monkeypatch) -> None:
+    def fail_summary(request) -> str:
+        raise TimeoutError("synthetic LLM timeout")
+
+    monkeypatch.setattr(analysis_service.situation_summarizer, "summarize", fail_summary)
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "answers": {"financial_loss": "transfer"},
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["actions"][0]["action_id"] == "request_transfer_stop"
+
+
+def test_transfer_returns_containment_then_evidence_action() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -388,11 +569,13 @@ def test_transfer_returns_only_the_financial_company_priority_action() -> None:
 
     assert response.status_code == 200
     actions = response.json()["actions"]
-    assert len(actions) == 1
-    assert actions[0]["title"] == "거래 금융회사에 즉시 연락하기"
+    assert [action["action_id"] for action in actions] == [
+        "request_transfer_stop",
+        "preserve_evidence_and_report",
+    ]
 
 
-def test_remote_control_returns_only_the_118_priority_action() -> None:
+def test_remote_control_returns_isolation_then_evidence_action() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -403,11 +586,13 @@ def test_remote_control_returns_only_the_118_priority_action() -> None:
 
     assert response.status_code == 200
     actions = response.json()["actions"]
-    assert len(actions) == 1
-    assert actions[0]["title"] == "휴대폰 네트워크를 끄고 118 상담하기"
+    assert [action["action_id"] for action in actions] == [
+        "isolate_compromised_device",
+        "preserve_evidence_and_report",
+    ]
 
 
-def test_sensitive_information_exposure_returns_only_the_protection_action() -> None:
+def test_sensitive_information_exposure_keeps_protection_and_evidence() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -418,11 +603,13 @@ def test_sensitive_information_exposure_returns_only_the_protection_action() -> 
 
     assert response.status_code == 200
     actions = response.json()["actions"]
-    assert len(actions) == 1
-    assert actions[0]["title"] == "금융회사 공식 채널에서 인증수단 조치하기"
+    assert [action["action_id"] for action in actions] == [
+        "protect_credentials",
+        "preserve_evidence_and_report",
+    ]
 
 
-def test_victimized_online_trade_returns_only_the_evidence_preservation_action() -> None:
+def test_victimized_trade_without_trade_state_returns_evidence_action() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -434,8 +621,9 @@ def test_victimized_online_trade_returns_only_the_evidence_preservation_action()
 
     assert response.status_code == 200
     actions = response.json()["actions"]
-    assert len(actions) == 1
-    assert actions[0]["title"] == "거래 증빙을 보존하고 신고를 준비하기"
+    assert [action["action_id"] for action in actions] == [
+        "preserve_evidence_and_report"
+    ]
 
 
 def test_qr_action_uses_smishing_guidance_and_118_step() -> None:
@@ -457,7 +645,7 @@ def test_qr_action_uses_smishing_guidance_and_118_step() -> None:
     )
 
 
-def test_loan_fee_request_uses_loan_guidance_on_the_single_priority_action() -> None:
+def test_loan_fee_request_uses_loan_guidance_without_inventing_link_action() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -469,9 +657,10 @@ def test_loan_fee_request_uses_loan_guidance_on_the_single_priority_action() -> 
 
     assert response.status_code == 200
     actions = response.json()["actions"]
-    assert len(actions) == 1
+    assert [action["action_id"] for action in actions] == [
+        "stop_suspicious_payment_request"
+    ]
     priority_action = actions[0]
-    assert priority_action["title"] == "링크·앱 사용을 멈추고 공식 번호로 확인하기"
     assert priority_action["sources"]
     assert all(
         "loan_fee" in source["action_topics"]

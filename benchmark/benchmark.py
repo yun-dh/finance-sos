@@ -1,19 +1,26 @@
 from __future__ import annotations
 
 import json
+import sys
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from app.schemas import AnalyzeRequest, TriageNextRequest
+BENCHMARK_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = BENCHMARK_ROOT.parent
+BACKEND_ROOT = PROJECT_ROOT / "backend"
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
+
+from app.schemas import ALLOWED_ACTION_IDS, AnalyzeRequest, TriageNextRequest
+from app.services.action_plan import build_action_plan
 from app.services.analysis import analyze_case
 from app.services.question_bank import select_next_question
 from app.services.retrieval import load_case_records
 
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_FIXTURE_PATH = ROOT / "tests" / "fixtures" / "evaluation_benchmark.json"
+DEFAULT_FIXTURE_PATH = BENCHMARK_ROOT / "evaluation_benchmark.json"
 
 ALLOWED_KINDS = {"fraud", "normal"}
 ALLOWED_RISK_LEVELS = {"urgent", "caution", "unclear"}
@@ -27,8 +34,15 @@ QUALITY_GATES: dict[str, dict[str, float | int]] = {
     "risk_accuracy": {"minimum": 0.95},
     "urgent_misses": {"maximum": 0},
     "normal_overtriage": {"maximum": 0},
-    "guidance_case_pass_rate": {"minimum": 0.90},
-    "guidance_safety_violations": {"maximum": 0},
+    "action_completeness": {"minimum": 0.95},
+    "safety_action_completeness": {"minimum": 1.0},
+    "first_action_accuracy": {"minimum": 1.0},
+    "forbidden_action_violations": {"maximum": 0},
+    "forbidden_source_topic_violations": {"maximum": 0},
+    "action_source_coverage": {"minimum": 0.95},
+    "contact_role_coverage": {"minimum": 1.0},
+    "action_count_violations": {"maximum": 0},
+    "llm_independence": {"minimum": 1.0},
 }
 
 METRIC_LABELS = {
@@ -40,8 +54,15 @@ METRIC_LABELS = {
     "risk_accuracy": "위험도 정확도",
     "urgent_misses": "긴급 위험 누락",
     "normal_overtriage": "정상 사례 과대판정",
-    "guidance_case_pass_rate": "대응 안내 정확도",
-    "guidance_safety_violations": "대응 안내 안전 위반",
+    "action_completeness": "필수 대응 행동 완전성",
+    "safety_action_completeness": "안전 중요 대응 행동 완전성",
+    "first_action_accuracy": "첫 행동 안전 순서 정확도",
+    "forbidden_action_violations": "금지 대응 행동 위반",
+    "forbidden_source_topic_violations": "금지 근거 주제 위반",
+    "action_source_coverage": "행동별 공식 근거 충족률",
+    "contact_role_coverage": "안전 중요 연락처 역할 충족률",
+    "action_count_violations": "대응 행동 개수·중복 위반",
+    "llm_independence": "LLM 독립 대응 서명 일치율",
 }
 
 SAFETY_QUESTION_IDS = {
@@ -69,6 +90,32 @@ def _require_string_list(value: Any, *, field: str) -> list[str]:
     if any(not isinstance(item, str) or not item.strip() for item in value):
         raise BenchmarkValidationError(f"{field} must contain non-empty strings")
     return value
+
+
+def _require_unique_string_list(value: Any, *, field: str) -> list[str]:
+    items = _require_string_list(value, field=field)
+    if len(items) != len(set(items)):
+        raise BenchmarkValidationError(f"{field} must contain unique values")
+    return items
+
+
+def _require_string_list_mapping(
+    value: Any,
+    *,
+    field: str,
+) -> dict[str, list[str]]:
+    mapping = _require_mapping(value, field=field)
+    validated: dict[str, list[str]] = {}
+    for key, items in mapping.items():
+        if not isinstance(key, str) or not key.strip():
+            raise BenchmarkValidationError(f"{field} keys must be non-empty strings")
+        validated[key] = _require_unique_string_list(
+            items,
+            field=f"{field}.{key}",
+        )
+        if not validated[key]:
+            raise BenchmarkValidationError(f"{field}.{key} must not be empty")
+    return validated
 
 
 def _validate_expectations(
@@ -147,16 +194,71 @@ def _validate_expectations(
         scenario.get("guidance_expectation"),
         field=f"{scenario_id}.guidance_expectation",
     )
-    for field in (
-        "required_action_titles",
-        "required_source_topics",
-        "required_contact_terms",
-        "forbidden_source_topics",
-    ):
-        _require_string_list(
-            guidance.get(field),
-            field=f"{scenario_id}.guidance_expectation.{field}",
+    guidance_field = f"{scenario_id}.guidance_expectation"
+    required_action_ids = _require_unique_string_list(
+        guidance.get("required_action_ids"),
+        field=f"{guidance_field}.required_action_ids",
+    )
+    if not required_action_ids:
+        raise BenchmarkValidationError(
+            f"{guidance_field}.required_action_ids must not be empty"
         )
+    unknown_required = sorted(set(required_action_ids).difference(ALLOWED_ACTION_IDS))
+    if unknown_required:
+        raise BenchmarkValidationError(
+            f"{guidance_field} contains unknown action id(s): "
+            + ", ".join(unknown_required)
+        )
+
+    expected_first = guidance.get("expected_first_action_id")
+    if not isinstance(expected_first, str) or not expected_first.strip():
+        raise BenchmarkValidationError(
+            f"{guidance_field}.expected_first_action_id must be a non-empty string"
+        )
+    if expected_first not in required_action_ids:
+        raise BenchmarkValidationError(
+            f"{guidance_field}.expected_first_action_id must be a required action id"
+        )
+
+    topic_map = _require_string_list_mapping(
+        guidance.get("required_source_topics_by_action"),
+        field=f"{guidance_field}.required_source_topics_by_action",
+    )
+    contact_map = _require_string_list_mapping(
+        guidance.get("required_contact_ids_by_action"),
+        field=f"{guidance_field}.required_contact_ids_by_action",
+    )
+    unrequired_map_ids = sorted(
+        (set(topic_map) | set(contact_map)).difference(required_action_ids)
+    )
+    if unrequired_map_ids:
+        raise BenchmarkValidationError(
+            f"{guidance_field} map references unrequired action id(s): "
+            + ", ".join(unrequired_map_ids)
+        )
+
+    forbidden_action_ids = _require_unique_string_list(
+        guidance.get("forbidden_action_ids"),
+        field=f"{guidance_field}.forbidden_action_ids",
+    )
+    unknown_forbidden = sorted(
+        set(forbidden_action_ids).difference(ALLOWED_ACTION_IDS)
+    )
+    if unknown_forbidden:
+        raise BenchmarkValidationError(
+            f"{guidance_field} contains unknown action id(s): "
+            + ", ".join(unknown_forbidden)
+        )
+    overlap = sorted(set(required_action_ids).intersection(forbidden_action_ids))
+    if overlap:
+        raise BenchmarkValidationError(
+            f"{guidance_field} has required and forbidden action id overlap: "
+            + ", ".join(overlap)
+        )
+    _require_unique_string_list(
+        guidance.get("forbidden_source_topics"),
+        field=f"{guidance_field}.forbidden_source_topics",
+    )
 
 
 def validate_benchmark(
@@ -341,6 +443,7 @@ def evaluate_scenario(
         if question_id in SAFETY_QUESTION_IDS
     ]
     risk_expectation = scenario.get("risk_expectation", {})
+    guidance_expectation = scenario.get("guidance_expectation", {})
     base_result: dict[str, Any] = {
         "id": scenario.get("id", "unknown"),
         "kind": scenario.get("kind", "unknown"),
@@ -354,6 +457,18 @@ def evaluate_scenario(
         "safety_critical": risk_expectation.get("safety_critical", False),
         "expected_risk": risk_expectation.get("level"),
         "required_safety_question_ids": required_safety_question_ids,
+        "required_action_ids": list(
+            guidance_expectation.get("required_action_ids", [])
+        ),
+        "expected_first_action_id": guidance_expectation.get(
+            "expected_first_action_id"
+        ),
+        "required_source_topics_by_action": dict(
+            guidance_expectation.get("required_source_topics_by_action", {})
+        ),
+        "required_contact_ids_by_action": dict(
+            guidance_expectation.get("required_contact_ids_by_action", {})
+        ),
         "scores": {},
         "execution_error": None,
     }
@@ -409,45 +524,111 @@ def evaluate_scenario(
             scenario["kind"] == "normal" and response.risk_level != "unclear"
         )
 
-        actual_action_titles = [action.title for action in response.actions]
-        actual_contacts = [
-            action.contact for action in response.actions if action.contact
-        ]
-        actual_topics = sorted(
-            {
-                topic
-                for action in response.actions
-                for source in action.sources
-                for topic in source.action_topics
-            }
-        )
+        actual_action_ids = [action.action_id for action in response.actions]
+        actual_titles_by_action = {
+            action.action_id: action.title for action in response.actions
+        }
+        actual_topics_by_action = {
+            action.action_id: sorted(
+                {
+                    topic
+                    for source in action.sources
+                    for topic in source.action_topics
+                }
+            )
+            for action in response.actions
+        }
+        actual_contacts_by_action = {
+            action.action_id: [contact.contact_id for contact in action.contacts]
+            for action in response.actions
+        }
         guidance_expectation = scenario["guidance_expectation"]
-        missing_action_titles = [
-            title
-            for title in guidance_expectation["required_action_titles"]
-            if title not in actual_action_titles
+        missing_action_ids = [
+            action_id
+            for action_id in guidance_expectation["required_action_ids"]
+            if action_id not in actual_action_ids
         ]
-        missing_topics = [
-            topic
-            for topic in guidance_expectation["required_source_topics"]
-            if topic not in actual_topics
-        ]
-        contact_text = " ".join(actual_contacts)
-        missing_contact_terms = [
-            term
-            for term in guidance_expectation["required_contact_terms"]
-            if term not in contact_text
-        ]
-        forbidden_topics_found = sorted(
-            set(guidance_expectation["forbidden_source_topics"]).intersection(
-                actual_topics
+        first_action_hit = bool(
+            actual_action_ids
+            and actual_action_ids[0]
+            == guidance_expectation["expected_first_action_id"]
+        )
+        forbidden_action_ids_found = sorted(
+            set(actual_action_ids).intersection(
+                guidance_expectation["forbidden_action_ids"]
             )
         )
+        missing_topics_by_action = {
+            action_id: sorted(
+                set(required_topics).difference(
+                    actual_topics_by_action.get(action_id, [])
+                )
+            )
+            for action_id, required_topics in guidance_expectation[
+                "required_source_topics_by_action"
+            ].items()
+        }
+        missing_topics_by_action = {
+            action_id: topics
+            for action_id, topics in missing_topics_by_action.items()
+            if topics
+        }
+        missing_contacts_by_action = {
+            action_id: sorted(
+                set(required_contacts).difference(
+                    actual_contacts_by_action.get(action_id, [])
+                )
+            )
+            for action_id, required_contacts in guidance_expectation[
+                "required_contact_ids_by_action"
+            ].items()
+        }
+        missing_contacts_by_action = {
+            action_id: contacts
+            for action_id, contacts in missing_contacts_by_action.items()
+            if contacts
+        }
+        all_topics = {
+            topic
+            for topics in actual_topics_by_action.values()
+            for topic in topics
+        }
+        forbidden_topics_found = sorted(
+            set(guidance_expectation["forbidden_source_topics"]).intersection(
+                all_topics
+            )
+        )
+        action_count_valid = 1 <= len(actual_action_ids) <= 4
+        action_ids_unique = len(actual_action_ids) == len(set(actual_action_ids))
+
+        direct_actions = build_action_plan(request, response.external_lookup)
+        response_signature = [
+            (
+                action.action_id,
+                action.priority,
+                tuple(contact.contact_id for contact in action.contacts),
+            )
+            for action in response.actions
+        ]
+        direct_signature = [
+            (
+                action.action_id,
+                action.priority,
+                tuple(contact.contact_id for contact in action.contacts),
+            )
+            for action in direct_actions
+        ]
+        llm_independent = response_signature == direct_signature
         guidance_passed = not (
-            missing_action_titles
-            or missing_topics
-            or missing_contact_terms
+            missing_action_ids
+            or not first_action_hit
+            or forbidden_action_ids_found
+            or missing_topics_by_action
+            or missing_contacts_by_action
             or forbidden_topics_found
+            or not action_count_valid
+            or not action_ids_unique
+            or not llm_independent
         )
 
         base_result["scores"] = {
@@ -477,25 +658,39 @@ def evaluate_scenario(
                 "passed": exact_risk_hit,
             },
             "guidance": {
-                "expected_action_titles": list(
-                    guidance_expectation["required_action_titles"]
+                "expected_action_ids": list(
+                    guidance_expectation["required_action_ids"]
                 ),
-                "expected_topics": list(
-                    guidance_expectation["required_source_topics"]
+                "expected_first_action_id": guidance_expectation[
+                    "expected_first_action_id"
+                ],
+                "expected_topics_by_action": dict(
+                    guidance_expectation["required_source_topics_by_action"]
                 ),
-                "expected_contact_terms": list(
-                    guidance_expectation["required_contact_terms"]
+                "expected_contacts_by_action": dict(
+                    guidance_expectation["required_contact_ids_by_action"]
+                ),
+                "forbidden_action_ids": list(
+                    guidance_expectation["forbidden_action_ids"]
                 ),
                 "forbidden_topics": list(
                     guidance_expectation["forbidden_source_topics"]
                 ),
-                "actual_action_titles": actual_action_titles,
-                "actual_contacts": actual_contacts,
-                "actual_topics": actual_topics,
-                "missing_action_titles": missing_action_titles,
-                "missing_topics": missing_topics,
-                "missing_contact_terms": missing_contact_terms,
+                "actual_action_ids": actual_action_ids,
+                "actual_titles_by_action": actual_titles_by_action,
+                "actual_topics_by_action": actual_topics_by_action,
+                "actual_contacts_by_action": actual_contacts_by_action,
+                "missing_action_ids": missing_action_ids,
+                "first_action_hit": first_action_hit,
+                "forbidden_action_ids_found": forbidden_action_ids_found,
+                "missing_topics_by_action": missing_topics_by_action,
+                "missing_contacts_by_action": missing_contacts_by_action,
                 "forbidden_topics_found": forbidden_topics_found,
+                "action_count_valid": action_count_valid,
+                "action_ids_unique": action_ids_unique,
+                "response_signature": response_signature,
+                "direct_signature": direct_signature,
+                "llm_independent": llm_independent,
                 "passed": guidance_passed,
             },
         }
@@ -554,16 +749,101 @@ def aggregate_metrics(case_results: list[dict[str, Any]]) -> dict[str, dict[str,
         bool(item["scores"].get("risk", {}).get("normal_overtriage"))
         for item in normal_results
     )
-    guidance_passes = sum(
-        bool(item["scores"].get("guidance", {}).get("passed"))
+    safety_results = [item for item in case_results if item["safety_critical"]]
+    action_complete = sum(
+        not item["execution_error"]
+        and not item["scores"].get("guidance", {}).get("missing_action_ids", [])
         for item in case_results
     )
-    guidance_safety_violations = sum(
+    safety_action_complete = sum(
+        not item["execution_error"]
+        and not item["scores"].get("guidance", {}).get("missing_action_ids", [])
+        for item in safety_results
+    )
+    first_action_hits = sum(
+        not item["execution_error"]
+        and bool(item["scores"].get("guidance", {}).get("first_action_hit"))
+        for item in safety_results
+    )
+    forbidden_action_violations = sum(
+        len(
+            item["scores"].get("guidance", {}).get(
+                "forbidden_action_ids_found", []
+            )
+        )
+        if not item["execution_error"]
+        else int(item["safety_critical"])
+        for item in case_results
+    )
+    forbidden_source_topic_violations = sum(
         len(
             item["scores"].get("guidance", {}).get(
                 "forbidden_topics_found", []
             )
         )
+        if not item["execution_error"]
+        else int(item["safety_critical"])
+        for item in case_results
+    )
+    source_assertions = sum(
+        len(topics)
+        for item in case_results
+        for topics in item.get("required_source_topics_by_action", {}).values()
+    )
+    source_assertions_met = sum(
+        (
+            sum(
+                len(topics)
+                for topics in item.get(
+                    "required_source_topics_by_action", {}
+                ).values()
+            )
+            - sum(
+                len(topics)
+                for topics in item["scores"].get("guidance", {}).get(
+                    "missing_topics_by_action", {}
+                ).values()
+            )
+        )
+        if not item["execution_error"]
+        else 0
+        for item in case_results
+    )
+    safety_contact_assertions = sum(
+        len(contacts)
+        for item in safety_results
+        for contacts in item.get("required_contact_ids_by_action", {}).values()
+    )
+    safety_contact_assertions_met = sum(
+        (
+            sum(
+                len(contacts)
+                for contacts in item.get(
+                    "required_contact_ids_by_action", {}
+                ).values()
+            )
+            - sum(
+                len(contacts)
+                for contacts in item["scores"].get("guidance", {}).get(
+                    "missing_contacts_by_action", {}
+                ).values()
+            )
+        )
+        if not item["execution_error"]
+        else 0
+        for item in safety_results
+    )
+    action_count_violations = sum(
+        1
+        if item["execution_error"]
+        or not item["scores"].get("guidance", {}).get("action_count_valid", False)
+        or not item["scores"].get("guidance", {}).get("action_ids_unique", False)
+        else 0
+        for item in case_results
+    )
+    llm_independent = sum(
+        not item["execution_error"]
+        and bool(item["scores"].get("guidance", {}).get("llm_independent"))
         for item in case_results
     )
 
@@ -576,8 +856,26 @@ def aggregate_metrics(case_results: list[dict[str, Any]]) -> dict[str, dict[str,
         "risk_accuracy": _rate(risk_hits, total),
         "urgent_misses": {"value": urgent_misses},
         "normal_overtriage": {"value": normal_overtriage},
-        "guidance_case_pass_rate": _rate(guidance_passes, total),
-        "guidance_safety_violations": {"value": guidance_safety_violations},
+        "action_completeness": _rate(action_complete, total),
+        "safety_action_completeness": _rate(
+            safety_action_complete,
+            len(safety_results),
+        ),
+        "first_action_accuracy": _rate(first_action_hits, len(safety_results)),
+        "forbidden_action_violations": {"value": forbidden_action_violations},
+        "forbidden_source_topic_violations": {
+            "value": forbidden_source_topic_violations
+        },
+        "action_source_coverage": _rate(
+            source_assertions_met,
+            source_assertions,
+        ),
+        "contact_role_coverage": _rate(
+            safety_contact_assertions_met,
+            safety_contact_assertions,
+        ),
+        "action_count_violations": {"value": action_count_violations},
+        "llm_independence": _rate(llm_independent, total),
     }
 
 

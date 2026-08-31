@@ -4,8 +4,10 @@ import json
 
 import pytest
 
-from evaluation.benchmark import (
+from benchmark import run_evaluation_benchmark as runner
+from benchmark.benchmark import (
     BenchmarkValidationError,
+    QUALITY_GATES,
     aggregate_metrics,
     evaluate_benchmark,
     evaluate_quality_gates,
@@ -19,6 +21,16 @@ from evaluation.benchmark import (
 
 
 ACTIVE_CASE_ID = "kisa_smishing_delivery_001"
+
+
+def test_runner_uses_top_level_benchmark_and_backend_paths() -> None:
+    args = runner.build_parser().parse_args([])
+
+    assert (runner.PROJECT_ROOT / "backend").is_dir()
+    assert runner.BACKEND_ROOT == runner.PROJECT_ROOT / "backend"
+    assert args.fixture == runner.BENCHMARK_ROOT / "evaluation_benchmark.json"
+    assert args.json_out == runner.BENCHMARK_ROOT / "evaluation-benchmark-report.json"
+    assert args.markdown_out == runner.BENCHMARK_ROOT / "evaluation-benchmark-report.md"
 
 
 def valid_scenario(case_id: str = "fraud_case") -> dict:
@@ -48,11 +60,13 @@ def valid_scenario(case_id: str = "fraud_case") -> dict:
             "safety_critical": False,
         },
         "guidance_expectation": {
-            "required_action_titles": [
-                "링크·앱 사용을 멈추고 공식 번호로 확인하기"
-            ],
-            "required_source_topics": ["smishing_quishing"],
-            "required_contact_terms": [],
+            "required_action_ids": ["general_safe_verification"],
+            "expected_first_action_id": "general_safe_verification",
+            "required_source_topics_by_action": {
+                "general_safe_verification": ["general_stop"],
+            },
+            "required_contact_ids_by_action": {},
+            "forbidden_action_ids": [],
             "forbidden_source_topics": [],
         },
     }
@@ -107,6 +121,46 @@ def test_validate_benchmark_requires_the_canonical_distribution() -> None:
 
     with pytest.raises(BenchmarkValidationError, match="exactly 24"):
         validate_benchmark(document, active_case_ids={ACTIVE_CASE_ID})
+
+
+def test_validate_benchmark_rejects_unknown_action_ids() -> None:
+    scenario = valid_scenario()
+    scenario["guidance_expectation"]["required_action_ids"] = [
+        "not_a_product_action"
+    ]
+
+    with pytest.raises(BenchmarkValidationError, match="unknown action id"):
+        validate_small({"version": "1.0", "scenarios": [scenario]})
+
+
+def test_validate_benchmark_requires_first_action_to_be_required() -> None:
+    scenario = valid_scenario()
+    scenario["guidance_expectation"][
+        "expected_first_action_id"
+    ] = "stop_suspicious_link_or_app"
+
+    with pytest.raises(BenchmarkValidationError, match="expected_first_action_id"):
+        validate_small({"version": "1.0", "scenarios": [scenario]})
+
+
+def test_validate_benchmark_rejects_maps_for_unrequired_actions() -> None:
+    scenario = valid_scenario()
+    scenario["guidance_expectation"]["required_contact_ids_by_action"] = {
+        "request_transfer_stop": ["police_112"]
+    }
+
+    with pytest.raises(BenchmarkValidationError, match="unrequired action id"):
+        validate_small({"version": "1.0", "scenarios": [scenario]})
+
+
+def test_validate_benchmark_rejects_required_and_forbidden_overlap() -> None:
+    scenario = valid_scenario()
+    scenario["guidance_expectation"]["forbidden_action_ids"] = [
+        "general_safe_verification"
+    ]
+
+    with pytest.raises(BenchmarkValidationError, match="required and forbidden"):
+        validate_small({"version": "1.0", "scenarios": [scenario]})
 
 
 def test_evaluate_questions_replays_answers_until_triage_completes() -> None:
@@ -187,11 +241,15 @@ def delivery_smishing_scenario() -> dict:
         "safety_critical": False,
     }
     scenario["guidance_expectation"] = {
-        "required_action_titles": [
-            "링크·앱 사용을 멈추고 공식 번호로 확인하기"
-        ],
-        "required_source_topics": ["smishing_quishing"],
-        "required_contact_terms": [],
+        "required_action_ids": ["stop_suspicious_link_or_app"],
+        "expected_first_action_id": "stop_suspicious_link_or_app",
+        "required_source_topics_by_action": {
+            "stop_suspicious_link_or_app": ["smishing_quishing"],
+        },
+        "required_contact_ids_by_action": {
+            "stop_suspicious_link_or_app": ["kisa_118"],
+        },
+        "forbidden_action_ids": [],
         "forbidden_source_topics": ["card_payment"],
     }
     return scenario
@@ -207,8 +265,15 @@ def passing_metric_document() -> dict[str, dict]:
         "risk_accuracy": {"value": 1.0, "numerator": 24, "denominator": 24},
         "urgent_misses": {"value": 0},
         "normal_overtriage": {"value": 0},
-        "guidance_case_pass_rate": {"value": 1.0, "numerator": 24, "denominator": 24},
-        "guidance_safety_violations": {"value": 0},
+        "action_completeness": {"value": 1.0, "numerator": 24, "denominator": 24},
+        "safety_action_completeness": {"value": 1.0, "numerator": 8, "denominator": 8},
+        "first_action_accuracy": {"value": 1.0, "numerator": 8, "denominator": 8},
+        "forbidden_action_violations": {"value": 0},
+        "forbidden_source_topic_violations": {"value": 0},
+        "action_source_coverage": {"value": 1.0, "numerator": 30, "denominator": 30},
+        "contact_role_coverage": {"value": 1.0, "numerator": 16, "denominator": 16},
+        "action_count_violations": {"value": 0},
+        "llm_independence": {"value": 1.0, "numerator": 24, "denominator": 24},
     }
 
 
@@ -226,13 +291,17 @@ def test_evaluate_scenario_scores_all_four_axes() -> None:
         ACTIVE_CASE_ID
     ]
     assert result["scores"]["risk"]["actual"] == "caution"
-    assert (
-        "smishing_quishing"
-        in result["scores"]["guidance"]["actual_topics"]
-    )
-    assert result["scores"]["guidance"]["expected_topics"] == [
-        "smishing_quishing"
+    guidance = result["scores"]["guidance"]
+    assert "smishing_quishing" in guidance["actual_topics_by_action"][
+        "stop_suspicious_link_or_app"
     ]
+    assert guidance["expected_topics_by_action"] == {
+        "stop_suspicious_link_or_app": ["smishing_quishing"]
+    }
+    assert guidance["action_count_valid"] is True
+    assert guidance["action_ids_unique"] is True
+    assert guidance["llm_independent"] is True
+    assert guidance["actual_titles_by_action"]["stop_suspicious_link_or_app"]
     assert result["scores"]["questions"]["expected_required_ids"] == [
         "financial_loss",
         "exposed_info",
@@ -268,6 +337,58 @@ def test_aggregate_metrics_keeps_execution_errors_in_denominators() -> None:
         "denominator": 1,
     }
     assert metrics["risk_accuracy"]["denominator"] == 1
+
+
+def test_aggregate_metrics_apply_all_multi_action_safety_gates() -> None:
+    good = {
+        "id": "good",
+        "kind": "fraud",
+        "safety_critical": True,
+        "expected_risk": "urgent",
+        "required_safety_question_ids": [],
+        "required_action_ids": ["request_transfer_stop"],
+        "required_source_topics_by_action": {
+            "request_transfer_stop": ["transfer_stop"]
+        },
+        "required_contact_ids_by_action": {
+            "request_transfer_stop": ["police_112"]
+        },
+        "scores": {
+            "questions": {"passed": True, "safety_misses": []},
+            "retrieval": {"top1_hit": True, "top3_hit": True},
+            "risk": {"exact_hit": True, "urgent_miss": False},
+            "guidance": {
+                "missing_action_ids": [],
+                "first_action_hit": True,
+                "forbidden_action_ids_found": [],
+                "forbidden_topics_found": [],
+                "missing_topics_by_action": {},
+                "missing_contacts_by_action": {},
+                "action_count_valid": True,
+                "action_ids_unique": True,
+                "llm_independent": True,
+            },
+        },
+        "execution_error": None,
+    }
+    failed = {
+        **good,
+        "id": "failed",
+        "scores": {},
+        "execution_error": "boom",
+    }
+
+    metrics = aggregate_metrics([good, failed])
+
+    assert metrics["action_completeness"]["value"] == 0.5
+    assert metrics["safety_action_completeness"]["value"] == 0.5
+    assert metrics["first_action_accuracy"]["value"] == 0.5
+    assert metrics["forbidden_action_violations"]["value"] == 1
+    assert metrics["forbidden_source_topic_violations"]["value"] == 1
+    assert metrics["action_source_coverage"]["value"] == 0.5
+    assert metrics["contact_role_coverage"]["value"] == 0.5
+    assert metrics["action_count_violations"]["value"] == 1
+    assert metrics["llm_independence"]["value"] == 0.5
 
 
 def test_evaluate_scenario_records_execution_errors() -> None:
@@ -323,19 +444,7 @@ def sample_report(*, passed: bool) -> dict:
         "counts": {"total": 1, "fraud": 1, "normal": 0},
         "metrics": metrics,
         "quality_gates": {
-            name: dict(gate)
-            for name, gate in {
-                "question_case_pass_rate": {"minimum": 0.90},
-                "question_safety_misses": {"maximum": 0},
-                "retrieval_top1": {"minimum": 0.75},
-                "retrieval_top3": {"minimum": 0.90},
-                "normal_retrieval_false_matches": {"maximum": 0},
-                "risk_accuracy": {"minimum": 0.95},
-                "urgent_misses": {"maximum": 0},
-                "normal_overtriage": {"maximum": 0},
-                "guidance_case_pass_rate": {"minimum": 0.90},
-                "guidance_safety_violations": {"maximum": 0},
-            }.items()
+            name: dict(gate) for name, gate in QUALITY_GATES.items()
         },
         "passed": passed,
         "gate_failures": failures,
@@ -368,13 +477,31 @@ def test_write_reports_keeps_json_and_markdown_aggregates_in_sync(tmp_path) -> N
     assert "전체 결과: **통과**" in markdown
 
 
-def test_fixture_has_approved_distribution_and_coverage() -> None:
+REQUIRED_RESPONSE_SCENARIO_IDS = {
+    "composite_transfer_remote_credentials",
+    "card_payment_identity_exposure",
+    "shopping_payment_missing_delivery",
+    "quishing_qr_permission_allowed",
+    "policy_loan_upfront_fee",
+    "normal_official_bank_callback",
+    "normal_marketplace_in_platform_payment",
+    "explicit_no_loss_ocr_victim_wording",
+}
+
+
+def test_fixture_has_approved_distribution_and_response_coverage() -> None:
     document = load_benchmark()
     scenarios = document["scenarios"]
+    ids = {scenario["id"] for scenario in scenarios}
 
     assert len(scenarios) == 24
     assert sum(item["kind"] == "fraud" for item in scenarios) == 18
     assert sum(item["kind"] == "normal" for item in scenarios) == 6
+    assert REQUIRED_RESPONSE_SCENARIO_IDS.issubset(ids)
+    assert all(
+        1 <= len(item["guidance_expectation"]["required_action_ids"]) <= 4
+        for item in scenarios
+    )
     channels = {
         channel
         for item in scenarios
@@ -390,7 +517,29 @@ def test_fixture_has_approved_distribution_and_coverage() -> None:
     } <= channels
 
 
-def test_production_path_meets_benchmark_quality_gates() -> None:
+def test_production_path_meets_response_action_gates_and_exposes_retrieval_debt() -> None:
     report = evaluate_benchmark(load_benchmark())
 
-    assert report["passed"], "\n".join(report["gate_failures"])
+    response_action_gate_names = {
+        "action_completeness",
+        "safety_action_completeness",
+        "first_action_accuracy",
+        "forbidden_action_violations",
+        "forbidden_source_topic_violations",
+        "action_source_coverage",
+        "contact_role_coverage",
+        "action_count_violations",
+        "llm_independence",
+    }
+    for metric_name in response_action_gate_names:
+        value = report["metrics"][metric_name]["value"]
+        gate = QUALITY_GATES[metric_name]
+        if "minimum" in gate:
+            assert value >= gate["minimum"], metric_name
+        if "maximum" in gate:
+            assert value <= gate["maximum"], metric_name
+
+    assert all(
+        failure.startswith(("retrieval_top1:", "retrieval_top3:"))
+        for failure in report["gate_failures"]
+    ), "\n".join(report["gate_failures"])

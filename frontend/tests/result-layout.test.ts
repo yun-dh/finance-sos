@@ -28,3 +28,21 @@ test('피해 등록 탭이 열리면 분석 결과 패널은 숨겨진다', () =
   assert.match(analysisPanel, /hidden=\{situation === 'victimized' && activeTab !== 'analysis'\}/)
   assert.doesNotMatch(analysisPanel, /display: 'flex'/)
 })
+
+test('대응 카드는 안정 ID와 접근성 상태를 사용한다', () => {
+  const source = readFileSync(resolve(process.cwd(), 'app/page.tsx'), 'utf8')
+
+  assert.match(source, /key=\{action\.action_id\}/)
+  assert.match(source, /aria-expanded=\{expandedActionIds\.has\(action\.action_id\)\}/)
+  assert.match(source, /aria-controls=\{`action-details-\$\{action\.action_id\}`\}/)
+  assert.match(source, /가장 먼저/)
+  assert.match(source, /바로 이어서/)
+  assert.match(source, /확인·준비/)
+})
+
+test('분석 오류 화면은 공통 안전 안내임을 명시한다', () => {
+  const source = readFileSync(resolve(process.cwd(), 'app/page.tsx'), 'utf8')
+
+  assert.match(source, /분석을 완료하지 못했어요/)
+  assert.match(source, /개인화된 분석 결과가 아닌 공통 안전 안내/)
+})

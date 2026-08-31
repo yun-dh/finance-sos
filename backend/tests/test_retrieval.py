@@ -245,7 +245,7 @@ def test_guidance_search_filters_by_topic_and_situation(tmp_path) -> None:
     assert [result.document_id for result in results] == ["malware"]
 
 
-def test_guidance_search_uses_general_stop_only_when_specific_topic_is_missing(tmp_path) -> None:
+def test_guidance_search_does_not_substitute_general_for_a_specific_topic(tmp_path) -> None:
     write_guidance_fixture(
         tmp_path,
         document_id="general",
@@ -260,7 +260,7 @@ def test_guidance_search_uses_general_stop_only_when_specific_topic_is_missing(t
         situation="suspicious",
     )
 
-    assert results[0].document_id == "general"
+    assert results == []
 
 
 def test_legacy_unfiltered_search_keeps_tfidf_similarity_semantics(tmp_path) -> None:
