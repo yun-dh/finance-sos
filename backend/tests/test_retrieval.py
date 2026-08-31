@@ -6,9 +6,11 @@ from app.schemas import AnalyzeRequest
 from app.services.case_profile import CaseProfile
 from app.services import retrieval as retrieval_module
 from app.services.retrieval import (
+    CaseRetriever,
     KnowledgeRetriever,
     build_guidance_query,
     build_retrieval_query,
+    case_profile_for,
     guidance_topics_for,
 )
 
@@ -140,6 +142,25 @@ def test_case_retriever_rejects_a_conflicting_fraud_family_even_with_strong_feat
     )
 
     assert results == []
+
+
+def test_retriever_returns_loan_repayment_case_for_law_enforcement_impersonation() -> None:
+    request = AnalyzeRequest(
+        situation="suspicious",
+        channels=["phone"],
+        answers={
+            "caller_claim": "law_enforcement",
+            "requested_action": ["loan_repayment", "info_or_code"],
+        },
+    )
+
+    results = CaseRetriever().search(
+        request,
+        query_profile=case_profile_for(request),
+    )
+
+    assert results
+    assert results[0].case_id == "police_loan_impersonation_001"
 
 
 def test_retriever_returns_matching_official_document(tmp_path) -> None:

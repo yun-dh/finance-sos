@@ -309,13 +309,6 @@ function deriveResult(situation: SituationType, answers: Answers): 'urgent' | 'c
   return 'unclear'
 }
 
-const ANALYSIS_STEPS = [
-  '입력 자료 정리 중',
-  '의심 신호 확인 중',
-  '유사 사례 비교 중',
-  '대응 방법 정리 중',
-]
-
 const MAX_UPLOAD_FILES = 5
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png']
 
@@ -1361,9 +1354,7 @@ function ExternalLookupConsentScreen({
 
 
 // ─── Analyzing Screen ─────────────────────────────────────────────────────────
-function AnalyzingScreen({ complete }: { complete: boolean }) {
-  const step = complete ? ANALYSIS_STEPS.length : 0
-
+function AnalyzingScreen() {
   return (
     <PageShell>
       <div style={{
@@ -1395,76 +1386,6 @@ function AnalyzingScreen({ complete }: { complete: boolean }) {
           잠시만 기다려 주세요.
         </p>
 
-        {/* Steps */}
-        <div style={{
-          textAlign: 'left',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 0,
-          border: '1px solid #E2E8F0',
-          borderRadius: 14,
-          overflow: 'hidden',
-          backgroundColor: '#FFFFFF',
-        }}>
-          {ANALYSIS_STEPS.map((s, i) => {
-            const done = i < step
-            const active = i === step
-            return (
-              <div
-                key={s}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 16,
-                  padding: '18px 24px',
-                  borderBottom: i < ANALYSIS_STEPS.length - 1 ? '1px solid #F1F5F9' : 'none',
-                  backgroundColor: active ? '#F0F7FF' : '#FFFFFF',
-                  transition: 'background-color 0.3s',
-                }}
-              >
-                <div style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  flexShrink: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: done ? '#1B4FD8' : active ? '#EEF3FF' : '#F8FAFC',
-                  border: active ? '2px solid #1B4FD8' : done ? 'none' : '2px solid #E2E8F0',
-                  transition: 'all 0.3s',
-                }}>
-                  {done ? (
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                      <path d="M3 8l4 4 6-7" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  ) : active ? (
-                    <div style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: '50%',
-                      backgroundColor: '#1B4FD8',
-                      animation: 'pulse 1s ease-in-out infinite',
-                    }} />
-                  ) : (
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#CBD5E1' }} />
-                  )}
-                </div>
-                <span style={{
-                  fontSize: 16,
-                  fontWeight: active ? 600 : done ? 500 : 400,
-                  color: done ? '#1B4FD8' : active ? '#0F1923' : '#94A3B8',
-                  transition: 'color 0.3s',
-                }}>
-                  {s}
-                </span>
-                {done && (
-                  <span style={{ marginLeft: 'auto', fontSize: 13, color: '#1B4FD8', fontWeight: 500 }}>완료</span>
-                )}
-              </div>
-            )
-          })}
-        </div>
 
         <style>{`@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }`}</style>
       </div>
@@ -2661,7 +2582,7 @@ export default function App() {
       />
     )
   }
-  if (screen === 'analyzing') return <AnalyzingScreen complete={!analysisPending} />
+      if (screen === 'analyzing') return <AnalyzingScreen />
   if (screen === 'results') return (
     <ResultsScreen
       situation={situation}

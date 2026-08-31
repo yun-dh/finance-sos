@@ -232,3 +232,20 @@ def test_rule_profile_identifies_off_platform_trade_payment() -> None:
 
     assert "online_trade_fraud" in profile.fraud_family
     assert "off_platform_payment" in profile.requested_actions
+
+
+def test_case_profile_uses_question_bank_answers_for_law_enforcement_loan_scam() -> None:
+    profile = case_profile_for(
+        AnalyzeRequest(
+            situation="suspicious",
+            channels=["phone"],
+            answers={
+                "caller_claim": "law_enforcement",
+                "requested_action": ["loan_repayment", "info_or_code"],
+            },
+        )
+    )
+
+    assert "institution_impersonation" in profile.fraud_family
+    assert "law_enforcement" in profile.impersonated_entity
+    assert "repay_loan" in profile.requested_actions
