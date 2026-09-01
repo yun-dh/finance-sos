@@ -115,6 +115,24 @@ def _load_question_definitions(path: str | Path) -> tuple[QuestionDefinition, ..
                 )
             )
 
+        # Every question must have a safe escape hatch for cases that do not
+        # fit the reviewed choices. Notes are carried separately from profile
+        # updates, so free text never becomes an unverified taxonomy value.
+        existing_ids = {option.id for option in options}
+        for option_id, label in (
+            ("not_applicable", "해당 없음"),
+            ("unknown", "잘 모르겠어요"),
+            ("free_description", "직접 설명하기"),
+        ):
+            if option_id not in existing_ids:
+                options.append(
+                    QuestionOptionDefinition(
+                        id=option_id,
+                        label=label,
+                        profile_updates={},
+                    )
+                )
+
         target_fields = _as_string_tuple(item.get("target_fields", []), field="target_fields")
         unknown_targets = set(target_fields).difference(CASE_PROFILE_FIELDS)
         if unknown_targets:

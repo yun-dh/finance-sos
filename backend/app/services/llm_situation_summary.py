@@ -57,10 +57,16 @@ def _summary_context(request: AnalyzeRequest) -> str:
     for key, value in request.answers.items():
         values = value if isinstance(value, list) else [value]
         answer_lines.append(f"{key}: {', '.join(str(item) for item in values)}")
+    note_lines = [
+        f"{key}: {value.strip()}"
+        for key, value in request.answer_notes.items()
+        if isinstance(value, str) and value.strip()
+    ]
     return "\n".join(
         part for part in (
             f"연락 경로: {', '.join(CHANNEL_LABELS.get(channel, channel) for channel in channels)}",
             "사용자 답변:\n" + "\n".join(answer_lines) if answer_lines else "",
+            "사용자 직접 설명:\n" + "\n".join(note_lines) if note_lines else "",
             "마스킹된 자료·직접입력:\n" + sanitize_profile_input(request) if sanitize_profile_input(request) else "",
         ) if part
     )[:5000]
