@@ -1418,8 +1418,11 @@ function ExternalLookupResults({
       }
       return { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', color: '#166534' }
     }
-    if (status === 'detected' || status === 'mentions_found') {
+    if (status === 'detected') {
       return { backgroundColor: '#FEF2F2', borderColor: '#FECACA', color: '#991B1B' }
+    }
+    if (status === 'mentions_found') {
+      return { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', color: '#78350F' }
     }
     if (status === 'unavailable') {
       return { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', color: '#78350F' }
@@ -1560,7 +1563,10 @@ function ExternalLookupResults({
               {result.status === 'mentions_found' && result.items.length > 0 && (
                 <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(148, 163, 184, 0.3)' }}>
                   <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#334155' }}>
-                    공개 검색 결과 {result.total}건 중 일부
+                    공개 검색에서 이 번호와 관련된 신고·주의 언급 {result.total}건을 찾았어요
+                  </p>
+                  <p style={{ margin: '0 0 10px', color: '#64748B', fontSize: 13, lineHeight: 1.55 }}>
+                    공개 글만으로 사기 번호라고 확정할 수는 없어요. 상대방 번호로 다시 연락하지 말고 기관 공식 홈페이지에서 대표번호를 직접 확인하세요.
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {result.items.map((item, itemIndex) => (

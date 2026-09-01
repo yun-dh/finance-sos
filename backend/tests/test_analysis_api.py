@@ -101,6 +101,40 @@ def test_analyze_returns_external_lookup_results_after_consent(monkeypatch) -> N
     assert captured["raw_ocr_text"] == ""
 
 
+def test_known_clean_url_with_no_other_risk_is_not_shown_as_a_warning(monkeypatch) -> None:
+    def fake_lookup(request, *, raw_ocr_text: str = "", client=None):
+        return ExternalLookup(
+            consented=True,
+            urls=[
+                ExternalURLResult(
+                    display_value="https://program.example/…",
+                    status="not_detected",
+                    provider="Google Web Risk",
+                )
+            ],
+        )
+
+    monkeypatch.setattr(analysis_service, "lookup_external_targets", fake_lookup)
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["web_qr"],
+            "answers": {"digital_action": ["link_clicked"]},
+            "additional_info": {"url": "https://program.example/notice"},
+            "external_lookup_consent": True,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "unclear"
+    assert body["summary"] == "알려진 위험 목록에서 발견되지 않았어요"
+    assert [action["action_id"] for action in body["actions"]] == [
+        "general_safe_verification"
+    ]
+
+
 def test_official_phone_without_other_risk_signals_does_not_raise_caution(monkeypatch) -> None:
     def fake_lookup(request, *, raw_ocr_text: str = "", client=None):
         return ExternalLookup(
@@ -132,6 +166,39 @@ def test_official_phone_without_other_risk_signals_does_not_raise_caution(monkey
     assert body["risk_level"] == "unclear"
     assert body["summary"] == "공식 대표번호와 일치해요"
     assert not any("전화로 연락" in signal["title"] for signal in body["signals"])
+
+
+def test_public_phone_mentions_do_not_raise_risk_level(monkeypatch) -> None:
+    def fake_lookup(request, *, raw_ocr_text: str = "", client=None):
+        return ExternalLookup(
+            consented=True,
+            phones=[
+                ExternalPhoneResult(
+                    display_value="070-****-1535",
+                    status="mentions_found",
+                    provider="NAVER API HUB",
+                    total=2,
+                )
+            ],
+        )
+
+    monkeypatch.setattr(analysis_service, "lookup_external_targets", fake_lookup)
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["phone"],
+            "additional_info": {"phone": "070-7739-1535"},
+            "external_lookup_consent": True,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "unclear"
+    assert [action["action_id"] for action in body["actions"]] == [
+        "verify_impersonated_entity"
+    ]
 
 
 def test_analyze_does_not_return_external_lookup_when_consent_is_missing() -> None:

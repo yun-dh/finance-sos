@@ -61,7 +61,7 @@ class LookupTargets:
 @dataclass(frozen=True)
 class TrustedFinancialDomain:
     domain: str
-    organization: str
+    organizations: tuple[str, ...]
     phone_numbers: tuple[str, ...]
 
 
@@ -72,31 +72,51 @@ class OfficialCustomerServiceNumber:
     source_url: str
 
 
+def _is_valid_domain(value: str) -> bool:
+    labels = value.split(".")
+    return (
+        len(labels) >= 2
+        and all(
+            label
+            and len(label) <= 63
+            and label[0].isalnum()
+            and label[-1].isalnum()
+            and all(character.isalnum() or character == "-" for character in label)
+            for label in labels
+        )
+    )
+
+
 @lru_cache(maxsize=1)
-def _load_trusted_financial_domains() -> dict[str, TrustedFinancialDomain]:
+def _load_trusted_financial_domains() -> dict[str, tuple[TrustedFinancialDomain, ...]]:
     try:
         raw_records = json.loads(TRUSTED_FINANCIAL_DOMAINS_PATH.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
 
-    records: dict[str, TrustedFinancialDomain] = {}
+    grouped: dict[str, list[TrustedFinancialDomain]] = {}
     for raw_record in raw_records:
         if not isinstance(raw_record, dict):
             continue
         domain = str(raw_record.get("domain", "")).strip().lower()
         organization = str(raw_record.get("organization", "")).strip()
-        if domain and organization:
+        if domain and organization and _is_valid_domain(domain):
             phone_numbers = tuple(
                 normalized
                 for value in raw_record.get("phone_numbers", [])
                 if isinstance(value, str) and (normalized := _normalize_phone(value))
             )
-            records[domain] = TrustedFinancialDomain(
-                domain=domain,
-                organization=organization,
-                phone_numbers=phone_numbers,
+            grouped.setdefault(domain, []).append(
+                TrustedFinancialDomain(
+                    domain=domain,
+                    organizations=(organization,),
+                    phone_numbers=phone_numbers,
+                )
             )
-    return records
+    return {
+        domain: tuple(records)
+        for domain, records in grouped.items()
+    }
 
 
 @lru_cache(maxsize=1)
@@ -254,9 +274,14 @@ def _unavailable_phone(value: str) -> ExternalPhoneResult:
 
 def _trusted_organization_for_url(value: str) -> str | None:
     host = (urlsplit(value).hostname or "").lower()
-    for domain, record in _load_trusted_financial_domains().items():
+    for domain, records in _load_trusted_financial_domains().items():
         if host == domain or host.endswith(f".{domain}"):
-            return record.organization
+            organizations = {
+                organization
+                for record in records
+                for organization in record.organizations
+            }
+            return next(iter(organizations)) if len(organizations) == 1 else "공식 금융기관 도메인"
     return None
 
 
@@ -265,13 +290,15 @@ def _trusted_organization_for_phone(phone: str) -> OfficialCustomerServiceNumber
     customer_service_number = _load_official_customer_service_numbers().get(phone)
     if customer_service_number:
         return customer_service_number
-    for record in _load_trusted_financial_domains().values():
-        if phone in record.phone_numbers:
-            return OfficialCustomerServiceNumber(
-                number=phone,
-                organization=record.organization,
-                source_url="",
-            )
+    for records in _load_trusted_financial_domains().values():
+        for record in records:
+            if phone in record.phone_numbers:
+                organization = record.organizations[0]
+                return OfficialCustomerServiceNumber(
+                    number=phone,
+                    organization=organization,
+                    source_url="",
+                )
     return None
 
 

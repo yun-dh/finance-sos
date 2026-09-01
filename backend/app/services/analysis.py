@@ -1,7 +1,7 @@
 import logging
 
 from app.schemas import AnalyzeRequest, AnalyzeResponse, ExternalLookup, RiskLevel, SimilarCase, Signal
-from app.services.action_plan import build_action_plan
+from app.services.action_plan import build_action_plan, derive_response_facts
 from app.services.external_lookup import lookup_external_targets
 from app.services.llm_case_profile import LunaProfileEnricher, merge_profiles
 from app.services.official_case_search import OfficialCaseSearch
@@ -180,6 +180,7 @@ def finalize_analysis_response(
     )
     risk_level, summary, signals = _enrich_with_external_lookup(
         response,
+        request,
         external_lookup,
     )
     actions = build_action_plan(request, external_lookup)
@@ -207,6 +208,7 @@ def finalize_analysis_response(
 
 def _enrich_with_external_lookup(
     response: AnalyzeResponse,
+    request: AnalyzeRequest,
     external_lookup: ExternalLookup,
 ) -> tuple[RiskLevel, str, list[Signal]]:
     detected_urls = [
@@ -223,11 +225,36 @@ def _enrich_with_external_lookup(
         )
         and not detected_urls
     )
+    facts = derive_response_facts(request, external_lookup)
+    clean_url_without_other_risk = (
+        facts.known_clean_url
+        and not facts.financial_loss_types
+        and not facts.device_compromised
+        and not facts.credential_exposed
+        and not facts.identity_exposed
+        and not facts.suspicious_payment_request
+        and not facts.impersonation_suspected
+    )
     if not detected_urls:
         summary = response.summary
+        risk_level = response.risk_level
+        signals = list(response.signals)
+        if clean_url_without_other_risk:
+            risk_level = "unclear"
+            summary = "알려진 위험 목록에서 발견되지 않았어요"
+            signals = [
+                Signal(
+                    title="알려진 위험 URL 목록에서 발견되지 않았어요",
+                    description=(
+                        "현재 입력한 URL은 Google Web Risk의 알려진 위험 목록에 "
+                        "포함되지 않았어요. 새로 만들어진 위험까지 안전하다고 "
+                        "보장하는 결과는 아니에요."
+                    ),
+                )
+            ]
         if official_phone_only and response.risk_level == "unclear":
             summary = "공식 대표번호와 일치해요"
-        return response.risk_level, summary, list(response.signals)
+        return risk_level, summary, signals
 
     signals = list(response.signals)
     signals.append(
@@ -263,7 +290,7 @@ def analyze_case(
             "cash_or_asset",
         ) or request.answers.get("transfer") == "네, 보냈어요"
         info_leaked = any(
-            value in {"identity_document", "card_details", "account_number", "credentials", "verification_code"}
+            value in {"identity_document", "card_details", "credentials", "verification_code"}
             for value in answer_values(request, "exposed_info")
         ) or request.answers.get("personal_info") == "네, 입력했어요"
 
@@ -339,7 +366,7 @@ def analyze_case(
         "cash_or_asset",
     ) or request.answers.get("transfer") == "네, 보냈어요"
     has_sensitive_exposure = any(
-        value in {"identity_document", "card_details", "account_number", "credentials", "verification_code"}
+        value in {"identity_document", "card_details", "credentials", "verification_code"}
         for value in answer_values(request, "exposed_info")
     ) or request.answers.get("personal_info") in {"네, 입력했어요", "네, 요구했어요"}
     has_digital_action = has_answer(
