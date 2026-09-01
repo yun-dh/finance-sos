@@ -7,6 +7,7 @@ from app.schemas import (
     ALLOWED_ACTION_IDS,
     AnalyzeRequest,
     ExternalLookup,
+    ExternalPhoneResult,
     ExternalURLResult,
 )
 from app.services.action_plan import (
@@ -230,6 +231,30 @@ def test_account_number_alone_does_not_create_identity_misuse_action() -> None:
 
     assert "prevent_identity_misuse" not in ids
     assert ids == ["general_safe_verification"]
+
+
+def test_public_phone_mentions_add_a_non_urgent_official_verification_action() -> None:
+    lookup = ExternalLookup(
+        consented=True,
+        phones=[
+            ExternalPhoneResult(
+                display_value="070-****-1535",
+                status="mentions_found",
+                provider="NAVER API HUB",
+                total=2,
+            )
+        ],
+    )
+    request = AnalyzeRequest(
+        situation="suspicious",
+        channels=["phone"],
+    )
+
+    candidates = _build_candidates(request, derive_response_facts(request, lookup))
+
+    assert [(item.action_id, item.priority) for item in candidates] == [
+        ("verify_impersonated_entity", "next")
+    ]
 
 
 def candidate_ids(request: AnalyzeRequest) -> list[str]:

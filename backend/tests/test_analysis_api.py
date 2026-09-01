@@ -168,6 +168,39 @@ def test_official_phone_without_other_risk_signals_does_not_raise_caution(monkey
     assert not any("전화로 연락" in signal["title"] for signal in body["signals"])
 
 
+def test_public_phone_mentions_do_not_raise_risk_level(monkeypatch) -> None:
+    def fake_lookup(request, *, raw_ocr_text: str = "", client=None):
+        return ExternalLookup(
+            consented=True,
+            phones=[
+                ExternalPhoneResult(
+                    display_value="070-****-1535",
+                    status="mentions_found",
+                    provider="NAVER API HUB",
+                    total=2,
+                )
+            ],
+        )
+
+    monkeypatch.setattr(analysis_service, "lookup_external_targets", fake_lookup)
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "suspicious",
+            "channels": ["phone"],
+            "additional_info": {"phone": "070-7739-1535"},
+            "external_lookup_consent": True,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["risk_level"] == "unclear"
+    assert [action["action_id"] for action in body["actions"]] == [
+        "verify_impersonated_entity"
+    ]
+
+
 def test_analyze_does_not_return_external_lookup_when_consent_is_missing() -> None:
     response = client.post(
         "/api/analyze",

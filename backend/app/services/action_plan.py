@@ -330,6 +330,7 @@ class ResponseFacts:
     victimized: bool
     malicious_url_detected: bool
     known_clean_url: bool
+    public_phone_mentions: bool
 
 
 def _answer_values(request: AnalyzeRequest, field: str) -> tuple[str, ...]:
@@ -387,6 +388,9 @@ def derive_response_facts(
     known_clean_url = bool(external_lookup.urls) and all(
         result.status == "not_detected" for result in external_lookup.urls
     )
+    public_phone_mentions = any(
+        result.status == "mentions_found" for result in external_lookup.phones
+    )
     suspicious_digital_action = (
         device_compromised
         or _has_any(_answer_values(request, "digital_action"), DIGITAL_ACTION_VALUES)
@@ -417,6 +421,7 @@ def derive_response_facts(
         victimized=request.situation == "victimized",
         malicious_url_detected=malicious_url_detected,
         known_clean_url=known_clean_url,
+        public_phone_mentions=public_phone_mentions,
     )
 
 
@@ -623,12 +628,16 @@ def _build_candidates(
             )
         )
 
-    if facts.impersonation_suspected:
+    if facts.impersonation_suspected or facts.public_phone_mentions:
         has_stopping_action = any(item.priority == "now" for item in candidates)
         candidates.append(
             _candidate(
                 "verify_impersonated_entity",
-                "next" if has_stopping_action else "now",
+                (
+                    "next"
+                    if has_stopping_action or facts.public_phone_mentions
+                    else "now"
+                ),
                 52,
                 ("impersonation_verification",),
                 ("fss_1332",),
