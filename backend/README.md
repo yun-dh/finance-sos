@@ -67,11 +67,28 @@ PYTHONPATH=. python scripts/validate_knowledge_catalog.py
 
 이체 화면은 계좌번호·은행·금액·일시·받는 사람을 같은 이미지의 인접 문맥 기준으로 묶어 검토 후보로 반환한다. 후보는 자동 확정하지 않으며, 사용자가 하나를 선택한 뒤에만 신고 폼에 반영된다. 여러 이미지 중 일부 OCR이 실패해도 성공한 이미지의 결과와 수동 입력 경로는 유지한다.
 
+## 피해 신고·구제 멀티 라우팅
+
+첨부 분석은 `OCR → app/services/case_facts.py → app/services/routing.py` 순서로 실행된다. `CaseFacts`는 증거 ID, 자료 유형, 날짜·전화번호·URL·계좌, 거래·메시지·소비자 거래, 보안·개인정보 지표, 출처별 confidence와 확인 필요 필드를 한 번만 정리하는 내부 기준 구조다. 동일한 이체 후보는 은행·계좌·금액·일시·상대방 조합으로 병합하고, 낮은 confidence 값은 기관별 초안에 `(확인 필요)`로 남긴다.
+
+`/api/analyze`와 `/api/analyze-with-attachments`는 기존 분석·행동 계획과 함께 `case_facts`, `routing_analysis`, `route_drafts`를 반환한다. 라우팅은 아래 고정 routeId를 여러 개 동시에 활성화할 수 있다.
+
+```text
+ECRM, KISA_PRIVACY, KISA_SECURITY, KISA_CALLER_ID_SPOOFING,
+KISA_SPAM, CONSUMER_1372, VOICE_PHISHING_1394, FINANCIAL_PAYMENT_STOP
+```
+
+OpenAI 키가 서버에 있을 때만 `RoutingAnalyzer`가 Responses API의 JSON Schema 출력을 보조한다. 모델은 마스킹·축약된 CaseFacts만 받고, 허용되지 않은 기관을 만들거나 규칙상 비활성 route를 켤 수 없다. 호출 실패·키 없음은 같은 규칙 분석으로 계속 동작한다. 키는 `backend/.env` 또는 서버 환경변수에만 둔다.
+
+기관별 자동 제출 API는 사용하지 않는다. UI는 사용자가 선택한 route의 자료 초안을 복사하고 공식 신고·상담 화면을 여는 단계까지만 지원한다. 금융회사 지급정지는 기관 카드가 아니라 `FINANCIAL_PAYMENT_STOP` 긴급 조치로 표시하며, 특정 금융회사 고객센터 번호를 생성하지 않는다.
+
+공식 출처와 확인일은 `data/official_routing_sources.json`에 모아 둔다. 현재 기준은 ECRM, KISA 118, 한국소비자원 1372 안내, 피싱안심SOS 1394 및 통신사기피해환급법 원문을 기준으로 확인했다.
+
 ## ECRM 신고 초안 API
 
-`POST /api/report-draft`는 질문 답변, 직접 입력한 설명, 사용자가 선택한 OCR 이체 후보를 `gpt-5.6-luna`로 항목별 정리한다. 모델에는 민감정보가 대체 표시된 사실 문장과 허용된 사실 ID만 전달하고, 최종 문장은 서버가 원래 입력값으로 렌더링한다. 모델이 반환한 임의 ID나 허용되지 않은 섹션은 버리므로 입력에 없던 계좌·금액·날짜·이름이 초안에 들어갈 수 없다.
+`POST /api/report-draft`는 질문 답변, 직접 입력한 설명, 사용자가 선택한 OCR 이체 후보를 `gpt-5.6-luna`로 항목별 정리한다. 모델에는 민감정보가 대체 표시된 사실 항목과 허용된 사실 ID만 전달하고, 최종 값은 서버가 원래 입력값으로 렌더링한다. 모델이 반환한 임의 ID나 허용되지 않은 섹션은 버리므로 입력에 없던 계좌·금액·날짜·이름이 초안에 들어갈 수 없다.
 
-`OPENAI_API_KEY`가 없거나 호출·응답 파싱이 실패하면 같은 사실 문장을 규칙 기반으로 정리해 반환한다. 두 경우 모두 프런트의 네 개 서술형 입력란은 사용자가 계속 수정할 수 있다. 키는 `backend/.env` 또는 서버 환경변수에만 두고 프런트 환경변수에는 넣지 않는다.
+`OPENAI_API_KEY`가 없거나 호출·응답 파싱이 실패하면 같은 사실 항목을 규칙 기반으로 정리해 반환한다. 두 경우 모두 프런트의 개괄식 입력란은 사용자가 계속 수정할 수 있다. 키는 `backend/.env` 또는 서버 환경변수에만 두고 프런트 환경변수에는 넣지 않는다.
 
 ## 외부 안전성 조회
 

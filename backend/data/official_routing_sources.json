@@ -1,0 +1,74 @@
+[
+  {
+    "route_id": "ECRM",
+    "label": "경찰청 ECRM",
+    "description": "사이버상 형사처벌 대상 범죄의 신고와 증거 준비",
+    "official_url": "https://ecrm.police.go.kr/minwon/main",
+    "source_url": "https://ecrm.police.go.kr/minwon/crs/quick/process",
+    "last_verified": "2026-09-03",
+    "contact": "온라인 접수 후 필요 시 경찰서 방문"
+  },
+  {
+    "route_id": "KISA_PRIVACY",
+    "label": "KISA 개인정보 침해·유출",
+    "description": "개인정보 침해·유출과 명의도용 우려 상담·신고",
+    "official_url": "https://privacy.kisa.or.kr/main.do",
+    "source_url": "https://www.kisa.or.kr/118",
+    "last_verified": "2026-09-03",
+    "contact": "118 (무료)"
+  },
+  {
+    "route_id": "KISA_SECURITY",
+    "label": "KISA 침해사고 신고",
+    "description": "해킹·랜섬웨어·DDoS·악성코드 등 인터넷 침해사고",
+    "official_url": "https://www.krcert.or.kr/",
+    "source_url": "https://www.kisa.or.kr/118",
+    "last_verified": "2026-09-03",
+    "contact": "118 (해킹·바이러스 긴급상담 24시간)"
+  },
+  {
+    "route_id": "KISA_CALLER_ID_SPOOFING",
+    "label": "KISA 발신번호 거짓표시",
+    "description": "전화·문자에 표시된 발신번호 변작 의심 제보",
+    "official_url": "https://anti-forgery.kisa.or.kr/",
+    "source_url": "https://www.kisa.or.kr/118",
+    "last_verified": "2026-09-03",
+    "contact": "118"
+  },
+  {
+    "route_id": "KISA_SPAM",
+    "label": "KISA 불법스팸",
+    "description": "문자·전화·이메일 등 불법스팸 신고",
+    "official_url": "https://spam.kisa.or.kr/spam/main.do",
+    "source_url": "https://spam.kisa.or.kr/spam/main.do",
+    "last_verified": "2026-09-03",
+    "contact": "118"
+  },
+  {
+    "route_id": "CONSUMER_1372",
+    "label": "1372 소비자상담",
+    "description": "사업자와의 물품·서비스·환불·계약 분쟁 상담",
+    "official_url": "https://www.ccn.go.kr",
+    "source_url": "https://www.kca.go.kr/odr/pg/ma/cnsutInfo1.do",
+    "last_verified": "2026-09-03",
+    "contact": "1372 (평일 09:00~18:00)"
+  },
+  {
+    "route_id": "VOICE_PHISHING_1394",
+    "label": "전기통신금융사기 통합대응단 1394",
+    "description": "보이스피싱·스미싱·의심 전화번호·사이트 제보와 대응 지원",
+    "official_url": "https://www.counterscam112.go.kr/",
+    "source_url": "https://www.counterscam112.go.kr/",
+    "last_verified": "2026-09-03",
+    "contact": "1394 (유료)"
+  },
+  {
+    "route_id": "FINANCIAL_PAYMENT_STOP",
+    "label": "거래 금융회사 피해구제·지급정지",
+    "description": "전기통신금융사기 송금 피해의 지급정지와 피해구제 신청",
+    "official_url": null,
+    "source_url": "https://law.go.kr/LSW/lsInfoP.do?ancYnChk=0&lsId=011359",
+    "last_verified": "2026-09-03",
+    "contact": "송금한 금융회사에 즉시 연락"
+  }
+]

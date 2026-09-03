@@ -82,7 +82,7 @@ def test_invalid_model_ids_cannot_create_new_report_facts(monkeypatch) -> None:
 
     result = service.generate(request)
 
-    assert "계좌이체 또는 송금" in result.sections.damage_details
+    assert "유형: 계좌이체 및 송금" in result.sections.damage_details
     assert "INVENTED" not in json.dumps(result.model_dump(), ensure_ascii=False)
 
 
@@ -110,3 +110,21 @@ def test_datetime_local_value_is_rendered_as_readable_korean() -> None:
     output = " ".join(atom.output_text for atom in atoms)
     assert "2026년 8월 13일 17시 13분" in output
     assert "2026-08-13T17:13" not in output
+
+
+def test_report_draft_renders_selected_facts_as_compact_outline(monkeypatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    request = DamageReportDraftRequest(
+        answers={
+            "financial_loss": "transfer",
+            "exposed_info": "contact_basic",
+        },
+        facts=DamageReportFacts(amount="140,000원"),
+    )
+
+    result = LunaReportDraftGenerator().generate(request)
+
+    assert "유형: 계좌이체 및 송금" in result.sections.damage_details
+    assert "전달·노출 정보: 이름·연락처·주소 전달" in result.sections.damage_details
+    assert "피해 금액: 140,000원" in result.sections.damage_details
+    assert "신고 이유" not in result.model_dump_json(ensure_ascii=False)

@@ -15,6 +15,7 @@ test('이체 OCR 결과는 사용자가 후보를 선택한 뒤에만 폼에 반
   assert.match(panelSource, /onClick=\{\(\) => applyTransferCandidate\(candidate\)\}/)
   assert.match(panelSource, /이 내역을 신고 폼에 반영/)
   assert.match(panelSource, /OCR 선택값/)
+  assert.doesNotMatch(panelSource, /신고 이유/)
 })
 
 test('미확인 업체명은 네이버 검색 상태와 함께 검토 후보로 남긴다', () => {
@@ -34,10 +35,9 @@ test('AI 초안 요청은 선택 답변과 현재 편집 상태를 서버에 전
         damage_details: '계좌이체를 했습니다.',
         incident_narrative: '',
         current_situation: '',
-        report_reason: '피해 사실 확인을 요청합니다.',
       },
       generation_mode: 'ai',
-      notice: '확인된 사실만 정리했습니다.',
+      notice: '확인된 사실 항목만 정리했습니다.',
     }), { status: 200, headers: { 'Content-Type': 'application/json' } })
   }
 
@@ -60,7 +60,6 @@ test('AI 초안 요청은 선택 답변과 현재 편집 상태를 서버에 전
         damage_details: '',
         incident_narrative: '',
         current_situation: '',
-        report_reason: '',
         evidence_materials: [],
       },
     })
@@ -85,7 +84,7 @@ test('AI 요청 실패 시 null을 반환해 수동 입력 fallback을 유지한
       facts: {
         phone: '', email: '', account: '', bank: '', amount: '', occurred_at: '',
         service_or_place: '', counterparty_identity: '', damage_details: '',
-        incident_narrative: '', current_situation: '', report_reason: '', evidence_materials: [],
+        incident_narrative: '', current_situation: '', evidence_materials: [],
       },
     })
     assert.equal(result, null)

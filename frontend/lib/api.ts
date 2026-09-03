@@ -82,6 +82,102 @@ export interface ExternalLookup {
   phones: ExternalPhoneResult[];
 }
 
+export type RouteId =
+  | "ECRM"
+  | "KISA_PRIVACY"
+  | "KISA_SECURITY"
+  | "KISA_CALLER_ID_SPOOFING"
+  | "KISA_SPAM"
+  | "CONSUMER_1372"
+  | "VOICE_PHISHING_1394"
+  | "FINANCIAL_PAYMENT_STOP";
+
+export interface CaseFactValue {
+  source_evidence_id: string;
+  confidence: number;
+  raw_value: string;
+  normalized_value: string;
+}
+
+export interface CaseFacts {
+  evidence: Array<{
+    evidence_id: string;
+    filename: string;
+    evidence_type: string;
+    text: string;
+    confidence: number;
+  }>;
+  incident_dates: CaseFactValue[];
+  people: CaseFactValue[];
+  counterparties: CaseFactValue[];
+  phone_numbers: CaseFactValue[];
+  urls: CaseFactValue[];
+  bank_accounts: CaseFactValue[];
+  transactions: Array<{
+    source_evidence_id: string;
+    transaction_type: "transfer" | "payment" | "unknown";
+    occurred_at?: CaseFactValue | null;
+    amount?: CaseFactValue | null;
+    sending_financial_company?: CaseFactValue | null;
+    receiving_financial_company?: CaseFactValue | null;
+    counterparty?: CaseFactValue | null;
+    account?: CaseFactValue | null;
+    memo?: CaseFactValue | null;
+    status?: CaseFactValue | null;
+    confidence: number;
+  }>;
+  messages: Array<{
+    source_evidence_id: string;
+    sender?: CaseFactValue | null;
+    phone_number?: CaseFactValue | null;
+    occurred_at?: CaseFactValue | null;
+    content?: CaseFactValue | null;
+    urls: CaseFactValue[];
+    account_numbers: CaseFactValue[];
+    confidence: number;
+  }>;
+  consumer_transactions: Array<Record<string, unknown>>;
+  security_indicators: CaseFactValue[];
+  privacy_indicators: CaseFactValue[];
+  suspected_organizations: CaseFactValue[];
+  extracted_facts: CaseFactValue[];
+  unknown_fields: string[];
+  confidence: number;
+}
+
+export interface RouteRecommendation {
+  route_id: RouteId;
+  label: string;
+  applicable: boolean;
+  confidence: number;
+  urgency: "critical" | "high" | "normal" | "low";
+  reasons: string[];
+  evidence_refs: string[];
+  missing_fields: string[];
+  recommended_actions: string[];
+  official_url?: string | null;
+  source_url: string;
+  contact?: string | null;
+  subtype?: string | null;
+}
+
+export interface RoutingAnalysis {
+  incident_types: string[];
+  summary: string;
+  routes: RouteRecommendation[];
+  unknown_fields: string[];
+  overall_confidence: number;
+  analysis_mode: "ai" | "rules";
+}
+
+export interface RouteDraft {
+  route_id: RouteId;
+  title: string;
+  fields: Record<string, string>;
+  missing_fields: string[];
+  copy_text: string;
+}
+
 export interface AnalysisResult {
   risk_level: "urgent" | "caution" | "unclear";
   summary: string;
@@ -107,6 +203,9 @@ export interface AnalysisResult {
   display_ocr_text?: string;
   ocr_documents?: OCRDocument[];
   transfer_candidates?: TransferCandidate[];
+  case_facts?: CaseFacts;
+  routing_analysis?: RoutingAnalysis;
+  route_drafts?: RouteDraft[];
   external_lookup?: ExternalLookup;
 }
 
@@ -143,7 +242,6 @@ export interface ReportDraftFacts {
   damage_details: string;
   incident_narrative: string;
   current_situation: string;
-  report_reason: string;
   evidence_materials: string[];
 }
 
@@ -152,7 +250,6 @@ export interface GeneratedReportDraft {
     damage_details: string;
     incident_narrative: string;
     current_situation: string;
-    report_reason: string;
   };
   generation_mode: "ai" | "fallback";
   notice: string;
@@ -188,6 +285,9 @@ export interface TriageResult {
 
 interface OCRResponse {
   combined_text: string;
+  case_facts?: CaseFacts;
+  documents?: OCRDocument[];
+  transfer_candidates?: TransferCandidate[];
 }
 
 export async function requestOCR(files: File[]): Promise<string | null> {

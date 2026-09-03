@@ -22,6 +22,7 @@ from app.schemas import (
     TriageQuestionOption,
 )
 from app.services.analysis import analyze_case
+from app.services.case_facts import RawEvidence, build_case_facts, dedupe_transfer_candidates, evidence_id
 from app.services.evidence_parser import ParsedTransferCandidate, parse_transfer_candidates
 from app.services.external_lookup import verify_business_name_with_naver
 from app.services.llm_report_draft import LunaReportDraftGenerator
@@ -103,7 +104,7 @@ async def _extract_uploaded_documents(
     *,
     verify_business_names: bool = False,
     tolerate_all_failures: bool = False,
-) -> tuple[list[OCRDocument], str, list[TransferCandidate]]:
+) -> tuple[list[OCRDocument], str, list[TransferCandidate], list[RawEvidence]]:
     if not files:
         raise HTTPException(status_code=400, detail="분석할 이미지를 하나 이상 올려주세요.")
     if len(files) > MAX_OCR_FILES:
@@ -111,6 +112,7 @@ async def _extract_uploaded_documents(
 
     documents: list[OCRDocument] = []
     raw_texts: list[str] = []
+    raw_documents: list[RawEvidence] = []
     transfer_candidates: list[TransferCandidate] = []
     failures: list[tuple[int, str]] = []
     for file in files:
@@ -146,6 +148,13 @@ async def _extract_uploaded_documents(
             continue
 
         raw_texts.append(text)
+        raw_documents.append(
+            RawEvidence(
+                evidence_id=evidence_id(filename, text),
+                filename=filename,
+                text=text,
+            )
+        )
         parsed_candidates = parse_transfer_candidates(
             text,
             filename,
@@ -168,7 +177,8 @@ async def _extract_uploaded_documents(
     if not raw_texts and failures and not tolerate_all_failures:
         status_code, detail = failures[0]
         raise HTTPException(status_code=status_code, detail=detail)
-    return documents, "\n\n".join(raw_texts), transfer_candidates
+    deduplicated = dedupe_transfer_candidates(transfer_candidates)
+    return documents, "\n\n".join(raw_texts), [item for item in deduplicated if isinstance(item, TransferCandidate)], raw_documents
 
 
 def _reviewable_transfer_candidates(
@@ -212,11 +222,17 @@ def _reviewable_transfer_candidates(
 
 @app.post("/api/ocr", response_model=OCRResponse)
 async def ocr(files: list[UploadFile] = File(...)) -> OCRResponse:
-    documents, _raw_ocr_text, transfer_candidates = await _extract_uploaded_documents(files)
+    documents, _raw_ocr_text, transfer_candidates, raw_documents = await _extract_uploaded_documents(files)
+    case_facts = build_case_facts(
+        AnalyzeRequest(situation="victimized", has_attachment=True),
+        documents=raw_documents,
+        transfer_candidates=transfer_candidates,
+    )
     return OCRResponse(
         documents=documents,
         combined_text="\n\n".join(document.text for document in documents),
         transfer_candidates=transfer_candidates,
+        case_facts=case_facts,
     )
 
 
@@ -230,7 +246,7 @@ async def analyze_with_attachments(
     except (json.JSONDecodeError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=422, detail="분석 요청 형식이 올바르지 않아요.") from exc
 
-    documents, raw_ocr_text, transfer_candidates = await _extract_uploaded_documents(
+    documents, raw_ocr_text, transfer_candidates, raw_documents = await _extract_uploaded_documents(
         files,
         verify_business_names=request.external_lookup_consent,
         tolerate_all_failures=True,
@@ -242,7 +258,12 @@ async def analyze_with_attachments(
             "ocr_text": "\n\n".join(document.text for document in documents),
         }
     )
-    response = analyze_case(request, raw_ocr_text=raw_ocr_text)
+    response = analyze_case(
+        request,
+        raw_ocr_text=raw_ocr_text,
+        evidence_documents=tuple(raw_documents),
+        transfer_candidates=tuple(transfer_candidates),
+    )
     return response.model_copy(
         update={
             "display_ocr_text": raw_ocr_text,

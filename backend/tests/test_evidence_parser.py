@@ -93,3 +93,33 @@ def test_requires_transfer_context_and_multiple_correlated_fields() -> None:
         "2026.08.13\n광고 문의 010-1234-5678\n500,000원",
         "message.png",
     ) == []
+
+
+def test_parses_kakaopay_detail_with_compact_recipient_account() -> None:
+    candidates = parse_transfer_candidates(
+        """
+        상세내역
+        문효공
+        -140,000원
+        카테고리 설정
+        이체
+        입금처
+        NH농협3120196343921
+        출금처
+        내하나 17491021476107
+        이체일시
+        2026년 8월 28일 21:27
+        받는 분 통장표시
+        윤태원
+        """,
+        "kakaopay-detail.png",
+    )
+
+    assert len(candidates) == 1
+    candidate = candidates[0]
+    assert candidate.bank == "NH농협은행"
+    assert candidate.account == "3120196343921"
+    assert candidate.amount == "140,000원"
+    assert candidate.occurred_at == "2026-08-28T21:27"
+    assert candidate.counterparty == "윤태원"
+    assert candidate.counterparty_kind == "person"

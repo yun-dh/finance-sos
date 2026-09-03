@@ -44,7 +44,6 @@ const EMPTY_REPORT_INPUT: DamageReportInput = {
   damageDetails: '',
   incidentNarrative: '',
   currentSituation: '',
-  reportReason: '',
   evidenceMaterials: [],
 }
 
@@ -63,13 +62,12 @@ type TextInputKey = Exclude<keyof DamageReportInput, 'evidenceMaterials'>
 type PhoneInputMode = 'ocr' | 'manual'
 type DownloadFormat = 'jpg' | 'pdf'
 type DraftGenerationState = 'idle' | 'loading' | 'ai' | 'fallback' | 'error'
-type NarrativeField = 'damageDetails' | 'incidentNarrative' | 'currentSituation' | 'reportReason'
+type NarrativeField = 'damageDetails' | 'incidentNarrative' | 'currentSituation'
 
 const NARRATIVE_SECTION_FIELDS: Record<keyof GeneratedReportDraft['sections'], NarrativeField> = {
   damage_details: 'damageDetails',
   incident_narrative: 'incidentNarrative',
   current_situation: 'currentSituation',
-  report_reason: 'reportReason',
 }
 
 function toReportDraftFacts(input: DamageReportInput): ReportDraftFacts {
@@ -85,7 +83,6 @@ function toReportDraftFacts(input: DamageReportInput): ReportDraftFacts {
     damage_details: input.damageDetails,
     incident_narrative: input.incidentNarrative,
     current_situation: input.currentSituation,
-    report_reason: input.reportReason,
     evidence_materials: input.evidenceMaterials,
   }
 }
@@ -98,6 +95,32 @@ function transferCandidateFields(candidate: TransferCandidate): Partial<DamageRe
     ...(candidate.occurred_at ? { occurredAt: candidate.occurred_at } : {}),
     ...(candidate.counterparty ? { counterpartyIdentity: candidate.counterparty } : {}),
   }
+}
+
+function caseFactsTransferCandidates(analysis: AnalysisResult | null): TransferCandidate[] {
+  if (!analysis?.case_facts) return []
+  return analysis.case_facts.transactions
+    .filter(transaction => transaction.transaction_type === 'transfer')
+    .map((transaction, index) => {
+      const evidence = analysis.case_facts?.evidence.find(
+        item => item.evidence_id === transaction.source_evidence_id,
+      )
+      const value = (fact: { raw_value?: string; normalized_value?: string } | null | undefined) =>
+        fact?.raw_value || fact?.normalized_value || null
+      return {
+        id: `case-fact-transfer-${transaction.source_evidence_id}-${index}`,
+        source_filename: evidence?.filename ?? '정규화된 사건자료',
+        bank: value(transaction.receiving_financial_company),
+        account: value(transaction.account),
+        amount: value(transaction.amount),
+        occurred_at: value(transaction.occurred_at),
+        counterparty: value(transaction.counterparty),
+        counterparty_kind: 'person',
+        counterparty_verification: 'not_checked',
+        evidence_lines: evidence?.text ? [evidence.text] : [],
+        confidence: transaction.confidence,
+      } satisfies TransferCandidate
+    })
 }
 
 function ExternalRegistrationLink({
@@ -310,7 +333,9 @@ export default function RegistrationPanel({
     () => extractPhoneCandidates(analysis?.display_ocr_text),
     [analysis?.display_ocr_text],
   )
-  const transferCandidates = analysis?.transfer_candidates ?? []
+  const transferCandidates = analysis?.transfer_candidates?.length
+    ? analysis.transfer_candidates
+    : caseFactsTransferCandidates(analysis)
   const failedOcrDocuments = (analysis?.ocr_documents ?? []).filter(document => document.status === 'error')
   const reportDraft = useMemo(
     () => createDamageReportDraft(answers, reportInput),
@@ -745,7 +770,7 @@ export default function RegistrationPanel({
           </label>
           <div className={`${styles.draftGenerator} ${styles.fullWidth}`}>
             <div>
-              <strong>확인된 정보로 서술형 초안 작성</strong>
+              <strong>확인된 정보로 개괄식 초안 작성</strong>
               <p>
                 선택 답변과 직접 입력한 설명, 선택한 OCR 이체 내역만 사용합니다. 계좌번호·연락처 등은 대체 표시로 전송하고 서버에서 원래 값으로 되돌립니다.
               </p>
@@ -769,7 +794,7 @@ export default function RegistrationPanel({
               maxLength={600}
               value={reportInput.damageDetails}
               onChange={event => updateReportInput('damageDetails', event.target.value)}
-              placeholder="예: 어떤 물품·서비스를 거래했고 얼마를 지급했는지, 무엇을 받지 못했거나 어떤 손실이 발생했는지 작성해주세요."
+              placeholder="예: 유형·피해 금액·전달한 정보·손실 내용을 항목별로 작성해주세요."
             />
           </label>
           <label className={styles.fullWidth}>
@@ -779,7 +804,7 @@ export default function RegistrationPanel({
               maxLength={1_500}
               value={reportInput.incidentNarrative}
               onChange={event => updateReportInput('incidentNarrative', event.target.value)}
-              placeholder="상대방이 어떻게 접근했고 어떤 대화와 행동이 이어졌는지 시간순으로 직접 작성해주세요."
+              placeholder="예: 접촉 경로·상대방 요구·내가 한 행동·피해 발생 순서를 항목별로 작성해주세요."
             />
           </label>
           <label className={styles.fullWidth}>
@@ -790,16 +815,6 @@ export default function RegistrationPanel({
               value={reportInput.currentSituation}
               onChange={event => updateReportInput('currentSituation', event.target.value)}
               placeholder="추가 연락, 연락 두절, 미배송, 계정·기기 이상 등 현재 확인한 상황을 작성해주세요."
-            />
-          </label>
-          <label className={styles.fullWidth}>
-            {fieldLabel('신고 이유와 요청사항', 'reportReason')}
-            <textarea
-              rows={4}
-              maxLength={600}
-              value={reportInput.reportReason}
-              onChange={event => updateReportInput('reportReason', event.target.value)}
-              placeholder="왜 신고를 접수하는지와 경찰에 확인·수사를 요청하는 내용을 사실에 근거해 작성해주세요."
             />
           </label>
         </div>
@@ -833,7 +848,7 @@ export default function RegistrationPanel({
           </button>
         </div>
         <p className={styles.helperText}>
-          ECRM이 안내하는 상대방 정보·피해 일시·피해 장소·피해 내역·범죄 피해 과정·신고 이유 순서로 정리합니다. 분석 위험도, 원본 이미지, OCR 원문은 포함하지 않습니다.
+          ECRM이 안내하는 상대방 정보·피해 일시·피해 장소·피해 내역·범죄 피해 과정 순서로 정리합니다. 분석 위험도, 원본 이미지, OCR 원문은 포함하지 않습니다.
         </p>
         <div className={styles.attachmentRoute}>
           <strong>다운로드 후 첨부 위치</strong>

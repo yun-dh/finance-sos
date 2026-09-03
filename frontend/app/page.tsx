@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import ImagePreviewGallery from '../components/ImagePreviewGallery'
 import RegistrationPanel from '../components/RegistrationPanel'
+import RoutingPanel from '../components/RoutingPanel'
 import { prepareIntakeForQuestions, requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
 import {
   ANALYSIS_FAILURE_GUIDANCE,
@@ -2259,6 +2260,15 @@ function ResultsScreen({
           )}
         </section>
 
+        {analysis?.routing_analysis && (
+          <div style={{ order: RESULT_SECTION_ORDER.routing }}>
+            <RoutingPanel
+              routing={analysis.routing_analysis}
+              drafts={analysis.route_drafts ?? []}
+            />
+          </div>
+        )}
+
         {/* Disclaimer */}
         <div style={{
           order: RESULT_SECTION_ORDER.disclaimer,
@@ -2332,6 +2342,7 @@ const sectionTitle: CSSProperties = {
 const RESULT_SECTION_ORDER = {
   summary: 1,
   response: 2,
+  routing: 2.5,
   externalLookup: 3,
   similarCases: 4,
   signals: 5,

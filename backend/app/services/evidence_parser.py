@@ -31,21 +31,44 @@ RECIPIENT_TERMS = (
     "받는분",
     "받는 사람",
     "받는사람",
+    "받는 분 통장표시",
+    "받는분 통장표시",
     "수취인",
     "예금주",
     "상대방",
+    "입금처",
+    "입금자",
 )
 ACCOUNT_LABELS = (
     "받는 계좌",
     "받는계좌",
     "입금 계좌",
     "입금계좌",
+    "입금처",
     "수취 계좌",
     "수취계좌",
     "상대방 계좌",
     "상대방계좌",
     "계좌 번호",
     "계좌번호",
+)
+INCOMING_ACCOUNT_LABELS = (
+    "받는 계좌",
+    "받는계좌",
+    "입금 계좌",
+    "입금계좌",
+    "입금처",
+    "수취 계좌",
+    "수취계좌",
+    "상대방 계좌",
+    "상대방계좌",
+)
+OUTGOING_ACCOUNT_LABELS = (
+    "출금 계좌",
+    "출금계좌",
+    "출금처",
+    "보낸 계좌",
+    "보낸계좌",
 )
 AMOUNT_LABELS = (
     "이체 금액",
@@ -134,6 +157,7 @@ PHONE_PATTERN = re.compile(
     r"(?<!\d)(?:01[016789]|070|02|0(?:3[1-3]|4[1-4]|5[1-5]|6[1-4]))[- .]?\d{3,4}[- .]?\d{4}(?!\d)"
 )
 ACCOUNT_PATTERN = re.compile(r"(?<!\d)\d{2,6}(?:[- ]\d{2,8}){1,3}(?!\d)")
+COMPACT_ACCOUNT_PATTERN = re.compile(r"(?<!\d)\d{8,16}(?!\d)")
 AMOUNT_PATTERN = re.compile(r"(?<!\d)(?:₩\s*)?\d{1,3}(?:,\d{3})+\s*원?|(?<!\d)\d{1,9}\s*원(?!\w)")
 FULL_DATE_PATTERN = re.compile(
     r"(?P<year>20\d{2})\s*[년./-]\s*(?P<month>\d{1,2})\s*[월./-]\s*(?P<day>\d{1,2})\s*일?"
@@ -235,7 +259,10 @@ def _recipient_identity(value: str) -> tuple[str, str] | None:
 
 def _recipient_observations(lines: list[str]) -> list[Observation]:
     observations: list[Observation] = []
-    label_pattern = re.compile(r"(?:받는\s*분|받는\s*사람|수취인|예금주|상대방)\s*[:：]?\s*(.*)$")
+    label_pattern = re.compile(
+        r"(?:받는\s*분\s*통장표시|받는\s*사람|받는\s*분|수취인|예금주|상대방|입금처|입금자)"
+        r"\s*[:：]?\s*(.*)$"
+    )
     for index, line in enumerate(lines):
         match = label_pattern.search(line)
         if not match:
@@ -268,15 +295,23 @@ def _bank_observations(lines: list[str]) -> list[Observation]:
 def _account_observations(lines: list[str]) -> list[Observation]:
     observations: list[Observation] = []
     for index, line in enumerate(lines):
+        direction = _account_label_direction(lines, index)
+        if direction == "outgoing":
+            continue
         context = _nearby(lines, index)
         has_direct_label = _has_any(line, ACCOUNT_LABELS)
         has_recipient_context = _has_any(context, RECIPIENT_TERMS)
         if not has_direct_label and not has_recipient_context:
             continue
-        for match in ACCOUNT_PATTERN.finditer(line):
+        matches = list(ACCOUNT_PATTERN.finditer(line))
+        if not matches:
+            matches = list(COMPACT_ACCOUNT_PATTERN.finditer(line))
+        for match in matches:
             value = _normalize_account(match.group(0))
             digits = re.sub(r"\D", "", value)
             if not 8 <= len(digits) <= 16:
+                continue
+            if "원" in line or "잔액" in line or "잔고" in line:
                 continue
             if PHONE_PATTERN.fullmatch(match.group(0)):
                 continue
@@ -286,6 +321,27 @@ def _account_observations(lines: list[str]) -> list[Observation]:
                 Observation(index, value, 0.97 if has_direct_label else 0.88, line)
             )
     return observations
+
+
+def _account_label_direction(lines: list[str], index: int) -> str | None:
+    """Identify whether an account-shaped line belongs to the recipient or sender.
+
+    Banking apps often render labels on the line immediately before the value
+    (for example, ``입금처`` followed by ``NH농협3120196343921``).  Looking at
+    the nearest line avoids treating the user's own 출금처 account as the
+    counterparty account when both are visible in one screenshot.
+    """
+
+    candidates = (index, index - 1, index + 1)
+    for candidate_index in candidates:
+        if not 0 <= candidate_index < len(lines):
+            continue
+        candidate = lines[candidate_index]
+        if _has_any(candidate, OUTGOING_ACCOUNT_LABELS):
+            return "outgoing"
+        if _has_any(candidate, INCOMING_ACCOUNT_LABELS):
+            return "incoming"
+    return None
 
 
 def _amount_observations(lines: list[str]) -> list[Observation]:

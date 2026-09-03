@@ -21,7 +21,6 @@ const emptyReportInput: DamageReportInput = {
   damageDetails: '',
   incidentNarrative: '',
   currentSituation: '',
-  reportReason: '',
   evidenceMaterials: [],
 }
 
@@ -68,7 +67,8 @@ test('신고 준비 안내와 다운로드되는 피해 신고 초안을 분리�
   assert.ok(preparation.evidenceChecklist.every(item => !item.includes('본인 신분증 이미지')))
   assert.doesNotMatch(draft.text, /준비 체크리스트|☐ 신분증|확인된 위험 신호|risk_level/)
   assert.match(draft.text, /ECRM 사이버사기 피해 진술 참고 초안/)
-  assert.match(draft.text, /\[직접 작성 필요\]/)
+  assert.doesNotMatch(draft.text, /\[직접 작성 필요\]/)
+  assert.doesNotMatch(draft.text, /신고 이유/)
 })
 
 test('OCR 전화번호 후보를 정규화하고 중복을 제거한다', () => {
@@ -87,10 +87,10 @@ test('ECRM 진술 필수 구조와 기타 첨부 위치를 초안에 명시한�
   assert.match(draft.text, /3\. 피해 장소/)
   assert.match(draft.text, /4\. 피해 내역/)
   assert.match(draft.text, /5\. 범죄 피해 과정/)
-  assert.match(draft.text, /6\. 신고 이유/)
+  assert.doesNotMatch(draft.text, /신고 이유/)
   assert.match(draft.text, /기타 첨부\(게시물 등\)/)
   assert.ok(draft.missingFields.includes('구체적인 피해 내역'))
-  assert.ok(draft.missingFields.includes('신고 이유'))
+  assert.ok(!draft.missingFields.includes('신고 이유'))
 })
 
 test('신고 초안은 직접 입력과 명시적 답변만 사실관계로 정리한다', () => {
@@ -112,16 +112,15 @@ test('신고 초안은 직접 입력과 명시적 답변만 사실관계로 정�
     damageDetails: '휴대전화를 구매하기 위해 100,000원을 결제했으나 물품을 받지 못했습니다.',
     incidentNarrative: '판매 게시물을 보고 연락했습니다.\n상대방이 결제를 요청했습니다.',
     currentSituation: '현재 상대방의 답변을 기다리고 있습니다.',
-    reportReason: '물품을 받지 못하고 상대방과 연락이 되지 않아 사실관계 확인과 수사를 요청합니다.',
     evidenceMaterials: ['문자·메신저 대화내역'],
   })
 
-  assert.match(draft.text, /피해 유형: 카드·간편결제·소액결제/)
+  assert.match(draft.text, /- 유형: 카드·간편결제·소액결제/)
   assert.match(draft.text, /상대방 이름·닉네임·아이디: 판매자 닉네임/)
   assert.match(draft.text, /이메일: seller@example\.com/)
-  assert.match(draft.text, /사용자가 직접 확인한 행동·정보 노출 내용: .*링크를 누름/)
-  assert.match(draft.text, /피해 물품·서비스·손실 내용: 휴대전화를 구매하기 위해/)
-  assert.match(draft.text, /수사를 요청하는 이유와 현재 요청사항: 물품을 받지 못하고/)
+  assert.match(draft.text, /- 내가 한 행동·노출 정보: .*링크를 누름/)
+  assert.match(draft.text, /- 손실 내용: 휴대전화를 구매하기 위해/)
+  assert.doesNotMatch(draft.text, /수사를 요청하는 이유와 현재 요청사항/)
   assert.match(draft.text, /문자·메신저 대화내역/)
   assert.doesNotMatch(draft.text, /긴급|위험 신호|사기범|범인|분석 요약/)
   assert.deepEqual(draft.missingFields, [])
@@ -135,4 +134,45 @@ test('실제로 보유했다고 선택하지 않은 증거자료는 신고 초�
 
   assert.match(draft.text, /- 통화내역/)
   assert.doesNotMatch(draft.text, /이체확인증|메신저 대화내역|프로필 캡처/)
+})
+
+test('입력하지 않은 값은 초안에서 제외하고 피해 항목은 개괄식으로 정리한다', () => {
+  const draft = createDamageReportDraft(
+    {
+      financial_loss: 'transfer',
+      exposed_info: 'contact_basic',
+    },
+    {
+      ...emptyReportInput,
+      account: '3120196343921',
+      bank: 'NH농협은행',
+      amount: '140,000원',
+      damageDetails: '이체 후 약속한 상품을 받지 못했습니다.',
+      incidentNarrative: '상대방과 통화 후 계좌이체를 했습니다.',
+    },
+  )
+
+  assert.match(draft.text, /- 유형: 계좌이체·송금/)
+  assert.match(draft.text, /- 피해 금액: 140,000원/)
+  assert.match(draft.text, /- 전달·노출 정보: 이름·연락처·주소/)
+  assert.doesNotMatch(draft.text, /- 이메일:/)
+  assert.doesNotMatch(draft.text, /\[직접 작성 필요\]/)
+  assert.doesNotMatch(draft.text, /신고 이유/)
+})
+
+test('AI가 만든 개괄식 내용을 최종 초안에서 문장 안에 중첩하지 않는다', () => {
+  const draft = createDamageReportDraft(
+    { financial_loss: 'transfer' },
+    {
+      ...emptyReportInput,
+      damageDetails: '유형: 계좌이체 및 송금\n피해 금액: 140,000원\n전달한 정보: 이름 및 주소 전달',
+      incidentNarrative: '접촉 경로: 전화\n상대방 요구: 송금\n피해 발생 시각: 2026년 8월 28일 21시 27분',
+      currentSituation: '상대방과 연락이 끊겼습니다.',
+    },
+  )
+
+  assert.match(draft.text, /- 유형: 계좌이체 및 송금/)
+  assert.match(draft.text, /- 피해 금액: 140,000원/)
+  assert.doesNotMatch(draft.text, /- 손실 내용: 유형:/)
+  assert.doesNotMatch(draft.text, /- 피해 발생·진행 경위: 접촉 경로:/)
 })
