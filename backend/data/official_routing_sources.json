@@ -45,15 +45,6 @@
     "contact": "118"
   },
   {
-    "route_id": "CONSUMER_1372",
-    "label": "1372 소비자상담",
-    "description": "사업자와의 물품·서비스·환불·계약 분쟁 상담",
-    "official_url": "https://www.ccn.go.kr",
-    "source_url": "https://www.kca.go.kr/odr/pg/ma/cnsutInfo1.do",
-    "last_verified": "2026-09-03",
-    "contact": "1372 (평일 09:00~18:00)"
-  },
-  {
     "route_id": "VOICE_PHISHING_1394",
     "label": "전기통신금융사기 통합대응단 1394",
     "description": "보이스피싱·스미싱·의심 전화번호·사이트 제보와 대응 지원",

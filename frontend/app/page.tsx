@@ -1641,6 +1641,7 @@ function ResultsScreen({
   answerNotes,
   channels,
   additionalInfo,
+  initialEvidenceFiles,
   analysis,
   analysisError,
   externalLookupRequested,
@@ -1652,6 +1653,7 @@ function ResultsScreen({
   answerNotes: AnswerNotes
   channels: IntakeChannel[]
   additionalInfo: Record<string, string>
+  initialEvidenceFiles: File[]
   analysis: AnalysisResult | null
   analysisError: boolean
   externalLookupRequested: boolean
@@ -2366,6 +2368,7 @@ function ResultsScreen({
                 selectedRouteIds={selectedRouteIds}
                 activeRouteId={registrationRouteId}
                 onSelectRoute={selectRegistrationRoute}
+                initialEvidenceFiles={initialEvidenceFiles}
                 ecrmContent={(
                   <RegistrationPanel
                     active={activeTab === 'registration' && registrationRouteId === 'ECRM'}
@@ -2725,6 +2728,7 @@ export default function App() {
       answerNotes={answerNotes}
       channels={intakeData.channels}
       additionalInfo={intakeData.additionalInfo}
+      initialEvidenceFiles={intakeData.files}
       analysis={analysis}
       analysisError={analysisError}
       externalLookupRequested={

@@ -35,7 +35,6 @@ SUPPORTED_ROUTE_IDS: tuple[RouteId, ...] = (
     "KISA_SECURITY",
     "KISA_CALLER_ID_SPOOFING",
     "KISA_SPAM",
-    "CONSUMER_1372",
     "VOICE_PHISHING_1394",
     "FINANCIAL_PAYMENT_STOP",
 )
@@ -357,24 +356,6 @@ def build_rule_routing(
             recommended_actions=["원본 문자·통화내역을 보존하고 KISA 불법스팸 신고 절차를 확인하세요."] if spam_signal else [],
             subtype="spam",
         ),
-        _route(
-            "CONSUMER_1372",
-            applicable=consumer_signal,
-            confidence=0.88 if facts.consumer_transactions else 0.76 if consumer_signal else 0,
-            urgency="normal" if consumer_signal else "low",
-            reasons=[
-                "사업자·상품·서비스·결제·배송·환불·계약 관련 소비자 분쟁 신호가 확인되었습니다.",
-                "형사피해 정황이 함께 있으면 ECRM 등 다른 경로와 병행할 수 있습니다.",
-            ] if consumer_signal else [],
-            evidence_refs=[item.source_evidence_id for item in facts.consumer_transactions[:3]],
-            missing_fields=[field for field, present in (
-                ("사업자", bool(facts.consumer_transactions and facts.consumer_transactions[0].business)),
-                ("상품·서비스", bool(facts.consumer_transactions and facts.consumer_transactions[0].product_or_service)),
-                ("결제금액", bool(actual_payment or actual_transfer)),
-                ("환불·보상 요청사항", bool(_has_any(text, ("환불", "취소", "보상")))),
-            ) if not present],
-            recommended_actions=["1372에서 먼저 소비자상담을 받고, 해결되지 않으면 피해구제 이관 가능 여부를 확인하세요."] if consumer_signal else [],
-        ),
     ]
 
     applicable_routes = [item for item in routes if item.applicable]
@@ -479,16 +460,6 @@ def build_route_drafts(request: AnalyzeRequest, facts: CaseFacts) -> list[RouteD
             ("URL", url),
             ("증거자료", common_evidence),
         ]),
-        _draft("CONSUMER_1372", [
-            ("사업자", counterparty or organization),
-            ("상품·서비스", service),
-            ("결제일·결제금액", " · ".join(value for value in (transfer_date, amount) if value)),
-            ("주문번호", request.additional_info.get("order_number", "").strip()),
-            ("계약내용", request.additional_info.get("contract_details", "").strip()),
-            ("피해내용", description or trade_status),
-            ("환불·보상 요청사항", request.additional_info.get("requested_resolution", "").strip()),
-            ("증거자료", common_evidence),
-        ]),
         _draft("VOICE_PHISHING_1394", [
             ("접촉 방식", ", ".join(request.channels)),
             ("의심 전화번호", phone),
@@ -517,7 +488,7 @@ ROUTING_JSON_SCHEMA = {
         "summary": {"type": "string", "maxLength": 500},
         "routes": {
             "type": "array",
-            "maxItems": 8,
+            "maxItems": 7,
             "items": {
                 "type": "object",
                 "additionalProperties": False,

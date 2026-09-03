@@ -117,7 +117,7 @@ function RouteCard({ route, draft, selected, onToggle, onOpenRegistration }: {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 11 }}>
         <span style={{ color: '#64748B', fontSize: 12 }}>판단 신뢰도 {Math.round(route.confidence * 100)}%</span>
         {route.contact && <span style={{ color: '#1D4ED8', fontSize: 12, fontWeight: 700 }}>{route.contact}</span>}
-        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" style={{ color: '#1D4ED8', fontSize: 12, fontWeight: 700 }}>공식 화면 열기 ↗</a>}
+        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 42, padding: '8px 13px', color: '#FFFFFF', background: '#1D4ED8', border: '1px solid #1D4ED8', borderRadius: 8, fontSize: 14, fontWeight: 900, textDecoration: 'none' }}>공식 신고·상담 화면 열기 ↗</a>}
         <a href={route.source_url} target="_blank" rel="noreferrer" style={{ color: '#64748B', fontSize: 12 }}>근거 확인 ↗</a>
       </div>
       {route.missing_fields.length > 0 && (

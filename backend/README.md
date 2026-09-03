@@ -75,14 +75,14 @@ PYTHONPATH=. python scripts/validate_knowledge_catalog.py
 
 ```text
 ECRM, KISA_PRIVACY, KISA_SECURITY, KISA_CALLER_ID_SPOOFING,
-KISA_SPAM, CONSUMER_1372, VOICE_PHISHING_1394, FINANCIAL_PAYMENT_STOP
+KISA_SPAM, VOICE_PHISHING_1394, FINANCIAL_PAYMENT_STOP
 ```
 
 OpenAI 키가 서버에 있을 때만 `RoutingAnalyzer`가 Responses API의 JSON Schema 출력을 보조한다. 모델은 마스킹·축약된 CaseFacts만 받고, 허용되지 않은 기관을 만들거나 규칙상 비활성 route를 켤 수 없다. 호출 실패·키 없음은 같은 규칙 분석으로 계속 동작한다. 키는 `backend/.env` 또는 서버 환경변수에만 둔다.
 
 기관별 자동 제출 API는 사용하지 않는다. UI는 사용자가 선택한 route의 자료 초안을 복사하고 공식 신고·상담 화면을 여는 단계까지만 지원한다. 금융회사 지급정지는 기관 카드가 아니라 `FINANCIAL_PAYMENT_STOP` 긴급 조치로 표시하며, 사용자가 은행을 선택한 뒤 검수된 공식 고객센터 번호를 확인하거나 모바일에서 전화할 수 있다.
 
-공식 출처와 확인일은 `data/official_routing_sources.json`에 모아 둔다. 현재 기준은 ECRM, KISA 118, 한국소비자원 1372 안내, 피싱안심SOS 1394 및 통신사기피해환급법 원문을 기준으로 확인했다.
+공식 출처와 확인일은 `data/official_routing_sources.json`에 모아 둔다. 현재 기준은 ECRM, KISA 118, 피싱안심SOS 1394 및 통신사기피해환급법 원문을 기준으로 확인했다. 일반 소비자 상품·환불 분쟁은 이 금융 피해 라우팅 범위에서 제외한다.
 
 ## ECRM 신고 초안 API
 

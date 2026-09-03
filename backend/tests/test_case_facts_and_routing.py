@@ -36,11 +36,11 @@ def test_voice_phishing_transfer_routes_to_multiple_paths_with_stop_first() -> N
         "ECRM",
     ]
     assert body["routing_analysis"]["routes"][0]["urgency"] == "critical"
-    assert len(body["route_drafts"]) == 8
+    assert len(body["route_drafts"]) == 7
     assert body["case_facts"]["transactions"]
 
 
-def test_simple_online_refund_dispute_prioritizes_1372_without_ecrm() -> None:
+def test_simple_online_refund_dispute_has_no_financial_reporting_route() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -54,7 +54,7 @@ def test_simple_online_refund_dispute_prioritizes_1372_without_ecrm() -> None:
 
     assert response.status_code == 200
     routes = applicable_routes(response.json())
-    assert routes == ["CONSUMER_1372"]
+    assert routes == []
 
 
 def test_normal_bank_transfer_without_scam_signals_does_not_trigger_1394() -> None:
@@ -91,7 +91,6 @@ def test_privacy_leak_and_consumer_damage_can_route_to_both_without_1394() -> No
     assert response.status_code == 200
     routes = applicable_routes(response.json())
     assert "KISA_PRIVACY" in routes
-    assert "CONSUMER_1372" in routes
     assert "VOICE_PHISHING_1394" not in routes
 
 
