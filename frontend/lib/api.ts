@@ -173,6 +173,7 @@ export async function requestNextQuestion(
   answers: Record<string, AnalysisAnswer>,
   intake: AnalysisIntake,
   askedQuestionIds: string[],
+  answerNotes: Record<string, string> = {},
 ): Promise<TriageResult | null> {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
   try {
@@ -183,6 +184,7 @@ export async function requestNextQuestion(
         situation,
         channels: intake.channels,
         answers,
+        answer_notes: answerNotes,
         additional_info: intake.additionalInfo,
         asked_question_ids: askedQuestionIds,
         ocr_text: intake.ocrText,
@@ -199,12 +201,14 @@ export async function requestAnalysis(
   situation: SituationType,
   answers: Record<string, AnalysisAnswer>,
   intake: AnalysisIntake,
+  answerNotes: Record<string, string> = {},
 ): Promise<AnalysisResult | null> {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
   const payload = {
     situation,
     channels: intake.channels,
     answers,
+    answer_notes: answerNotes,
     additional_info: intake.additionalInfo,
     has_attachment: intake.hasAttachment,
     attachment_count: intake.attachmentCount,

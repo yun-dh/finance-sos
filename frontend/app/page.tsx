@@ -47,6 +47,7 @@ interface QuestionOption {
 
 type AnswerValue = string | string[]
 type Answers = Record<string, AnswerValue>
+type AnswerNotes = Record<string, string>
 
 interface Question {
   id: string
@@ -1014,6 +1015,8 @@ function QuestionScreen({
   total,
   answers,
   onAnswer,
+  answerNotes,
+  onAnswerNote,
   onBack,
   onHome,
 }: {
@@ -1022,25 +1025,32 @@ function QuestionScreen({
   total: number
   answers: Answers
   onAnswer: (answer: AnswerValue) => void
+  answerNotes: AnswerNotes
+  onAnswerNote: (note: string) => void
   onBack: () => void
   onHome: () => void
 }) {
   const progress = ((index + 1) / total) * 100
   const [selectedOptions, setSelectedOptions] = useState<string[]>([])
+  const [description, setDescription] = useState(answerNotes[question.id] ?? '')
 
   useEffect(() => {
     setSelectedOptions(answerValues(answers, question.id))
   }, [answers, question.id])
+
+  useEffect(() => {
+    setDescription(answerNotes[question.id] ?? '')
+  }, [answerNotes, question.id])
 
   const toggleOption = (optionId: string) => {
     setSelectedOptions(current => {
       if (current.includes(optionId)) {
         return current.filter(id => id !== optionId)
       }
-      if (['none', 'unknown', 'no_payment', 'not_installed'].includes(optionId)) {
+      if (['none', 'unknown', 'no_payment', 'not_installed', 'not_applicable', 'free_description'].includes(optionId)) {
         return [optionId]
       }
-      return [...current.filter(id => !['none', 'unknown', 'no_payment', 'not_installed'].includes(id)), optionId]
+      return [...current.filter(id => !['none', 'unknown', 'no_payment', 'not_installed', 'free_description'].includes(id)), optionId]
     })
   }
 
@@ -1077,6 +1087,20 @@ function QuestionScreen({
           </div>
         </div>
 
+        {selectedOptions.includes('free_description') && (
+          <textarea
+            value={description}
+            onChange={event => {
+              setDescription(event.target.value)
+              onAnswerNote(event.target.value)
+            }}
+            placeholder="선택지에 없는 상황을 짧게 적어주세요."
+            aria-label="상황 직접 설명"
+            rows={4}
+            style={{ width: '100%', marginTop: 16, padding: 16, border: '1px solid #CBD5E1', borderRadius: 12, fontSize: 16, resize: 'vertical', fontFamily: "'Noto Sans KR', sans-serif" }}
+          />
+        )}
+
         <h2 style={{
           fontSize: 34,
           fontWeight: 800,
@@ -1100,7 +1124,15 @@ function QuestionScreen({
               <button
                 key={option.id}
                 type="button"
-                onClick={() => question.multi ? toggleOption(option.id) : onAnswer(option.id)}
+                onClick={() => {
+                  if (question.multi) {
+                    toggleOption(option.id)
+                  } else if (option.id === 'free_description') {
+                    setSelectedOptions([option.id])
+                  } else {
+                    onAnswer(option.id)
+                  }
+                }}
                 aria-pressed={selected}
                 style={{
                   width: '100%',
@@ -1134,11 +1166,11 @@ function QuestionScreen({
           })}
         </div>
 
-        {question.multi && (
+        {(question.multi || selectedOptions.includes('free_description')) && (
           <button
             type="button"
             onClick={() => onAnswer(selectedOptions)}
-            disabled={selectedOptions.length === 0}
+            disabled={selectedOptions.length === 0 || (selectedOptions.includes('free_description') && !description.trim())}
             style={{
               width: '100%',
               height: 60,
@@ -1418,8 +1450,11 @@ function ExternalLookupResults({
       }
       return { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', color: '#166534' }
     }
-    if (status === 'detected' || status === 'mentions_found') {
+    if (status === 'detected') {
       return { backgroundColor: '#FEF2F2', borderColor: '#FECACA', color: '#991B1B' }
+    }
+    if (status === 'mentions_found') {
+      return { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', color: '#78350F' }
     }
     if (status === 'unavailable') {
       return { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', color: '#78350F' }
@@ -1560,7 +1595,10 @@ function ExternalLookupResults({
               {result.status === 'mentions_found' && result.items.length > 0 && (
                 <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(148, 163, 184, 0.3)' }}>
                   <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#334155' }}>
-                    공개 검색 결과 {result.total}건 중 일부
+                    공개 검색에서 이 번호와 관련된 신고·주의 언급 {result.total}건을 찾았어요
+                  </p>
+                  <p style={{ margin: '0 0 10px', color: '#64748B', fontSize: 13, lineHeight: 1.55 }}>
+                    공개 글만으로 사기 번호라고 확정할 수는 없어요. 상대방 번호로 다시 연락하지 말고 기관 공식 홈페이지에서 대표번호를 직접 확인하세요.
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {result.items.map((item, itemIndex) => (
@@ -2292,6 +2330,7 @@ export default function App() {
   const [situation, setSituation] = useState<SituationType>('suspicious')
   const [questionIndex, setQuestionIndex] = useState(0)
   const [answers, setAnswers] = useState<Answers>({})
+  const [answerNotes, setAnswerNotes] = useState<AnswerNotes>({})
   const [adaptiveQuestion, setAdaptiveQuestion] = useState<Question | null>(null)
   const [adaptiveQuestionMode, setAdaptiveQuestionMode] = useState(false)
   const [adaptiveQuestionLoading, setAdaptiveQuestionLoading] = useState(false)
@@ -2351,6 +2390,7 @@ export default function App() {
     setIntakeData(intakeWithoutOcr)
     resetQuestionState()
     setAnswers({})
+    setAnswerNotes({})
     setAnalysis(null)
     setAnalysisPending(false)
     setAnalysisError(false)
@@ -2385,7 +2425,7 @@ export default function App() {
     setAnalysis(null)
     setAnalysisPending(true)
     setAnalysisError(false)
-    void requestAnalysis(situation, analysisAnswers, analysisIntake).then(result => {
+    void requestAnalysis(situation, analysisAnswers, analysisIntake, answerNotes).then(result => {
       const delay = getRemainingAnalysisDelay(startedAt, Date.now())
       window.setTimeout(() => {
         setAnalysis(result)
@@ -2408,6 +2448,7 @@ export default function App() {
       nextAnswers,
       sourceIntake,
       nextAskedQuestionIds,
+      answerNotes,
     )
 
     if (!result) {
@@ -2562,6 +2603,8 @@ export default function App() {
         total={adaptiveQuestionMode ? Math.max(questionIndex + adaptiveRemainingCount, questionIndex + 1) : questions.length}
         answers={answers}
         onAnswer={handleAnswer}
+        answerNotes={answerNotes}
+        onAnswerNote={note => setAnswerNotes(current => ({ ...current, [currentQuestion.id]: note }))}
         onBack={handleBack}
         onHome={goHome}
       />

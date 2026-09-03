@@ -132,6 +132,29 @@ def test_external_lookup_matches_a_fine_registered_phone_before_naver_search(mon
     assert client.calls == []
 
 
+def test_shared_fine_domain_preserves_each_organization_and_phone(monkeypatch, tmp_path) -> None:
+    registry_path = tmp_path / "trusted_financial_domains.json"
+    registry_path.write_text(
+        "["
+        '{"domain":"shared.example.kr","organization":"첫 번째 기관",'
+        '"phone_numbers":["0211111111"]},'
+        '{"domain":"shared.example.kr","organization":"두 번째 기관",'
+        '"phone_numbers":["0222222222"]},'
+        '{"domain":"20170228","organization":"잘못 읽힌 값",'
+        '"phone_numbers":["0233333333"]}'
+        "]",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(external_lookup, "TRUSTED_FINANCIAL_DOMAINS_PATH", registry_path)
+    external_lookup._load_trusted_financial_domains.cache_clear()
+    external_lookup._trusted_organization_for_phone.cache_clear()
+
+    assert external_lookup._trusted_organization_for_phone("0211111111").organization == "첫 번째 기관"
+    assert external_lookup._trusted_organization_for_phone("0222222222").organization == "두 번째 기관"
+    assert external_lookup._trusted_organization_for_phone("0233333333") is None
+    assert external_lookup._trusted_organization_for_url("https://shared.example.kr") == "공식 금융기관 도메인"
+
+
 def test_external_lookup_discards_public_search_results_without_the_phone_number(monkeypatch) -> None:
     monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
     monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")

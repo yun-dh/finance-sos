@@ -29,6 +29,12 @@ def test_question_bank_starts_with_safety_question() -> None:
     )
 
 
+def test_every_question_offers_a_safe_fallback_and_free_description() -> None:
+    for question in QUESTION_BANK.questions:
+        option_ids = {option.id for option in question.options}
+        assert {"not_applicable", "unknown", "free_description"}.issubset(option_ids), question.id
+
+
 def test_question_bank_profile_updates_use_taxonomy_values() -> None:
     taxonomy = json.loads(TAXONOMY_PATH.read_text(encoding="utf-8"))
     allowed_values = {

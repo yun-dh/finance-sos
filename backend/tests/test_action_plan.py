@@ -7,6 +7,7 @@ from app.schemas import (
     ALLOWED_ACTION_IDS,
     AnalyzeRequest,
     ExternalLookup,
+    ExternalPhoneResult,
     ExternalURLResult,
 )
 from app.services.action_plan import (
@@ -192,6 +193,68 @@ def test_derive_response_facts_uses_detected_external_url_as_a_digital_clue() ->
 
     assert facts.malicious_url_detected is True
     assert facts.suspicious_digital_action is True
+
+
+def test_known_clean_url_does_not_create_a_kisa_stop_action() -> None:
+    lookup = ExternalLookup(
+        consented=True,
+        urls=[
+            ExternalURLResult(
+                display_value="https://program.example/…",
+                status="not_detected",
+                provider="Google Web Risk",
+            )
+        ],
+    )
+    request = AnalyzeRequest(
+        situation="suspicious",
+        channels=["web_qr"],
+        answers={"digital_action": ["link_clicked"]},
+    )
+
+    ids = [
+        item.action_id
+        for item in _build_candidates(request, derive_response_facts(request, lookup))
+    ]
+
+    assert "stop_suspicious_link_or_app" not in ids
+    assert ids == ["general_safe_verification"]
+
+
+def test_account_number_alone_does_not_create_identity_misuse_action() -> None:
+    request = AnalyzeRequest(
+        situation="suspicious",
+        answers={"exposed_info": ["account_number"]},
+    )
+
+    ids = candidate_ids(request)
+
+    assert "prevent_identity_misuse" not in ids
+    assert ids == ["general_safe_verification"]
+
+
+def test_public_phone_mentions_add_a_non_urgent_official_verification_action() -> None:
+    lookup = ExternalLookup(
+        consented=True,
+        phones=[
+            ExternalPhoneResult(
+                display_value="070-****-1535",
+                status="mentions_found",
+                provider="NAVER API HUB",
+                total=2,
+            )
+        ],
+    )
+    request = AnalyzeRequest(
+        situation="suspicious",
+        channels=["phone"],
+    )
+
+    candidates = _build_candidates(request, derive_response_facts(request, lookup))
+
+    assert [(item.action_id, item.priority) for item in candidates] == [
+        ("verify_impersonated_entity", "next")
+    ]
 
 
 def candidate_ids(request: AnalyzeRequest) -> list[str]:

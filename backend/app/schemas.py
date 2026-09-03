@@ -40,6 +40,7 @@ class AnalyzeRequest(BaseModel):
     channel: ChannelType | None = None
     channels: list[ChannelType] = Field(default_factory=list)
     answers: dict[str, AnswerValue] = Field(default_factory=dict)
+    answer_notes: dict[str, str] = Field(default_factory=dict)
     additional_info: dict[str, str] = Field(default_factory=dict)
     has_attachment: bool = False
     attachment_count: int = Field(default=0, ge=0)
@@ -54,6 +55,7 @@ class TriageNextRequest(BaseModel):
     channel: ChannelType | None = None
     channels: list[ChannelType] = Field(default_factory=list)
     answers: dict[str, AnswerValue] = Field(default_factory=dict)
+    answer_notes: dict[str, str] = Field(default_factory=dict)
     additional_info: dict[str, str] = Field(default_factory=dict)
     ocr_text: str = Field(default="", max_length=20000)
     asked_question_ids: list[str] = Field(default_factory=list)
