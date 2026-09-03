@@ -6,6 +6,9 @@ import type { RouteDraft, RouteId, RouteRecommendation, RoutingAnalysis } from '
 interface RoutingPanelProps {
   routing: RoutingAnalysis
   drafts: RouteDraft[]
+  selectedRouteIds: Set<RouteId>
+  onToggleRoute: (routeId: RouteId) => void
+  onOpenRegistration: (routeId: RouteId) => void
 }
 
 const URGENCY_LABELS: Record<RouteRecommendation['urgency'], string> = {
@@ -69,11 +72,12 @@ function DraftPreview({ draft }: { draft: RouteDraft }) {
   )
 }
 
-function RouteCard({ route, draft, selected, onToggle }: {
+function RouteCard({ route, draft, selected, onToggle, onOpenRegistration }: {
   route: RouteRecommendation
   draft?: RouteDraft
   selected: boolean
   onToggle: () => void
+  onOpenRegistration: () => void
 }) {
   const colors = URGENCY_COLORS[route.urgency]
   return (
@@ -119,27 +123,26 @@ function RouteCard({ route, draft, selected, onToggle }: {
       {route.missing_fields.length > 0 && (
         <p style={{ margin: '9px 0 0', color: '#9A3412', fontSize: 12, lineHeight: 1.5 }}>확인되지 않은 항목: {route.missing_fields.join(' · ')}</p>
       )}
-      {selected && draft && <DraftPreview draft={draft} />}
+      {selected && draft && (
+        <>
+          <button
+            type="button"
+            onClick={onOpenRegistration}
+            style={{ marginTop: 13, border: 'none', background: 'transparent', color: '#1D4ED8', padding: 0, cursor: 'pointer', fontSize: 12, fontWeight: 800 }}
+          >
+            피해 등록·신고 탭에서 이 경로 자료 열기 →
+          </button>
+          <DraftPreview draft={draft} />
+        </>
+      )}
     </article>
   )
 }
 
-export default function RoutingPanel({ routing, drafts }: RoutingPanelProps) {
-  const [selectedRouteIds, setSelectedRouteIds] = useState<Set<RouteId>>(
-    () => new Set(routing.routes.filter(route => route.applicable).map(route => route.route_id)),
-  )
+export default function RoutingPanel({ routing, drafts, selectedRouteIds, onToggleRoute, onOpenRegistration }: RoutingPanelProps) {
   const draftByRoute = new Map(drafts.map(draft => [draft.route_id, draft]))
   const immediateRoutes = routing.routes.filter(route => IMMEDIATE_ROUTE_IDS.has(route.route_id) && route.applicable)
   const reportRoutes = routing.routes.filter(route => !IMMEDIATE_ROUTE_IDS.has(route.route_id))
-
-  const toggleRoute = (routeId: RouteId) => {
-    setSelectedRouteIds(current => {
-      const next = new Set(current)
-      if (next.has(routeId)) next.delete(routeId)
-      else next.add(routeId)
-      return next
-    })
-  }
 
   return (
     <section style={{ marginBottom: 40, padding: '22px 24px', background: '#FFFFFF', border: '1px solid #BFDBFE', borderRadius: 14 }} aria-labelledby="routing-title">
@@ -162,7 +165,7 @@ export default function RoutingPanel({ routing, drafts }: RoutingPanelProps) {
         <div style={{ marginTop: 20 }}>
           <h4 style={{ margin: '0 0 10px', color: '#991B1B', fontSize: 15 }}>지금 바로 해야 할 조치</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {immediateRoutes.map(route => <RouteCard key={route.route_id} route={route} draft={draftByRoute.get(route.route_id)} selected={selectedRouteIds.has(route.route_id)} onToggle={() => toggleRoute(route.route_id)} />)}
+            {immediateRoutes.map(route => <RouteCard key={route.route_id} route={route} draft={draftByRoute.get(route.route_id)} selected={selectedRouteIds.has(route.route_id)} onToggle={() => onToggleRoute(route.route_id)} onOpenRegistration={() => onOpenRegistration(route.route_id)} />)}
           </div>
         </div>
       )}
@@ -170,7 +173,7 @@ export default function RoutingPanel({ routing, drafts }: RoutingPanelProps) {
         <h4 style={{ margin: '0 0 10px', color: '#334155', fontSize: 15 }}>신고·상담 가능한 기관</h4>
         <p style={{ margin: '0 0 10px', color: '#64748B', fontSize: 13, lineHeight: 1.55 }}>추천 결과를 참고하되, 필요한 기관은 직접 선택할 수 있습니다. 선택하면 해당 기관용 자료 초안이 열립니다.</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {reportRoutes.map(route => <RouteCard key={route.route_id} route={route} draft={draftByRoute.get(route.route_id)} selected={selectedRouteIds.has(route.route_id)} onToggle={() => toggleRoute(route.route_id)} />)}
+          {reportRoutes.map(route => <RouteCard key={route.route_id} route={route} draft={draftByRoute.get(route.route_id)} selected={selectedRouteIds.has(route.route_id)} onToggle={() => onToggleRoute(route.route_id)} onOpenRegistration={() => onOpenRegistration(route.route_id)} />)}
         </div>
       </div>
       {routing.unknown_fields.length > 0 && (

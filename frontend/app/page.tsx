@@ -4,8 +4,9 @@ import { useState, useEffect, useRef } from 'react'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import ImagePreviewGallery from '../components/ImagePreviewGallery'
 import RegistrationPanel from '../components/RegistrationPanel'
+import RouteRegistrationPanel from '../components/RouteRegistrationPanel'
 import RoutingPanel from '../components/RoutingPanel'
-import { prepareIntakeForQuestions, requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
+import { prepareIntakeForQuestions, requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type RouteId, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
 import {
   ANALYSIS_FAILURE_GUIDANCE,
   getContactHref,
@@ -1659,8 +1660,17 @@ function ResultsScreen({
 }) {
   const [activeTab, setActiveTab] = useState<ResultTab>('analysis')
   const [expandedActionIds, setExpandedActionIds] = useState<Set<string>>(new Set())
+  const [selectedRouteIds, setSelectedRouteIds] = useState<Set<RouteId>>(new Set())
+  const [registrationRouteId, setRegistrationRouteId] = useState<RouteId | null>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const resultState = getAnalysisResultState(analysisError)
+
+  useEffect(() => {
+    const routes = analysis?.routing_analysis?.routes ?? []
+    const applicableRouteIds = routes.filter(route => route.applicable).map(route => route.route_id)
+    setSelectedRouteIds(new Set(applicableRouteIds))
+    setRegistrationRouteId(applicableRouteIds[0] ?? routes[0]?.route_id ?? null)
+  }, [analysis?.routing_analysis])
 
   const toggleAction = (actionId: string) => {
     setExpandedActionIds(current => {
@@ -1669,6 +1679,26 @@ function ResultsScreen({
       else next.add(actionId)
       return next
     })
+  }
+
+  const toggleRoute = (routeId: RouteId) => {
+    setSelectedRouteIds(current => {
+      const next = new Set(current)
+      if (next.has(routeId)) next.delete(routeId)
+      else next.add(routeId)
+      return next
+    })
+  }
+
+  const openRegistrationRoute = (routeId: RouteId) => {
+    setSelectedRouteIds(current => new Set(current).add(routeId))
+    setRegistrationRouteId(routeId)
+    setActiveTab('registration')
+  }
+
+  const selectRegistrationRoute = (routeId: RouteId) => {
+    setSelectedRouteIds(current => new Set(current).add(routeId))
+    setRegistrationRouteId(routeId)
   }
 
   if (resultState === 'error') {
@@ -2265,6 +2295,9 @@ function ResultsScreen({
             <RoutingPanel
               routing={analysis.routing_analysis}
               drafts={analysis.route_drafts ?? []}
+              selectedRouteIds={selectedRouteIds}
+              onToggleRoute={toggleRoute}
+              onOpenRegistration={openRegistrationRoute}
             />
           </div>
         )}
@@ -2315,15 +2348,36 @@ function ResultsScreen({
             aria-labelledby="result-tab-registration"
             hidden={activeTab !== 'registration'}
           >
-            <RegistrationPanel
-              active={activeTab === 'registration'}
-              situation={situation}
-              channels={channels}
-              answers={answers}
-              answerNotes={answerNotes}
-              additionalInfo={additionalInfo}
-              analysis={analysis}
-            />
+            {analysis?.routing_analysis ? (
+              <RouteRegistrationPanel
+                routing={analysis.routing_analysis}
+                drafts={analysis.route_drafts ?? []}
+                selectedRouteIds={selectedRouteIds}
+                activeRouteId={registrationRouteId}
+                onSelectRoute={selectRegistrationRoute}
+                ecrmContent={(
+                  <RegistrationPanel
+                    active={activeTab === 'registration' && registrationRouteId === 'ECRM'}
+                    situation={situation}
+                    channels={channels}
+                    answers={answers}
+                    answerNotes={answerNotes}
+                    additionalInfo={additionalInfo}
+                    analysis={analysis}
+                  />
+                )}
+              />
+            ) : (
+              <RegistrationPanel
+                active={activeTab === 'registration'}
+                situation={situation}
+                channels={channels}
+                answers={answers}
+                answerNotes={answerNotes}
+                additionalInfo={additionalInfo}
+                analysis={analysis}
+              />
+            )}
           </div>
         )}
       </div>
