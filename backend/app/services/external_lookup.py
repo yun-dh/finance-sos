@@ -59,6 +59,12 @@ class LookupTargets:
 
 
 @dataclass(frozen=True)
+class BusinessNameVerification:
+    status: str
+    provider: str = NAVER_PROVIDER
+
+
+@dataclass(frozen=True)
 class TrustedFinancialDomain:
     domain: str
     organizations: tuple[str, ...]
@@ -70,6 +76,31 @@ class OfficialCustomerServiceNumber:
     number: str
     organization: str
     source_url: str
+
+
+KNOWN_ORGANIZATION_DOMAINS: dict[str, tuple[str, ...]] = {
+    "배민": ("baemin.com", "woowahan.com"),
+    "배달의민족": ("baemin.com", "woowahan.com"),
+    "우아한형제들": ("woowahan.com",),
+    "스타벅스": ("starbucks.co.kr",),
+    "스타벅스코리아": ("starbucks.co.kr",),
+    "카카오": ("kakaocorp.com", "kakao.com"),
+    "카카오페이": ("kakaopay.com",),
+    "네이버": ("navercorp.com", "naver.com"),
+    "네이버페이": ("naver.com",),
+    "토스": ("toss.im",),
+    "쿠팡": ("coupang.com",),
+    "당근": ("daangn.com",),
+    "요기요": ("yogiyo.co.kr",),
+    "삼성": ("samsung.com",),
+    "애플": ("apple.com",),
+    "구글": ("google.com",),
+    "올리브영": ("oliveyoung.co.kr",),
+    "이마트": ("emart.com",),
+    "홈플러스": ("homeplus.co.kr",),
+    "롯데": ("lotte.co.kr",),
+    "코스트코": ("costco.co.kr",),
+}
 
 
 def _is_valid_domain(value: str) -> bool:
@@ -254,6 +285,63 @@ def _contains_phone_mention(text: str, phone: str) -> bool:
     separator = r"[\s().-]*"
     pattern = separator.join(re.escape(digit) for digit in phone)
     return re.search(rf"(?<!\d){pattern}(?!\d)", text) is not None
+
+
+def _matching_known_organization_domains(name: str) -> tuple[str, ...]:
+    normalized = re.sub(r"[\s().㈜·_-]+", "", name).casefold()
+    normalized = re.sub(r"^(?:주식회사|유한회사)", "", normalized)
+    matches = [
+        domain
+        for organization, domains in KNOWN_ORGANIZATION_DOMAINS.items()
+        if organization.casefold() == normalized
+        for domain in domains
+    ]
+    return _ordered_unique(matches)
+
+
+def verify_business_name_with_naver(
+    name: str,
+    *,
+    client: object | None = None,
+) -> BusinessNameVerification:
+    """Confirm only strong official-domain matches; ambiguity remains reviewable."""
+
+    client_id = os.getenv("NAVER_API_HUB_CLIENT_ID", "").strip()
+    client_secret = os.getenv("NAVER_API_HUB_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        return BusinessNameVerification(status="unavailable")
+
+    owns_client = client is None
+    http_client = client or httpx.Client(timeout=HTTP_TIMEOUT_SECONDS)
+    try:
+        response = http_client.get(  # type: ignore[attr-defined]
+            NAVER_ENDPOINT,
+            params={
+                "query": f'"{name}" 공식 홈페이지',
+                "display": 10,
+                "start": 1,
+                "format": "json",
+            },
+            headers={
+                "X-NCP-APIGW-API-KEY-ID": client_id,
+                "X-NCP-APIGW-API-KEY": client_secret,
+            },
+        )
+        if response.status_code != 200:  # type: ignore[attr-defined]
+            return BusinessNameVerification(status="unavailable")
+
+        expected_domains = _matching_known_organization_domains(name)
+        for item in (response.json().get("items") or []):  # type: ignore[attr-defined]
+            link = str(item.get("link", ""))
+            host = (urlsplit(link).hostname or "").casefold()
+            if any(host == domain or host.endswith(f".{domain}") for domain in expected_domains):
+                return BusinessNameVerification(status="confirmed_official")
+        return BusinessNameVerification(status="unverified")
+    except Exception:
+        return BusinessNameVerification(status="unavailable")
+    finally:
+        if owns_client:
+            http_client.close()  # type: ignore[attr-defined]
 
 
 def _unavailable_url(value: str) -> ExternalURLResult:

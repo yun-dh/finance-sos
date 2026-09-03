@@ -5,6 +5,7 @@ from app.services.external_lookup import (
     lookup_external_targets,
     mask_phone_for_display,
     mask_url_for_display,
+    verify_business_name_with_naver,
 )
 
 
@@ -25,6 +26,56 @@ class FakeClient:
     def get(self, url: str, **kwargs: object) -> FakeResponse:
         self.calls.append((url, kwargs))
         return next(self.responses)
+
+
+def test_naver_business_verification_confirms_only_known_official_domain(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    client = FakeClient([
+        FakeResponse(200, {
+            "items": [{"title": "스타벅스 공식", "link": "https://www.starbucks.co.kr/index.do"}],
+        }),
+    ])
+
+    result = verify_business_name_with_naver("스타벅스", client=client)
+
+    assert result.status == "confirmed_official"
+    assert client.calls[0][1]["params"]["query"] == '"스타벅스" 공식 홈페이지'
+
+
+def test_naver_business_verification_keeps_ambiguous_results_reviewable(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    client = FakeClient([
+        FakeResponse(200, {
+            "items": [{"title": "새봄상회 후기", "link": "https://blog.example/review"}],
+        }),
+    ])
+
+    result = verify_business_name_with_naver("주식회사 새봄상회", client=client)
+
+    assert result.status == "unverified"
+
+
+def test_naver_business_verification_does_not_confirm_brand_impersonation(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    client = FakeClient([
+        FakeResponse(200, {
+            "items": [{"title": "스타벅스 공식", "link": "https://www.starbucks.co.kr/index.do"}],
+        }),
+    ])
+
+    result = verify_business_name_with_naver("스타벅스 고객센터 김철수", client=client)
+
+    assert result.status == "unverified"
+
+
+def test_naver_business_verification_is_unavailable_without_server_credentials(monkeypatch) -> None:
+    monkeypatch.delenv("NAVER_API_HUB_CLIENT_ID", raising=False)
+    monkeypatch.delenv("NAVER_API_HUB_CLIENT_SECRET", raising=False)
+
+    assert verify_business_name_with_naver("스타벅스").status == "unavailable"
 
 
 def test_extract_lookup_targets_normalizes_and_deduplicates_manual_and_ocr_values() -> None:

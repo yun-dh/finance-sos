@@ -1,8 +1,15 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
-import type { AnalysisResult } from '../lib/api'
+import {
+  requestReportDraft,
+  type AnalysisResult,
+  type GeneratedReportDraft,
+  type ReportDraftFacts,
+  type SituationType,
+  type TransferCandidate,
+} from '../lib/api'
 import {
   countMaskedSensitiveData,
   createDamageReportDraft,
@@ -42,7 +49,12 @@ const EMPTY_REPORT_INPUT: DamageReportInput = {
 }
 
 interface RegistrationPanelProps {
+  active: boolean
+  situation: SituationType
+  channels: string[]
   answers: RegistrationAnswers
+  answerNotes: Record<string, string>
+  additionalInfo: Record<string, string>
   analysis: AnalysisResult | null
 }
 
@@ -50,6 +62,43 @@ type OperationState = 'idle' | 'success' | 'error'
 type TextInputKey = Exclude<keyof DamageReportInput, 'evidenceMaterials'>
 type PhoneInputMode = 'ocr' | 'manual'
 type DownloadFormat = 'jpg' | 'pdf'
+type DraftGenerationState = 'idle' | 'loading' | 'ai' | 'fallback' | 'error'
+type NarrativeField = 'damageDetails' | 'incidentNarrative' | 'currentSituation' | 'reportReason'
+
+const NARRATIVE_SECTION_FIELDS: Record<keyof GeneratedReportDraft['sections'], NarrativeField> = {
+  damage_details: 'damageDetails',
+  incident_narrative: 'incidentNarrative',
+  current_situation: 'currentSituation',
+  report_reason: 'reportReason',
+}
+
+function toReportDraftFacts(input: DamageReportInput): ReportDraftFacts {
+  return {
+    phone: input.phone,
+    email: input.email,
+    account: input.account,
+    bank: input.bank,
+    amount: input.amount,
+    occurred_at: input.occurredAt,
+    service_or_place: input.serviceOrPlace,
+    counterparty_identity: input.counterpartyIdentity,
+    damage_details: input.damageDetails,
+    incident_narrative: input.incidentNarrative,
+    current_situation: input.currentSituation,
+    report_reason: input.reportReason,
+    evidence_materials: input.evidenceMaterials,
+  }
+}
+
+function transferCandidateFields(candidate: TransferCandidate): Partial<DamageReportInput> {
+  return {
+    ...(candidate.account ? { account: candidate.account } : {}),
+    ...(candidate.bank ? { bank: candidate.bank } : {}),
+    ...(candidate.amount ? { amount: candidate.amount } : {}),
+    ...(candidate.occurred_at ? { occurredAt: candidate.occurred_at } : {}),
+    ...(candidate.counterparty ? { counterpartyIdentity: candidate.counterparty } : {}),
+  }
+}
 
 function ExternalRegistrationLink({
   href,
@@ -224,8 +273,21 @@ function triggerDownload(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000)
 }
 
-export default function RegistrationPanel({ answers, analysis }: RegistrationPanelProps) {
+export default function RegistrationPanel({
+  active,
+  situation,
+  channels,
+  answers,
+  answerNotes,
+  additionalInfo,
+  analysis,
+}: RegistrationPanelProps) {
   const [reportInput, setReportInput] = useState<DamageReportInput>(EMPTY_REPORT_INPUT)
+  const [selectedTransferId, setSelectedTransferId] = useState<string | null>(null)
+  const [parsedFields, setParsedFields] = useState<Set<TextInputKey>>(new Set())
+  const [generatedFields, setGeneratedFields] = useState<Set<NarrativeField>>(new Set())
+  const [draftGenerationState, setDraftGenerationState] = useState<DraftGenerationState>('idle')
+  const [draftGenerationNotice, setDraftGenerationNotice] = useState('')
   const [hasAcceptedId, setHasAcceptedId] = useState(false)
   const [phoneInputMode, setPhoneInputMode] = useState<PhoneInputMode>('ocr')
   const [counterpartyConfirmed, setCounterpartyConfirmed] = useState(false)
@@ -236,6 +298,8 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
   const [downloadFormat, setDownloadFormat] = useState<DownloadFormat | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewConfirmed, setPreviewConfirmed] = useState(false)
+  const initialDraftRequestedRef = useRef(false)
+  const draftRequestIdRef = useRef(0)
 
   const preparation = useMemo(() => createRegistrationSummary(answers), [answers])
   const sensitiveDetections = useMemo(
@@ -246,6 +310,8 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
     () => extractPhoneCandidates(analysis?.display_ocr_text),
     [analysis?.display_ocr_text],
   )
+  const transferCandidates = analysis?.transfer_candidates ?? []
+  const failedOcrDocuments = (analysis?.ocr_documents ?? []).filter(document => document.status === 'error')
   const reportDraft = useMemo(
     () => createDamageReportDraft(answers, reportInput),
     [answers, reportInput],
@@ -262,8 +328,84 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
 
   const updateReportInput = (key: TextInputKey, value: string) => {
     setReportInput(current => ({ ...current, [key]: value }))
+    setParsedFields(current => {
+      const next = new Set(current)
+      next.delete(key)
+      return next
+    })
+    if (Object.values(NARRATIVE_SECTION_FIELDS).includes(key as NarrativeField)) {
+      setGeneratedFields(current => {
+        const next = new Set(current)
+        next.delete(key as NarrativeField)
+        return next
+      })
+    }
     resetDraftConfirmation()
   }
+
+  const requestGeneratedDraft = async (factsInput: DamageReportInput = reportInput) => {
+    const requestId = draftRequestIdRef.current + 1
+    draftRequestIdRef.current = requestId
+    setDraftGenerationState('loading')
+    setDraftGenerationNotice('')
+    const result = await requestReportDraft({
+      situation,
+      channels,
+      answers,
+      answerNotes,
+      additionalInfo,
+      facts: toReportDraftFacts(factsInput),
+    })
+    if (draftRequestIdRef.current !== requestId) return
+    if (!result) {
+      setDraftGenerationState('error')
+      setDraftGenerationNotice('AI 초안을 불러오지 못했습니다. 아래 입력란은 계속 직접 작성할 수 있습니다.')
+      return
+    }
+
+    const nextGeneratedFields = new Set<NarrativeField>()
+    const generatedUpdates: Partial<Pick<DamageReportInput, NarrativeField>> = {}
+    Object.entries(NARRATIVE_SECTION_FIELDS).forEach(([section, field]) => {
+      const generatedValue = result.sections[section as keyof GeneratedReportDraft['sections']].trim()
+      if (!generatedValue) return
+      if (!reportInput[field].trim() || generatedFields.has(field)) {
+        generatedUpdates[field] = generatedValue
+        nextGeneratedFields.add(field)
+      }
+    })
+    setReportInput(current => ({ ...current, ...generatedUpdates }))
+    setGeneratedFields(current => new Set([...current, ...nextGeneratedFields]))
+    setDraftGenerationState(result.generation_mode)
+    setDraftGenerationNotice(result.notice)
+    resetDraftConfirmation()
+  }
+
+  const applyTransferCandidate = (candidate: TransferCandidate) => {
+    const candidateFields = transferCandidateFields(candidate)
+    const nextInput = { ...reportInput, ...candidateFields }
+    setReportInput(nextInput)
+    setSelectedTransferId(candidate.id)
+    setParsedFields(new Set(Object.keys(candidateFields) as TextInputKey[]))
+    resetDraftConfirmation()
+    void requestGeneratedDraft(nextInput)
+  }
+
+  useEffect(() => {
+    if (!active || initialDraftRequestedRef.current) return
+    initialDraftRequestedRef.current = true
+    void requestGeneratedDraft()
+    // The first request intentionally runs only when the registration tab is
+    // opened. Later fact changes are handled by candidate selection or retry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active])
+
+  const fieldLabel = (label: string, key: TextInputKey, optional = false) => (
+    <span>
+      {label} {optional && <em>선택</em>}{' '}
+      {parsedFields.has(key) && <small className={styles.fieldSourceBadge}>OCR 선택값</small>}
+      {generatedFields.has(key as NarrativeField) && <small className={styles.aiSourceBadge}>AI 초안</small>}
+    </span>
+  )
 
   const toggleEvidence = (evidence: string) => {
     setReportInput(current => ({
@@ -388,7 +530,7 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
             </p>
           )}
           <p className={styles.noticeDetail}>
-            감지 개수만 표시하며 가려지기 전 번호는 복원하지 않습니다. OCR에서 발견한 값을 상대방 정보로 자동 지정하지도 않습니다.
+            분석용 텍스트에서는 민감정보를 가립니다. 원본 OCR에서 묶은 이체 내역은 아래 후보 중 사용자가 선택한 경우에만 신고 폼에 반영됩니다.
           </p>
         </div>
       </section>
@@ -401,8 +543,73 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
           </div>
         </div>
         <p className={styles.helperText}>
-          아래 값은 OCR에서 자동 등록된 정보가 아니라 사용자가 직접 확인한 정보입니다. 서버로 전송하거나 브라우저 저장소에 보관하지 않으며, 홈으로 돌아가거나 처음부터 다시 시작하면 삭제됩니다.
+          OCR 이체 내역은 후보를 선택해야만 입력됩니다. 선택한 값도 원본과 비교한 뒤 자유롭게 수정할 수 있으며, 홈으로 돌아가거나 처음부터 다시 시작하면 삭제됩니다.
         </p>
+
+        <div className={styles.transferReview} aria-labelledby="transfer-review-title">
+          <div className={styles.transferReviewHeading}>
+            <div>
+              <span className={styles.autoBadge}>OCR 파싱 결과</span>
+              <h4 id="transfer-review-title">사용할 이체 내역을 선택해주세요</h4>
+            </div>
+            <strong>{transferCandidates.length}개 후보</strong>
+          </div>
+          <p>
+            같은 이미지에서 가까이 표시된 계좌·은행·금액·일시·받는 사람을 한 묶음으로 보여드려요. 선택 전 원본 이미지와 반드시 비교해주세요.
+          </p>
+          {transferCandidates.length > 0 ? (
+            <div className={styles.transferCandidateGrid}>
+              {transferCandidates.map((candidate, index) => {
+                const selected = candidate.id === selectedTransferId
+                const businessNeedsReview = candidate.counterparty_kind === 'unverified_business'
+                  || candidate.counterparty_kind === 'known_business'
+                return (
+                  <article
+                    key={candidate.id}
+                    className={`${styles.transferCandidate} ${selected ? styles.transferCandidateSelected : ''}`}
+                  >
+                    <div className={styles.transferCandidateTitle}>
+                      <strong>이체 내역 후보 {index + 1}</strong>
+                      <span>{candidate.source_filename}</span>
+                    </div>
+                    <dl>
+                      {candidate.counterparty && <><dt>받는 사람</dt><dd>{candidate.counterparty}</dd></>}
+                      {candidate.bank && <><dt>은행</dt><dd>{candidate.bank}</dd></>}
+                      {candidate.account && <><dt>계좌번호</dt><dd>{candidate.account}</dd></>}
+                      {candidate.amount && <><dt>금액</dt><dd>{candidate.amount}</dd></>}
+                      {candidate.occurred_at && <><dt>이체 일시</dt><dd>{candidate.occurred_at.replace('T', ' ')}</dd></>}
+                    </dl>
+                    {businessNeedsReview && (
+                      <p className={styles.businessReviewNote}>
+                        {candidate.counterparty_verification === 'unverified'
+                          ? '업체명 형태이지만 네이버 검색에서 공식 업체로 명확히 확인되지 않아 후보에 포함했어요.'
+                          : candidate.counterparty_verification === 'unavailable'
+                            ? '업체명 형태이며 네이버 검색을 완료하지 못해 후보에서 제외하지 않았어요.'
+                            : '업체명 형태이지만 외부 검색으로 확정하지 않아 확인 후보에 포함했어요.'}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => applyTransferCandidate(candidate)}
+                    >
+                      {selected ? '선택한 내역 · 다시 반영' : '이 내역을 신고 폼에 반영'}
+                    </button>
+                  </article>
+                )
+              })}
+            </div>
+          ) : (
+            <p className={styles.noTransferCandidate}>
+              확실하게 묶을 수 있는 이체 내역을 찾지 못했습니다. 아래 항목을 원본을 보며 직접 입력해주세요.
+            </p>
+          )}
+          {failedOcrDocuments.length > 0 && (
+            <div className={styles.partialOcrWarning} role="status">
+              {failedOcrDocuments.length}개 이미지는 글자를 읽지 못했습니다. 나머지 결과만 표시했으며 직접 입력은 계속 사용할 수 있습니다.
+            </div>
+          )}
+        </div>
 
         <div className={styles.formGrid}>
           <label className={styles.fullWidth}>
@@ -416,7 +623,7 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
             />
           </label>
           <label className={styles.fullWidth}>
-            <span>상대방 이름·닉네임·아이디</span>
+            {fieldLabel('상대방 이름·닉네임·아이디', 'counterpartyIdentity')}
             <input
               type="text"
               autoComplete="off"
@@ -497,7 +704,7 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
             />
           </label>
           <label>
-            <span>상대방 계좌번호</span>
+            {fieldLabel('상대방 계좌번호', 'account')}
             <input
               type="text"
               inputMode="numeric"
@@ -508,7 +715,7 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
             />
           </label>
           <label>
-            <span>은행명 <em>선택</em></span>
+            {fieldLabel('은행명', 'bank', true)}
             <input
               type="text"
               autoComplete="off"
@@ -518,7 +725,7 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
             />
           </label>
           <label>
-            <span>피해금액</span>
+            {fieldLabel('피해금액', 'amount')}
             <input
               type="text"
               inputMode="numeric"
@@ -529,15 +736,34 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
             />
           </label>
           <label className={styles.fullWidth}>
-            <span>피해 일시</span>
+            {fieldLabel('피해 일시', 'occurredAt')}
             <input
               type="datetime-local"
               value={reportInput.occurredAt}
               onChange={event => updateReportInput('occurredAt', event.target.value)}
             />
           </label>
+          <div className={`${styles.draftGenerator} ${styles.fullWidth}`}>
+            <div>
+              <strong>확인된 정보로 서술형 초안 작성</strong>
+              <p>
+                선택 답변과 직접 입력한 설명, 선택한 OCR 이체 내역만 사용합니다. 계좌번호·연락처 등은 대체 표시로 전송하고 서버에서 원래 값으로 되돌립니다.
+              </p>
+            </div>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              disabled={draftGenerationState === 'loading'}
+              onClick={() => void requestGeneratedDraft()}
+            >
+              {draftGenerationState === 'loading' ? '초안 작성 중…' : '확인된 정보로 다시 작성'}
+            </button>
+            <p className={styles.draftGenerationStatus} role="status" aria-live="polite">
+              {draftGenerationNotice}
+            </p>
+          </div>
           <label className={styles.fullWidth}>
-            <span>구체적인 피해 내역</span>
+            {fieldLabel('구체적인 피해 내역', 'damageDetails')}
             <textarea
               rows={4}
               maxLength={600}
@@ -547,7 +773,7 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
             />
           </label>
           <label className={styles.fullWidth}>
-            <span>피해 발생·진행 경위</span>
+            {fieldLabel('피해 발생·진행 경위', 'incidentNarrative')}
             <textarea
               rows={6}
               maxLength={1_500}
@@ -557,7 +783,7 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
             />
           </label>
           <label className={styles.fullWidth}>
-            <span>피해 후 현재 상황 <em>선택</em></span>
+            {fieldLabel('피해 후 현재 상황', 'currentSituation', true)}
             <textarea
               rows={4}
               maxLength={600}
@@ -567,7 +793,7 @@ export default function RegistrationPanel({ answers, analysis }: RegistrationPan
             />
           </label>
           <label className={styles.fullWidth}>
-            <span>신고 이유와 요청사항</span>
+            {fieldLabel('신고 이유와 요청사항', 'reportReason')}
             <textarea
               rows={4}
               maxLength={600}

@@ -164,6 +164,8 @@ class AnalyzeResponse(BaseModel):
     disclaimer: str
     ocr_text: str = ""
     display_ocr_text: str = ""
+    ocr_documents: list["OCRDocument"] = Field(default_factory=list)
+    transfer_candidates: list["TransferCandidate"] = Field(default_factory=list)
     external_lookup: ExternalLookup = Field(default_factory=ExternalLookup)
 
 
@@ -190,9 +192,69 @@ class TriageNextResponse(BaseModel):
 
 class OCRDocument(BaseModel):
     filename: str
-    text: str
+    text: str = ""
+    status: Literal["success", "error"] = "success"
+    error: str | None = None
+
+
+class TransferCandidate(BaseModel):
+    id: str
+    source_filename: str
+    bank: str | None = None
+    account: str | None = None
+    amount: str | None = None
+    occurred_at: str | None = None
+    counterparty: str | None = None
+    counterparty_kind: Literal["person", "known_business", "unverified_business"] | None = None
+    counterparty_verification: Literal[
+        "not_checked",
+        "confirmed_official",
+        "unverified",
+        "unavailable",
+    ] = "not_checked"
+    evidence_lines: list[str] = Field(default_factory=list)
+    confidence: float = Field(ge=0, le=1)
 
 
 class OCRResponse(BaseModel):
     documents: list[OCRDocument]
     combined_text: str
+    transfer_candidates: list[TransferCandidate] = Field(default_factory=list)
+
+
+class DamageReportFacts(BaseModel):
+    phone: str = Field(default="", max_length=80)
+    email: str = Field(default="", max_length=320)
+    account: str = Field(default="", max_length=80)
+    bank: str = Field(default="", max_length=80)
+    amount: str = Field(default="", max_length=80)
+    occurred_at: str = Field(default="", max_length=80)
+    service_or_place: str = Field(default="", max_length=200)
+    counterparty_identity: str = Field(default="", max_length=120)
+    damage_details: str = Field(default="", max_length=600)
+    incident_narrative: str = Field(default="", max_length=1500)
+    current_situation: str = Field(default="", max_length=600)
+    report_reason: str = Field(default="", max_length=600)
+    evidence_materials: list[str] = Field(default_factory=list, max_length=20)
+
+
+class DamageReportDraftRequest(BaseModel):
+    situation: SituationType = "victimized"
+    channels: list[ChannelType] = Field(default_factory=list)
+    answers: dict[str, AnswerValue] = Field(default_factory=dict)
+    answer_notes: dict[str, str] = Field(default_factory=dict)
+    additional_info: dict[str, str] = Field(default_factory=dict)
+    facts: DamageReportFacts = Field(default_factory=DamageReportFacts)
+
+
+class DamageReportDraftSections(BaseModel):
+    damage_details: str = ""
+    incident_narrative: str = ""
+    current_situation: str = ""
+    report_reason: str = ""
+
+
+class DamageReportDraftResponse(BaseModel):
+    sections: DamageReportDraftSections = Field(default_factory=DamageReportDraftSections)
+    generation_mode: Literal["ai", "fallback"] = "fallback"
+    notice: str = ""

@@ -187,3 +187,156 @@ def test_ocr_endpoint_rejects_non_image_upload(monkeypatch) -> None:
     )
 
     assert response.status_code == 415
+
+
+def test_ocr_endpoint_returns_transfer_candidate_without_auto_deciding(monkeypatch) -> None:
+    monkeypatch.setattr(
+        main,
+        "ocr_service",
+        FakeOCRService(
+            "송금 완료\n받는 분 김철수\n신한은행 110-123-456789\n"
+            "이체 금액 500,000원\n이체 일시 2026.08.13 17:13"
+        ),
+    )
+
+    response = client.post(
+        "/api/ocr",
+        files=[("files", ("transfer.png", png_bytes(), "image/png"))],
+    )
+
+    assert response.status_code == 200
+    candidate = response.json()["transfer_candidates"][0]
+    assert candidate["counterparty"] == "김철수"
+    assert candidate["bank"] == "신한은행"
+    assert candidate["account"] == "110-123-456789"
+    assert candidate["amount"] == "500,000원"
+
+
+def test_ocr_endpoint_keeps_successful_images_when_one_file_is_invalid(monkeypatch) -> None:
+    monkeypatch.setattr(main, "ocr_service", FakeOCRService("이체 완료\n이체금액 10,000원\n일시 2026.08.13 17:13"))
+
+    response = client.post(
+        "/api/ocr",
+        files=[
+            ("files", ("transfer.png", png_bytes(), "image/png")),
+            ("files", ("note.txt", b"not an image", "text/plain")),
+        ],
+    )
+
+    assert response.status_code == 200
+    assert [document["status"] for document in response.json()["documents"]] == ["success", "error"]
+    assert "이체 완료" in response.json()["combined_text"]
+
+
+def test_analyze_with_unreadable_attachment_keeps_manual_report_fallback(monkeypatch) -> None:
+    payload = {
+        "situation": "victimized",
+        "channels": ["message"],
+        "answers": {"financial_loss": "transfer"},
+        "additional_info": {},
+        "has_attachment": True,
+        "attachment_count": 1,
+    }
+
+    response = client.post(
+        "/api/analyze-with-attachments",
+        data={"payload": json.dumps(payload)},
+        files=[("files", ("broken.png", b"not an image", "image/png"))],
+    )
+
+    assert response.status_code == 200
+    assert response.json()["risk_level"] == "urgent"
+    assert response.json()["ocr_documents"][0]["status"] == "error"
+    assert response.json()["transfer_candidates"] == []
+
+
+def test_naver_confirmed_brand_is_removed_but_uncertain_business_remains(monkeypatch) -> None:
+    class Verification:
+        def __init__(self, status: str) -> None:
+            self.status = status
+
+    monkeypatch.setattr(
+        main,
+        "ocr_service",
+        FakeOCRService(
+            "이체 완료\n예금주 스타벅스\n계좌번호 110-123-456789\n이체금액 30,000원"
+        ),
+    )
+    monkeypatch.setattr(
+        main,
+        "verify_business_name_with_naver",
+        lambda _name: Verification("confirmed_official"),
+    )
+    payload = {
+        "situation": "victimized",
+        "channels": ["social_trade"],
+        "answers": {},
+        "additional_info": {},
+        "external_lookup_consent": True,
+    }
+
+    confirmed_response = client.post(
+        "/api/analyze-with-attachments",
+        data={"payload": json.dumps(payload)},
+        files=[("files", ("brand.png", png_bytes(), "image/png"))],
+    )
+    assert confirmed_response.json()["transfer_candidates"] == []
+
+    monkeypatch.setattr(
+        main,
+        "verify_business_name_with_naver",
+        lambda _name: Verification("unverified"),
+    )
+    uncertain_response = client.post(
+        "/api/analyze-with-attachments",
+        data={"payload": json.dumps(payload)},
+        files=[("files", ("brand.png", png_bytes(), "image/png"))],
+    )
+    candidate = uncertain_response.json()["transfer_candidates"][0]
+    assert candidate["counterparty"] == "스타벅스"
+    assert candidate["counterparty_verification"] == "unverified"
+
+    monkeypatch.setattr(
+        main,
+        "verify_business_name_with_naver",
+        lambda _name: Verification("unavailable"),
+    )
+    unavailable_response = client.post(
+        "/api/analyze-with-attachments",
+        data={"payload": json.dumps(payload)},
+        files=[("files", ("brand.png", png_bytes(), "image/png"))],
+    )
+    candidate = unavailable_response.json()["transfer_candidates"][0]
+    assert candidate["counterparty"] == "스타벅스"
+    assert candidate["counterparty_verification"] == "unavailable"
+
+
+def test_early_ocr_hides_known_brand_but_keeps_unknown_business(monkeypatch) -> None:
+    monkeypatch.setattr(
+        main,
+        "ocr_service",
+        FakeOCRService(
+            "이체 완료\n예금주 스타벅스\n계좌번호 110-123-456789\n이체금액 30,000원"
+        ),
+    )
+    known_response = client.post(
+        "/api/ocr",
+        files=[("files", ("known-brand.png", png_bytes(), "image/png"))],
+    )
+    assert known_response.status_code == 200
+    assert known_response.json()["transfer_candidates"] == []
+
+    monkeypatch.setattr(
+        main,
+        "ocr_service",
+        FakeOCRService(
+            "이체 완료\n예금주 주식회사 새봄상회\n계좌번호 110-123-456789\n이체금액 30,000원"
+        ),
+    )
+    unknown_response = client.post(
+        "/api/ocr",
+        files=[("files", ("unknown-brand.png", png_bytes(), "image/png"))],
+    )
+    candidate = unknown_response.json()["transfer_candidates"][0]
+    assert candidate["counterparty"] == "주식회사 새봄상회"
+    assert candidate["counterparty_verification"] == "not_checked"

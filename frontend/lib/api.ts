@@ -105,7 +105,57 @@ export interface AnalysisResult {
   disclaimer: string;
   ocr_text?: string;
   display_ocr_text?: string;
+  ocr_documents?: OCRDocument[];
+  transfer_candidates?: TransferCandidate[];
   external_lookup?: ExternalLookup;
+}
+
+export interface OCRDocument {
+  filename: string;
+  text: string;
+  status: "success" | "error";
+  error?: string | null;
+}
+
+export interface TransferCandidate {
+  id: string;
+  source_filename: string;
+  bank?: string | null;
+  account?: string | null;
+  amount?: string | null;
+  occurred_at?: string | null;
+  counterparty?: string | null;
+  counterparty_kind?: "person" | "known_business" | "unverified_business" | null;
+  counterparty_verification: "not_checked" | "confirmed_official" | "unverified" | "unavailable";
+  evidence_lines: string[];
+  confidence: number;
+}
+
+export interface ReportDraftFacts {
+  phone: string;
+  email: string;
+  account: string;
+  bank: string;
+  amount: string;
+  occurred_at: string;
+  service_or_place: string;
+  counterparty_identity: string;
+  damage_details: string;
+  incident_narrative: string;
+  current_situation: string;
+  report_reason: string;
+  evidence_materials: string[];
+}
+
+export interface GeneratedReportDraft {
+  sections: {
+    damage_details: string;
+    incident_narrative: string;
+    current_situation: string;
+    report_reason: string;
+  };
+  generation_mode: "ai" | "fallback";
+  notice: string;
 }
 
 export interface AnalysisIntake {
@@ -230,6 +280,35 @@ export async function requestAnalysis(
   } catch {
     // The UI can still be demonstrated with its deterministic local fallback
     // while the backend is not running.
+    return null;
+  }
+}
+
+export async function requestReportDraft(input: {
+  situation: SituationType;
+  channels: string[];
+  answers: Record<string, AnalysisAnswer>;
+  answerNotes?: Record<string, string>;
+  additionalInfo?: Record<string, string>;
+  facts: ReportDraftFacts;
+}): Promise<GeneratedReportDraft | null> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  try {
+    const response = await fetch(`${baseUrl}/api/report-draft`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        situation: input.situation,
+        channels: input.channels,
+        answers: input.answers,
+        answer_notes: input.answerNotes ?? {},
+        additional_info: input.additionalInfo ?? {},
+        facts: input.facts,
+      }),
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as GeneratedReportDraft;
+  } catch {
     return null;
   }
 }

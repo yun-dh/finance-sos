@@ -603,13 +603,15 @@ function UploadScreen({
   const selectedChannelLabels = selectedChannelItems.map(item => item.label).join(', ')
   const uploadPrompt = step === 'channels'
     ? situation === 'victimized' ? '어떤 방식으로 피해를 입었나요?' : '어떤 방식으로 받았나요?'
-    : `${selectedChannelLabels} 관련 화면을 올려주세요.`
+    : situation === 'victimized'
+      ? '피해와 관련된 자료가 있다면 올려주세요.'
+      : '확인하고 싶은 자료가 있다면 올려주세요.'
 
   const uploadSub = step === 'channels'
     ? '해당하는 항목을 모두 선택해주세요. 여러 개를 골라도 괜찮아요.'
     : situation === 'victimized'
-      ? '이체 완료 화면, 거래 내역, 대화 화면 등 보유한 자료를 올려주세요. 자료가 없다면 건너뛰어도 괜찮아요.'
-      : '관련 화면은 여러 장을 한 번에 올릴 수 있어요. 자료가 없다면 건너뛰어도 괜찮아요.'
+      ? `${selectedChannelLabels}에서 확인한 이체·거래·대화 내역 등 보유한 자료를 올려주세요. 자료가 없다면 건너뛰어도 괜찮아요.`
+      : `${selectedChannelLabels}에서 받은 메시지·통화·앱 화면 등 확인하고 싶은 자료를 올려주세요. 자료가 없다면 건너뛰어도 괜찮아요.`
 
   const needsUrl = situation === 'victimized'
     || selectedChannels.some(item => ['message', 'email', 'web_qr', 'social_trade'].includes(item))
@@ -1226,8 +1228,8 @@ function ExternalLookupConsentScreen({
   if (targets.hasAttachment) {
     lookupRows.push({
       label: '업로드 자료',
-      provider: 'OCR로 확인한 링크·전화번호',
-      description: '자료에서 발견된 값만 외부 조회 대상으로 사용합니다.',
+      provider: 'OCR로 확인한 링크·전화번호·업체명',
+      description: '자료에서 발견된 값만 외부 조회 대상으로 사용하며, 업체명은 NAVER 검색 API로 공식 업체인지 확인합니다.',
     })
   }
   lookupRows.push({
@@ -1634,6 +1636,9 @@ function ExternalLookupResults({
 function ResultsScreen({
   situation,
   answers,
+  answerNotes,
+  channels,
+  additionalInfo,
   analysis,
   analysisError,
   externalLookupRequested,
@@ -1642,6 +1647,9 @@ function ResultsScreen({
 }: {
   situation: SituationType
   answers: Answers
+  answerNotes: AnswerNotes
+  channels: IntakeChannel[]
+  additionalInfo: Record<string, string>
   analysis: AnalysisResult | null
   analysisError: boolean
   externalLookupRequested: boolean
@@ -2297,7 +2305,15 @@ function ResultsScreen({
             aria-labelledby="result-tab-registration"
             hidden={activeTab !== 'registration'}
           >
-            <RegistrationPanel answers={answers} analysis={analysis} />
+            <RegistrationPanel
+              active={activeTab === 'registration'}
+              situation={situation}
+              channels={channels}
+              answers={answers}
+              answerNotes={answerNotes}
+              additionalInfo={additionalInfo}
+              analysis={analysis}
+            />
           </div>
         )}
       </div>
@@ -2630,6 +2646,9 @@ export default function App() {
     <ResultsScreen
       situation={situation}
       answers={answers}
+      answerNotes={answerNotes}
+      channels={intakeData.channels}
+      additionalInfo={intakeData.additionalInfo}
       analysis={analysis}
       analysisError={analysisError}
       externalLookupRequested={
