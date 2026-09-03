@@ -7,8 +7,10 @@ FastAPI 기반 분석 API 골격이다.
 ```bash
 cd backend
 python -m pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+python scripts/run_dev.py
 ```
+
+개발 서버 실행기는 프로세스 환경변수를 가장 먼저 사용하고, `backend/.env`, 저장소 루트 `.env` 순서로 빠진 값을 보충한다. 현재처럼 OpenAI 키와 NAVER 키가 두 파일에 나뉘어 있어도 두 provider가 함께 연결되며 키 값은 출력하지 않는다. 배포 환경에서는 파일 대신 플랫폼 환경변수를 사용한다.
 
 헬스 체크: `http://localhost:8000/health`
 
@@ -83,7 +85,7 @@ source .env
 set +a
 ```
 
-그 다음 같은 터미널에서 FastAPI를 실행한다. 배포 환경에서는 플랫폼의 서버 환경변수 설정에 같은 값을 등록한다.
+그 다음 `python scripts/run_dev.py`로 FastAPI를 실행한다. 저장소 루트 `.env`에 값이 이미 있다면 키를 복사하지 않아도 실행기가 불러온다. 배포 환경에서는 플랫폼의 서버 환경변수 설정에 같은 값을 등록한다.
 
 ```text
 WEB_RISK_API_KEY=Google Web Risk API key

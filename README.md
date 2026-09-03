@@ -104,11 +104,10 @@ backend/
 
 ```bash
 cd backend
-set -a
-source .env
-set +a
-uvicorn app.main:app --reload --port 8000
+python scripts/run_dev.py
 ```
+
+이 실행기는 이미 export된 환경변수를 우선하고, `backend/.env`와 저장소 루트 `.env`에서 빠진 키를 순서대로 보충합니다. 따라서 두 파일에 OpenAI 키와 NAVER 키가 나뉘어 있어도 함께 연결됩니다.
 
 터미널 2:
 
