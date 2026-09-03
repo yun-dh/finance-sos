@@ -18,14 +18,17 @@ export interface SensitiveDetection {
 
 export interface DamageReportInput {
   phone: string
+  email: string
   account: string
   bank: string
   amount: string
   occurredAt: string
   serviceOrPlace: string
   counterpartyIdentity: string
+  damageDetails: string
   incidentNarrative: string
   currentSituation: string
+  reportReason: string
   evidenceMaterials: string[]
 }
 
@@ -35,7 +38,6 @@ export interface DamageReportDraft {
 }
 
 export const EVIDENCE_OPTIONS = [
-  '신분증',
   '이체확인증·결제내역서·입출금 거래내역',
   '문자·메신저 대화내역',
   '통화내역',
@@ -146,8 +148,8 @@ function hasAnyAnswer(answers: RegistrationAnswers, key: string, expected: strin
 
 export function createRegistrationSummary(answers: RegistrationAnswers): RegistrationSummary {
   const evidenceChecklist = [
-    '신분증',
-    '상대방과 주고받은 문자·메신저 대화 및 게시물 캡처',
+    '상대방과 주고받은 문자·메신저 대화 전체와 통화내역',
+    '거래 게시물·상대방 프로필·관련 URL 캡처',
     '상대방의 연락처·계좌번호·프로필을 직접 확인한 기록',
     '피해 경위를 시간순으로 정리한 메모',
   ]
@@ -191,6 +193,28 @@ export function countMaskedSensitiveData(ocrText = ''): SensitiveDetection[] {
       message: `${label} ${count}개가 감지되어 가려졌습니다.`,
     }
   }).filter(item => item.count > 0)
+}
+
+function formatKoreanPhoneNumber(digits: string): string {
+  if (digits.startsWith('02')) {
+    return digits.length === 9
+      ? `${digits.slice(0, 2)}-${digits.slice(2, 5)}-${digits.slice(5)}`
+      : `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6)}`
+  }
+
+  return digits.length === 10
+    ? `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`
+    : `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
+}
+
+export function extractPhoneCandidates(ocrText = ''): string[] {
+  const matches = ocrText.match(
+    /(?<!\d)0(?:10|11|16|17|18|19|2|[3-6][1-5]|70)[\s.-]?\d{3,4}[\s.-]?\d{4}(?!\d)/g,
+  ) ?? []
+
+  return [...new Set(matches.map(match => match.replace(/\D/g, '')))]
+    .filter(digits => digits.length === 9 || digits.length === 10 || digits.length === 11)
+    .map(formatKoreanPhoneNumber)
 }
 
 function singleLine(value: string): string {
@@ -259,8 +283,9 @@ export function createDamageReportDraft(
     ['피해 금액', input.amount],
     ['연락·거래 서비스 또는 장소', input.serviceOrPlace],
     ['상대방 이름·닉네임·아이디', input.counterpartyIdentity],
+    ['구체적인 피해 내역', input.damageDetails],
     ['피해 발생·진행 경위', input.incidentNarrative],
-    ['피해 후 현재 상황', input.currentSituation],
+    ['신고 이유', input.reportReason],
   ]
   requiredDirectFields.forEach(([label, value]) => {
     if (!value.trim()) missingFields.push(label)
@@ -276,43 +301,45 @@ export function createDamageReportDraft(
   return {
     missingFields,
     text: [
-      '사이버사기 피해 신고 내용 초안',
+      'ECRM 사이버사기 피해 진술 참고 초안',
       '',
-      '이 문서는 신고 사이트에 제출하기 전 내용을 정리하기 위한 초안입니다.',
+      '이 문서는 ECRM 신고 내용을 작성하고 「증거자료 첨부 > 기타 첨부(게시물 등)」에 올리기 위한 참고 초안입니다.',
       '사실과 다른 내용이 없는지 확인하고 [직접 작성 필요] 부분을 직접 보완해주세요.',
-      '이 파일을 생성하거나 다운로드한 것만으로 신고가 접수되지는 않습니다.',
+      '이 파일을 생성·다운로드하거나 첨부한 것만으로 신고가 접수되지는 않으며, ECRM 입력 항목도 직접 작성해야 합니다.',
       '',
-      '1. 피해 개요',
-      `- 피해 일시: ${directValue(input.occurredAt)}`,
-      `- 피해 금액: ${directValue(input.amount)}`,
-      `- 피해 유형: ${joinOrRequired(damageTypes)}`,
-      `- 연락 또는 거래가 이루어진 서비스·장소: ${directValue(input.serviceOrPlace)}`,
-      '',
-      '2. 상대방 정보',
+      '1. 상대방(피신고인으로 추정되는 사람) 정보',
       `- 상대방 이름·닉네임·아이디: ${directValue(input.counterpartyIdentity)}`,
       `- 전화번호: ${directValue(input.phone)}`,
+      `- 이메일: ${directValue(input.email)}`,
       `- 은행명: ${directValue(input.bank)}`,
       `- 계좌번호: ${directValue(input.account)}`,
       '',
-      '3. 피해 발생 경위',
-      `- 언제: ${directValue(input.occurredAt)}`,
-      `- 어디서 또는 어떤 서비스를 통해: ${directValue(input.serviceOrPlace)}`,
-      `- 상대방이 어떤 말이나 행동으로 접근했는지: ${paragraphValue(input.incidentNarrative)}`,
-      `- 상대방이 요구한 내용: ${joinOrRequired(requestedActions)}`,
-      `- 사용자가 한 행동: ${joinOrRequired(userActions)}`,
-      `- 발생한 피해: ${joinOrRequired(impacts)}`,
+      '2. 피해 일시',
+      `- 피해가 발생한 날짜와 시각: ${directValue(input.occurredAt)}`,
       '',
-      '4. 피해 후 상황',
+      '3. 피해 장소',
+      `- 연락 또는 거래가 이루어진 서비스·사이트·앱·장소: ${directValue(input.serviceOrPlace)}`,
+      '',
+      '4. 피해 내역',
+      `- 피해 금액: ${directValue(input.amount)}`,
+      `- 피해 유형: ${joinOrRequired(damageTypes)}`,
+      `- 피해 물품·서비스·손실 내용: ${paragraphValue(input.damageDetails)}`,
+      `- 발생한 피해와 노출 내용: ${joinOrRequired(impacts)}`,
+      '',
+      '5. 범죄 피해 과정',
+      `- 상대방의 접근부터 피해 발생까지의 시간순 경위: ${paragraphValue(input.incidentNarrative)}`,
+      `- 상대방이 요구한 내용: ${joinOrRequired(requestedActions)}`,
+      `- 사용자가 직접 확인한 행동·정보 노출 내용: ${joinOrRequired(userActions)}`,
       `- 추가 연락·추가 송금 요구 여부: ${joinOrRequired(additionalDemand)}`,
       `- 연락 두절·미배송·계정 이상 등 현재 상태: ${paragraphValue(input.currentSituation)}`,
       '',
-      '5. 보유하거나 제출할 증거자료',
+      '6. 신고 이유',
+      `- 수사를 요청하는 이유와 현재 요청사항: ${paragraphValue(input.reportReason)}`,
+      '',
+      '7. 보유하거나 제출할 증거자료',
       ...(input.evidenceMaterials.length > 0
         ? input.evidenceMaterials.map(item => `- ${singleLine(item)}`)
         : [`- ${REQUIRED_PLACEHOLDER}`]),
-      '',
-      '6. 요청 내용',
-      '- 위 사실관계의 확인과 수사 및 필요한 피해구제 절차에 대한 안내를 요청합니다.',
     ].join('\n'),
   }
 }
