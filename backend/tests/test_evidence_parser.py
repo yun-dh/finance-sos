@@ -123,3 +123,19 @@ def test_parses_kakaopay_detail_with_compact_recipient_account() -> None:
     assert candidate.occurred_at == "2026-08-28T21:27"
     assert candidate.counterparty == "윤태원"
     assert candidate.counterparty_kind == "person"
+
+
+def test_keeps_multiple_recipient_names_as_review_candidates() -> None:
+    candidates = parse_transfer_candidates(
+        """
+        송금 완료
+        수취인 김철수
+        수취인 이영희
+        NH농협은행 3120196343921
+        송금금액 140,000원
+        송금일시 2026.08.28 21:27
+        """,
+        "multiple-recipients.png",
+    )
+
+    assert {candidate.counterparty for candidate in candidates} == {"김철수", "이영희"}

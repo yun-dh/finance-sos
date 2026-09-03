@@ -38,3 +38,23 @@ test('분석에서 선택한 경로가 등록 탭의 기관별 자료 화면으�
   assert.match(registrationPanelSource, /OCR·CaseFacts에서 확인된 값은 자동으로 채웠습니다/)
   assert.match(registrationPanelSource, /ECRM[\s\S]*ecrmContent/)
 })
+
+test('경로 등록 탭은 현재 선택 해제와 유지 선택 색상 상태를 구분한다', () => {
+  assert.match(pageSource, /isCurrentSelection/)
+  assert.match(pageSource, /setRegistrationRouteId\(null\)/)
+  assert.match(registrationPanelSource, /routeTabCurrent/)
+  assert.match(registrationPanelSource, /routeTabRetained/)
+  assert.match(registrationPanelSource, /현재 보고 있는 경로를 다시 누르면 선택을 해제할 수 있습니다/)
+  assert.match(registrationPanelSource, /recommendationBadge/)
+})
+
+test('금융회사와 1394 경로가 계단식 사용자 선택 화면을 제공한다', () => {
+  assert.match(registrationPanelSource, /FinancePaymentStopDraftEditor/)
+  assert.match(registrationPanelSource, /VoicePhishing1394DraftEditor/)
+  assert.match(registrationPanelSource, /송금 여부를 먼저 확인해주세요/)
+  assert.match(registrationPanelSource, /계좌번호 형식으로 후보 다시 확인/)
+  assert.match(registrationPanelSource, /연락처 확인·전화하기/)
+  assert.match(registrationPanelSource, /수취인 이름을 선택해주세요/)
+  assert.match(registrationPanelSource, /어떤 방식으로 접촉했나요/)
+  assert.match(registrationPanelSource, /의심 전화번호를 선택해주세요/)
+})

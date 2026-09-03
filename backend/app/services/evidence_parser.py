@@ -410,41 +410,46 @@ def parse_transfer_candidates(text: str, filename: str) -> list[ParsedTransferCa
         amount = _nearest(amounts, anchor)
         occurred_at = _nearest(dates, anchor, 8)
         bank = _nearest(banks, anchor)
-        counterparty = _nearest(recipients, anchor)
-        present = [item for item in (account, amount, occurred_at, bank, counterparty) if item]
-        if len(present) < 2 or (account is None and amount is None):
-            continue
+        nearby_recipients = [
+            item for item in recipients
+            if abs(item.line_index - anchor) <= 6
+        ]
+        counterparty_options = nearby_recipients or [None]
+        for counterparty in counterparty_options:
+            present = [item for item in (account, amount, occurred_at, bank, counterparty) if item]
+            if len(present) < 2 or (account is None and amount is None):
+                continue
 
-        key = (
-            bank.value if bank else None,
-            account.value if account else None,
-            amount.value if amount else None,
-            occurred_at.value if occurred_at else None,
-            counterparty.value if counterparty else None,
-            counterparty.kind if counterparty else None,
-        )
-        if key in seen:
-            continue
-        seen.add(key)
-
-        evidence_lines = tuple(
-            dict.fromkeys(item.evidence for item in present if item.evidence)
-        )
-        confidence = round(sum(item.confidence for item in present) / len(present), 2)
-        values = tuple(value for value in key if value)
-        candidates.append(
-            ParsedTransferCandidate(
-                id=_candidate_id(filename, values),
-                source_filename=filename,
-                bank=bank.value if bank else None,
-                account=account.value if account else None,
-                amount=amount.value if amount else None,
-                occurred_at=occurred_at.value if occurred_at else None,
-                counterparty=counterparty.value if counterparty else None,
-                counterparty_kind=counterparty.kind if counterparty else None,
-                evidence_lines=evidence_lines,
-                confidence=confidence,
+            key = (
+                bank.value if bank else None,
+                account.value if account else None,
+                amount.value if amount else None,
+                occurred_at.value if occurred_at else None,
+                counterparty.value if counterparty else None,
+                counterparty.kind if counterparty else None,
             )
-        )
+            if key in seen:
+                continue
+            seen.add(key)
+
+            evidence_lines = tuple(
+                dict.fromkeys(item.evidence for item in present if item.evidence)
+            )
+            confidence = round(sum(item.confidence for item in present) / len(present), 2)
+            values = tuple(value for value in key if value)
+            candidates.append(
+                ParsedTransferCandidate(
+                    id=_candidate_id(filename, values),
+                    source_filename=filename,
+                    bank=bank.value if bank else None,
+                    account=account.value if account else None,
+                    amount=amount.value if amount else None,
+                    occurred_at=occurred_at.value if occurred_at else None,
+                    counterparty=counterparty.value if counterparty else None,
+                    counterparty_kind=counterparty.kind if counterparty else None,
+                    evidence_lines=evidence_lines,
+                    confidence=confidence,
+                )
+            )
 
     return sorted(candidates, key=lambda item: item.confidence, reverse=True)[:5]

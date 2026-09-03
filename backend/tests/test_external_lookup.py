@@ -2,6 +2,7 @@ from app.schemas import AnalyzeRequest, ExternalLookup, ExternalPhoneResult, Ext
 from app.services import external_lookup
 from app.services.external_lookup import (
     extract_lookup_targets,
+    lookup_institution_contact,
     lookup_external_targets,
     mask_phone_for_display,
     mask_url_for_display,
@@ -41,6 +42,37 @@ def test_naver_business_verification_confirms_only_known_official_domain(monkeyp
 
     assert result.status == "confirmed_official"
     assert client.calls[0][1]["params"]["query"] == '"스타벅스" 공식 홈페이지'
+
+
+def test_institution_contact_prefers_reviewed_official_bank_registry() -> None:
+    result = lookup_institution_contact("농협")
+
+    assert result.status == "official_registry"
+    assert result.organization == "NH농협은행"
+    assert {item.number for item in result.phone_numbers} == {"16613000", "15223000"}
+    assert result.phone_numbers[0].href.startswith("tel:")
+
+
+def test_institution_contact_uses_naver_as_an_explicitly_labelled_fallback(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    monkeypatch.setattr(external_lookup, "_load_official_customer_service_numbers", lambda: {})
+    client = FakeClient([
+        FakeResponse(200, {
+            "items": [{
+                "title": "새 금융은행 고객센터 1577-1234",
+                "link": "https://bank.example.kr/customer",
+                "description": "사고신고 대표번호 1577-1234",
+            }],
+        }),
+    ])
+
+    result = lookup_institution_contact("새 금융은행", client=client)
+
+    assert result.status == "naver_api"
+    assert result.phone_numbers[0].number == "15771234"
+    assert result.provider == "NAVER API HUB"
+    assert "공개 검색" in result.notice
 
 
 def test_naver_business_verification_keeps_ambiguous_results_reviewable(monkeypatch) -> None:

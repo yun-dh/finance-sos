@@ -228,6 +228,29 @@ export interface TransferCandidate {
   counterparty_verification: "not_checked" | "confirmed_official" | "unverified" | "unavailable";
   evidence_lines: string[];
   confidence: number;
+  bank_candidates?: BankCandidate[];
+  institution_contact?: InstitutionContact | null;
+}
+
+export interface BankCandidate {
+  bank: string;
+  confidence: number;
+  reason: string;
+  source: "openai" | "account_format" | "ocr";
+}
+
+export interface InstitutionPhone {
+  number: string;
+  href: string;
+  source_url?: string | null;
+}
+
+export interface InstitutionContact {
+  organization: string;
+  status: "official_registry" | "naver_api" | "unavailable";
+  phone_numbers: InstitutionPhone[];
+  provider: string;
+  notice: string;
 }
 
 export interface ReportDraftFacts {
@@ -408,6 +431,37 @@ export async function requestReportDraft(input: {
     });
     if (!response.ok) return null;
     return (await response.json()) as GeneratedReportDraft;
+  } catch {
+    return null;
+  }
+}
+
+export async function requestBankCandidates(account: string): Promise<BankCandidate[]> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  try {
+    const response = await fetch(`${baseUrl}/api/bank-candidates`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account }),
+    });
+    if (!response.ok) return [];
+    const result = (await response.json()) as { candidates?: BankCandidate[] };
+    return result.candidates ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function requestInstitutionContact(organization: string): Promise<InstitutionContact | null> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  try {
+    const response = await fetch(`${baseUrl}/api/institution-contact`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ organization }),
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as InstitutionContact;
   } catch {
     return null;
   }

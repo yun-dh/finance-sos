@@ -1697,6 +1697,16 @@ function ResultsScreen({
   }
 
   const selectRegistrationRoute = (routeId: RouteId) => {
+    const isCurrentSelection = registrationRouteId === routeId && selectedRouteIds.has(routeId)
+    if (isCurrentSelection) {
+      setSelectedRouteIds(current => {
+        const next = new Set(current)
+        next.delete(routeId)
+        return next
+      })
+      setRegistrationRouteId(null)
+      return
+    }
     setSelectedRouteIds(current => new Set(current).add(routeId))
     setRegistrationRouteId(routeId)
   }
@@ -2350,6 +2360,7 @@ function ResultsScreen({
           >
             {analysis?.routing_analysis ? (
               <RouteRegistrationPanel
+                analysis={analysis}
                 routing={analysis.routing_analysis}
                 drafts={analysis.route_drafts ?? []}
                 selectedRouteIds={selectedRouteIds}

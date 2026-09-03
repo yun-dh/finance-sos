@@ -80,7 +80,7 @@ KISA_SPAM, CONSUMER_1372, VOICE_PHISHING_1394, FINANCIAL_PAYMENT_STOP
 
 OpenAI 키가 서버에 있을 때만 `RoutingAnalyzer`가 Responses API의 JSON Schema 출력을 보조한다. 모델은 마스킹·축약된 CaseFacts만 받고, 허용되지 않은 기관을 만들거나 규칙상 비활성 route를 켤 수 없다. 호출 실패·키 없음은 같은 규칙 분석으로 계속 동작한다. 키는 `backend/.env` 또는 서버 환경변수에만 둔다.
 
-기관별 자동 제출 API는 사용하지 않는다. UI는 사용자가 선택한 route의 자료 초안을 복사하고 공식 신고·상담 화면을 여는 단계까지만 지원한다. 금융회사 지급정지는 기관 카드가 아니라 `FINANCIAL_PAYMENT_STOP` 긴급 조치로 표시하며, 특정 금융회사 고객센터 번호를 생성하지 않는다.
+기관별 자동 제출 API는 사용하지 않는다. UI는 사용자가 선택한 route의 자료 초안을 복사하고 공식 신고·상담 화면을 여는 단계까지만 지원한다. 금융회사 지급정지는 기관 카드가 아니라 `FINANCIAL_PAYMENT_STOP` 긴급 조치로 표시하며, 사용자가 은행을 선택한 뒤 검수된 공식 고객센터 번호를 확인하거나 모바일에서 전화할 수 있다.
 
 공식 출처와 확인일은 `data/official_routing_sources.json`에 모아 둔다. 현재 기준은 ECRM, KISA 118, 한국소비자원 1372 안내, 피싱안심SOS 1394 및 통신사기피해환급법 원문을 기준으로 확인했다.
 
@@ -117,6 +117,12 @@ NAVER_API_HUB_CLIENT_SECRET=NAVER API HUB client secret
 - NAVER 검색 결과는 공개 검색 정황일 뿐 공식 피해 확정 정보가 아니다.
 - 키가 없거나 API가 실패하면 원문 오류를 노출하지 않고 `unavailable` 결과를 반환한다.
 - 결과에는 URL·전화번호를 마스킹한 값만 넣으며, 원문과 API 키를 저장하거나 로그로 출력하지 않는다.
+
+### 은행 후보·금융회사 연락처 API
+
+- `POST /api/bank-candidates`: 사용자가 입력한 계좌번호에서 검토용 은행 후보를 반환한다. OpenAI를 사용할 때도 전체 계좌번호 대신 자리수·구분 형식·앞 3자리만 전송하며, 계좌번호만으로 은행을 확정하지 않는다. 키가 없거나 호출에 실패하면 규칙 기반 후보를 반환한다.
+- `POST /api/institution-contact`: 로컬 검수 목록을 먼저 확인하고, 목록에 없을 때만 동의된 NAVER API HUB 검색을 사용해 기관 연락처 후보를 반환한다. 확인되지 않은 번호는 `unavailable`로 표시하고 공식 홈페이지 재확인을 안내한다.
+- `WEB_RISK_API_KEY`는 기존 URL 위험성 확인용 Google Web Risk API에, `NAVER_API_HUB_CLIENT_ID`·`NAVER_API_HUB_CLIENT_SECRET`은 공개 검색·기관 확인용 NAVER API HUB에 사용한다.
 
 두 provider 호출은 `backend/app/services/external_lookup.py`에만 둔다. 기존 OCR, `CaseRetriever`, `KnowledgeRetriever`와 별도 중복 retriever를 만들지 않는다.
 

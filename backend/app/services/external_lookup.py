@@ -17,6 +17,8 @@ from app.schemas import (
     ExternalPhoneItem,
     ExternalPhoneResult,
     ExternalURLResult,
+    InstitutionContact,
+    InstitutionPhone,
 )
 
 
@@ -76,6 +78,30 @@ class OfficialCustomerServiceNumber:
     number: str
     organization: str
     source_url: str
+
+
+def _organization_key(value: str) -> str:
+    normalized = re.sub(r"[\s().㈜·_\-]+", "", value).casefold()
+    return re.sub(r"^(?:주식회사|유한회사)", "", normalized)
+
+
+def _organization_matches(query: str, registered: str) -> bool:
+    query_key = _organization_key(query)
+    registered_key = _organization_key(registered)
+    if not query_key or not registered_key:
+        return False
+    if query_key == registered_key or query_key in registered_key or registered_key in query_key:
+        return True
+    aliases = {
+        "농협": "nh농협은행",
+        "nh농협": "nh농협은행",
+        "국민": "kb국민은행",
+        "신한": "신한은행",
+        "우리": "우리은행",
+        "하나": "하나은행",
+        "기업": "ibk기업은행",
+    }
+    return aliases.get(query_key, query_key) == registered_key
 
 
 KNOWN_ORGANIZATION_DOMAINS: dict[str, tuple[str, ...]] = {
@@ -388,6 +414,131 @@ def _trusted_organization_for_phone(phone: str) -> OfficialCustomerServiceNumber
                     source_url="",
                 )
     return None
+
+
+def lookup_institution_contact(
+    organization: str,
+    *,
+    allow_external: bool = True,
+    client: object | None = None,
+) -> InstitutionContact:
+    """Find an institution contact from the reviewed registry, then NAVER.
+
+    The local registry is preferred for known financial institutions. NAVER is
+    used only as a fallback and its results are explicitly labelled as search
+    candidates rather than an official confirmation.
+    """
+
+    requested = organization.strip()
+    if not requested:
+        return InstitutionContact(
+            organization="",
+            status="unavailable",
+            provider=NAVER_PROVIDER,
+            notice="금융회사명이 확인되지 않았어요.",
+        )
+
+    registered = [
+        item
+        for item in _load_official_customer_service_numbers().values()
+        if _organization_matches(requested, item.organization)
+    ]
+    if registered:
+        first = registered[0]
+        phone_numbers = [
+            InstitutionPhone(
+                number=item.number,
+                href=f"tel:{item.number}",
+                source_url=item.source_url or None,
+            )
+            for item in dict((item.number, item) for item in registered).values()
+        ]
+        return InstitutionContact(
+            organization=first.organization,
+            status="official_registry",
+            phone_numbers=phone_numbers,
+            provider="공식 고객센터 목록",
+            notice="검수된 공식 고객센터 목록에서 확인한 번호입니다. 발신번호의 진위와는 별개이므로 공식 번호로 직접 확인하세요.",
+        )
+
+    if not allow_external:
+        return InstitutionContact(
+            organization=requested,
+            status="unavailable",
+            provider=NAVER_PROVIDER,
+            notice="외부 검색 동의 후 NAVER 검색으로 기관 연락처를 확인할 수 있어요.",
+        )
+
+    client_id = os.getenv("NAVER_API_HUB_CLIENT_ID", "").strip()
+    client_secret = os.getenv("NAVER_API_HUB_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        return InstitutionContact(
+            organization=requested,
+            status="unavailable",
+            provider=NAVER_PROVIDER,
+            notice="NAVER API 설정을 확인하지 못했어요. 기관 공식 홈페이지에서 연락처를 직접 확인하세요.",
+        )
+
+    owns_client = client is None
+    http_client = client or httpx.Client(timeout=HTTP_TIMEOUT_SECONDS)
+    try:
+        response = http_client.get(  # type: ignore[attr-defined]
+            NAVER_ENDPOINT,
+            params={
+                "query": f'"{requested}" 고객센터 사고신고',
+                "display": 10,
+                "start": 1,
+                "format": "json",
+            },
+            headers={
+                "X-NCP-APIGW-API-KEY-ID": client_id,
+                "X-NCP-APIGW-API-KEY": client_secret,
+            },
+        )
+        if response.status_code != 200:  # type: ignore[attr-defined]
+            raise httpx.HTTPStatusError("NAVER institution contact lookup failed", request=response.request, response=response)  # type: ignore[attr-defined]
+
+        numbers: list[InstitutionPhone] = []
+        for item in (response.json().get("items") or []):  # type: ignore[attr-defined]
+            title = _clean_search_text(item.get("title"))
+            description = _clean_search_text(item.get("description"))
+            link = str(item.get("link", ""))
+            for match in PHONE_PATTERN.findall(f"{title}\n{description}"):
+                number = _normalize_phone(match)
+                if not number or any(existing.number == number for existing in numbers):
+                    continue
+                numbers.append(
+                    InstitutionPhone(
+                        number=number,
+                        href=f"tel:{number}",
+                        source_url=link if link.startswith(("http://", "https://")) else None,
+                    )
+                )
+                if len(numbers) >= 3:
+                    break
+            if len(numbers) >= 3:
+                break
+
+        if numbers:
+            return InstitutionContact(
+                organization=requested,
+                status="naver_api",
+                phone_numbers=numbers,
+                provider=NAVER_PROVIDER,
+                notice="NAVER 공개 검색에서 찾은 후보입니다. 번호를 공식 홈페이지와 대조한 뒤 연락하세요.",
+            )
+    except Exception:
+        pass
+    finally:
+        if owns_client:
+            http_client.close()  # type: ignore[attr-defined]
+
+    return InstitutionContact(
+        organization=requested,
+        status="unavailable",
+        provider=NAVER_PROVIDER,
+        notice="기관 연락처를 확인하지 못했어요. 공식 홈페이지나 1394를 통해 직접 확인하세요.",
+    )
 
 
 def _search_phone_items(

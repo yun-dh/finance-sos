@@ -231,6 +231,41 @@ class TransferCandidate(BaseModel):
     ] = "not_checked"
     evidence_lines: list[str] = Field(default_factory=list)
     confidence: float = Field(ge=0, le=1)
+    bank_candidates: list["BankCandidate"] = Field(default_factory=list)
+    institution_contact: "InstitutionContact | None" = None
+
+
+class BankCandidate(BaseModel):
+    bank: str
+    confidence: float = Field(ge=0, le=1)
+    reason: str = ""
+    source: Literal["openai", "account_format", "ocr"] = "account_format"
+
+
+class InstitutionPhone(BaseModel):
+    number: str
+    href: str
+    source_url: str | None = None
+
+
+class InstitutionContact(BaseModel):
+    organization: str
+    status: Literal["official_registry", "naver_api", "unavailable"]
+    phone_numbers: list[InstitutionPhone] = Field(default_factory=list)
+    provider: str
+    notice: str = ""
+
+
+class BankCandidatesRequest(BaseModel):
+    account: str = Field(min_length=1, max_length=80)
+
+
+class BankCandidatesResponse(BaseModel):
+    candidates: list[BankCandidate] = Field(default_factory=list)
+
+
+class InstitutionContactRequest(BaseModel):
+    organization: str = Field(min_length=1, max_length=80)
 
 
 class OCRResponse(BaseModel):

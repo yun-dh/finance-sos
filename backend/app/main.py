@@ -11,8 +11,12 @@ from starlette.concurrency import run_in_threadpool
 from app.schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
+    BankCandidatesRequest,
+    BankCandidatesResponse,
     DamageReportDraftRequest,
     DamageReportDraftResponse,
+    InstitutionContact,
+    InstitutionContactRequest,
     OCRDocument,
     OCRResponse,
     TransferCandidate,
@@ -22,9 +26,10 @@ from app.schemas import (
     TriageQuestionOption,
 )
 from app.services.analysis import analyze_case
+from app.services.bank_inference import infer_bank_candidates
 from app.services.case_facts import RawEvidence, build_case_facts, dedupe_transfer_candidates, evidence_id
 from app.services.evidence_parser import ParsedTransferCandidate, parse_transfer_candidates
-from app.services.external_lookup import verify_business_name_with_naver
+from app.services.external_lookup import lookup_institution_contact, verify_business_name_with_naver
 from app.services.llm_report_draft import LunaReportDraftGenerator
 from app.services.ocr import InvalidImageError, OCRService, OCRUnavailableError, mask_sensitive_data
 from app.services.question_bank import select_next_question
@@ -69,6 +74,16 @@ def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
 @app.post("/api/report-draft", response_model=DamageReportDraftResponse)
 def create_report_draft(request: DamageReportDraftRequest) -> DamageReportDraftResponse:
     return report_draft_generator.generate(request)
+
+
+@app.post("/api/bank-candidates", response_model=BankCandidatesResponse)
+def bank_candidates(request: BankCandidatesRequest) -> BankCandidatesResponse:
+    return BankCandidatesResponse(candidates=infer_bank_candidates(request.account))
+
+
+@app.post("/api/institution-contact", response_model=InstitutionContact)
+def institution_contact(request: InstitutionContactRequest) -> InstitutionContact:
+    return lookup_institution_contact(request.organization)
 
 
 @app.post("/api/triage/next", response_model=TriageNextResponse)
@@ -164,6 +179,7 @@ async def _extract_uploaded_documents(
                 _reviewable_transfer_candidates,
                 parsed_candidates,
                 verify_business_names=verify_business_names,
+                lookup_institution_contacts=verify_business_names,
             )
         )
         transfer_candidates.extend(reviewed_candidates)
@@ -185,6 +201,7 @@ def _reviewable_transfer_candidates(
     candidates: list[ParsedTransferCandidate],
     *,
     verify_business_names: bool,
+    lookup_institution_contacts: bool = False,
 ) -> list[TransferCandidate]:
     reviewable: list[TransferCandidate] = []
     for candidate in candidates:
@@ -215,6 +232,15 @@ def _reviewable_transfer_candidates(
                 counterparty_verification=verification_status,
                 evidence_lines=list(candidate.evidence_lines),
                 confidence=candidate.confidence,
+                bank_candidates=infer_bank_candidates(candidate.account or "", parsed_bank=candidate.bank),
+                institution_contact=(
+                    lookup_institution_contact(
+                        candidate.bank,
+                        allow_external=lookup_institution_contacts,
+                    )
+                    if candidate.bank
+                    else None
+                ),
             )
         )
     return reviewable
