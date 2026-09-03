@@ -116,6 +116,7 @@ export interface AnalysisIntake {
   files: File[];
   externalLookupConsent: boolean;
   ocrText: string;
+  ocrReviewed?: boolean;
 }
 
 export type AnalysisAnswer = string | string[];
@@ -163,7 +164,7 @@ export async function requestOCR(files: File[]): Promise<string | null> {
 export async function prepareIntakeForQuestions<T extends AnalysisIntake>(
   intake: T,
 ): Promise<T> {
-  if (intake.files.length === 0 || intake.ocrText) return intake;
+  if (intake.ocrReviewed || intake.files.length === 0 || intake.ocrText) return intake;
   const ocrText = await requestOCR(intake.files);
   return { ...intake, ocrText: ocrText ?? "" } as T;
 }
@@ -217,7 +218,7 @@ export async function requestAnalysis(
   };
 
   try {
-    const response = intake.files.length > 0
+    const response = intake.files.length > 0 && !intake.ocrReviewed
       ? await fetchWithAttachments(baseUrl, payload, intake.files)
       : await fetch(`${baseUrl}/api/analyze`, {
           method: "POST",
@@ -247,4 +248,28 @@ async function fetchWithAttachments(
     method: "POST",
     body: formData,
   });
+}
+
+export interface OCRReviewResponse {
+  combined_text: string;
+  review_text: string;
+  refinement_status: string;
+  refinement_message: string;
+}
+
+export async function requestOCRReview(files: File[], signal?: AbortSignal): Promise<OCRReviewResponse> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  const formData = new FormData();
+  files.forEach(file => formData.append("files", file, file.name));
+  formData.append("refine", "true");
+  const response = await fetch(`${baseUrl}/api/ocr`, { method: "POST", body: formData, signal });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(typeof body?.detail === "string" ? body.detail : "이미지의 글자를 읽지 못했어요. 다시 시도하거나 직접 입력해주세요.");
+  }
+  const result = await response.json() as OCRReviewResponse;
+  if (typeof result.review_text !== "string" || typeof result.combined_text !== "string") {
+    throw new Error("OCR 확인 기능을 불러오지 못했어요. 백엔드를 업데이트하고 다시 시도해주세요.");
+  }
+  return result;
 }

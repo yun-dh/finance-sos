@@ -1,10 +1,12 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import ImagePreviewGallery from '../components/ImagePreviewGallery'
+import OCRReviewPanel from '../components/OCRReviewPanel'
+import { useOCRReview } from '../lib/use-ocr-review'
 import RegistrationPanel from '../components/RegistrationPanel'
-import { prepareIntakeForQuestions, requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
+import { requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
 import {
   ANALYSIS_FAILURE_GUIDANCE,
   getContactHref,
@@ -21,14 +23,14 @@ import {
   type ExternalLookupTargets,
 } from '../lib/analysis-flow'
 import { getFallbackQuestionBranches } from '../lib/question-flow'
-import { createInitialIntake, getInitialChannels, getInitialUploadStep } from '../lib/intake-flow'
+import { createInitialIntake, getInitialChannels, getInitialUploadStep, getSituationFromAnswers } from '../lib/intake-flow'
 import { resetScrollForUploadStep, scrollToPageTop } from '../lib/navigation'
 
 type Screen = 'home' | 'upload' | 'questions' | 'external-consent' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
 type IntakeChannel = 'message' | 'phone' | 'email' | 'web_qr' | 'app' | 'social_trade' | 'other'
 type IntakeStep = 'channels' | 'materials'
-type ResultTab = 'analysis' | 'registration'
+type ResultView = 'analysis' | 'registration'
 
 interface IntakeData {
   channels: IntakeChannel[]
@@ -38,6 +40,8 @@ interface IntakeData {
   files: File[]
   externalLookupConsent: boolean
   ocrText: string
+  ocrReviewed?: boolean
+  ocrOriginalText?: string
 }
 
 interface QuestionOption {
@@ -253,7 +257,7 @@ function hasDeviceCompromise(answers: Answers): boolean {
   )
 }
 
-function getQuestions(situation: SituationType, intake: IntakeData, answers: Answers): Question[] {
+function getQuestions(intake: IntakeData, answers: Answers): Question[] {
   const questions = [...COMMON_QUESTIONS]
   const branches = getFallbackQuestionBranches({
     channels: intake.channels,
@@ -405,7 +409,7 @@ function PageShell({ children, showBack, onBack, onHome }: {
 }
 
 // ─── Home Screen ──────────────────────────────────────────────────────────────
-function HomeScreen({ onSelect }: { onSelect: (t: SituationType) => void }) {
+function HomeScreen({ onStart }: { onStart: () => void }) {
   return (
     <PageShell>
       <div style={{
@@ -455,10 +459,10 @@ function HomeScreen({ onSelect }: { onSelect: (t: SituationType) => void }) {
           대응 방법을 순서대로 알려드립니다.
         </p>
 
-        {/* Two main buttons */}
+        {/* Unified start */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <button
-            onClick={() => onSelect('suspicious')}
+            onClick={onStart}
             style={{
               width: '100%',
               minHeight: 80,
@@ -483,55 +487,14 @@ function HomeScreen({ onSelect }: { onSelect: (t: SituationType) => void }) {
           >
             <div>
               <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>
-                사기가 의심돼요
+                금융 SOS 시작하기
               </div>
               <div style={{ fontSize: 15, opacity: 0.8, fontWeight: 400 }}>
-                이상한 연락을 받았거나 뭔가 수상해요
+                현재 상황을 확인하고 필요한 대응을 안내받으세요
               </div>
             </div>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
               <path d="M9 6l6 6-6 6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-
-          <button
-            onClick={() => onSelect('victimized')}
-            style={{
-              width: '100%',
-              minHeight: 80,
-              backgroundColor: '#FFFFFF',
-              color: '#0F1923',
-              border: '2px solid #E2E8F0',
-              borderRadius: 14,
-              padding: '0 32px',
-              cursor: 'pointer',
-              textAlign: 'left',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              transition: 'border-color 0.15s, box-shadow 0.15s',
-            }}
-            onMouseEnter={e => {
-              const btn = e.currentTarget as HTMLButtonElement
-              btn.style.borderColor = '#1B4FD8'
-              btn.style.boxShadow = '0 0 0 3px rgba(27,79,216,0.08)'
-            }}
-            onMouseLeave={e => {
-              const btn = e.currentTarget as HTMLButtonElement
-              btn.style.borderColor = '#E2E8F0'
-              btn.style.boxShadow = 'none'
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 4, color: '#EF4444' }}>
-                사기 당했어요
-              </div>
-              <div style={{ fontSize: 15, color: '#64748B', fontWeight: 400 }}>
-                돈을 보냈거나 개인정보를 알려줬어요
-              </div>
-            </div>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
-              <path d="M9 6l6 6-6 6" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </button>
         </div>
@@ -545,8 +508,8 @@ function HomeScreen({ onSelect }: { onSelect: (t: SituationType) => void }) {
           border: '1px solid #E2E8F0',
         }}>
           <p style={{ margin: 0, fontSize: 15, color: '#64748B', lineHeight: 1.6 }}>
-            <strong style={{ color: '#0F1923' }}>어느 쪽인지 모르겠다면</strong> '사기가 의심돼요'를 선택하세요.
-            피해 여부는 안내 과정에서 함께 확인합니다.
+            <strong style={{ color: '#0F1923' }}>사기인지 확신하지 않아도 괜찮아요.</strong><br />
+            의심되는 연락부터 이미 발생한 피해까지, 질문에 답하며 함께 확인합니다.
           </p>
         </div>
 
@@ -567,24 +530,23 @@ function HomeScreen({ onSelect }: { onSelect: (t: SituationType) => void }) {
 
 // ─── Upload Screen ─────────────────────────────────────────────────────────────
 function UploadScreen({
-  situation,
   initialData,
   onContinue,
   onBack,
   onHome,
 }: {
-  situation: SituationType
   initialData: IntakeData
   onContinue: (data: IntakeData) => void
   onBack: () => void
   onHome: () => void
 }) {
   const hasInitialChannels = initialData.channels.length > 0
-  const [step, setStep] = useState<IntakeStep>(getInitialUploadStep(situation, initialData.channels))
+  const [step, setStep] = useState<IntakeStep>(getInitialUploadStep('suspicious', initialData.channels))
   const [selectedFiles, setSelectedFiles] = useState<File[]>(initialData.files)
   const [fileError, setFileError] = useState('')
+  const ocrReview = useOCRReview(selectedFiles, initialData)
   const [selectedChannels, setSelectedChannels] = useState<IntakeChannel[]>(
-    hasInitialChannels ? initialData.channels : getInitialChannels(situation) as IntakeChannel[],
+    hasInitialChannels ? initialData.channels : getInitialChannels() as IntakeChannel[],
   )
   const [showExtra, setShowExtra] = useState(false)
   const [extraUrl, setExtraUrl] = useState(initialData.additionalInfo.url ?? '')
@@ -602,21 +564,17 @@ function UploadScreen({
   const selectedChannelItems = CONTACT_CHANNELS.filter(item => selectedChannels.includes(item.id))
   const selectedChannelLabels = selectedChannelItems.map(item => item.label).join(', ')
   const uploadPrompt = step === 'channels'
-    ? situation === 'victimized' ? '어떤 방식으로 피해를 입었나요?' : '어떤 방식으로 받았나요?'
+    ? '어떤 경로로 연락하거나 거래했나요?'
     : `${selectedChannelLabels} 관련 화면을 올려주세요.`
 
   const uploadSub = step === 'channels'
     ? '해당하는 항목을 모두 선택해주세요. 여러 개를 골라도 괜찮아요.'
-    : situation === 'victimized'
-      ? '이체 완료 화면, 거래 내역, 대화 화면 등 보유한 자료를 올려주세요. 자료가 없다면 건너뛰어도 괜찮아요.'
-      : '관련 화면은 여러 장을 한 번에 올릴 수 있어요. 자료가 없다면 건너뛰어도 괜찮아요.'
+    : '문자·대화 화면, 이체·거래 내역 등 관련 자료를 올려주세요. 자료가 없다면 건너뛰어도 괜찮아요.'
 
-  const needsUrl = situation === 'victimized'
-    || selectedChannels.some(item => ['message', 'email', 'web_qr', 'social_trade'].includes(item))
-  const needsPhone = situation === 'victimized'
-    || selectedChannels.includes('phone')
+  const needsUrl = selectedChannels.some(item => ['message', 'email', 'web_qr', 'social_trade'].includes(item))
+  const needsPhone = selectedChannels.includes('phone')
     || selectedChannels.includes('message')
-  const needsApp = situation === 'victimized' || selectedChannels.includes('app')
+  const needsApp = selectedChannels.includes('app')
 
   const extraFields = [
     ...(needsUrl ? [
@@ -634,6 +592,7 @@ function UploadScreen({
     setSelectedChannels(current => current.includes(nextChannel)
       ? current.filter(item => item !== nextChannel)
       : [...current, nextChannel])
+    ocrReview.reset()
     setSelectedFiles([])
     setFileError('')
     setShowExtra(false)
@@ -659,24 +618,29 @@ function UploadScreen({
     const nextFiles = Array.from(files ?? [])
     if (nextFiles.some(file => !ACCEPTED_IMAGE_TYPES.includes(file.type))) {
       setFileError('JPG 또는 PNG 이미지만 올릴 수 있어요.')
+      ocrReview.reset()
       setSelectedFiles([])
       return
     }
     if (nextFiles.length > MAX_UPLOAD_FILES) {
       setFileError(`이미지는 최대 ${MAX_UPLOAD_FILES}장까지 올릴 수 있어요.`)
+      ocrReview.reset()
       setSelectedFiles([])
       return
     }
     setFileError('')
+    ocrReview.reset()
     setSelectedFiles(nextFiles)
   }
 
   const handleFileRemove = (index: number) => {
+    ocrReview.reset()
     setSelectedFiles(current => current.filter((_, fileIndex) => fileIndex !== index))
     setFileError('')
   }
 
   const handleContinue = () => {
+    if (hasFile && (!ocrReview.ready || ocrReview.loading)) return
     onContinue({
       channels: selectedChannels,
       additionalInfo: {
@@ -689,7 +653,9 @@ function UploadScreen({
       attachmentCount,
       files: selectedFiles,
       externalLookupConsent: false,
-      ocrText: initialData.ocrText,
+      ocrText: hasFile ? ocrReview.text : '',
+      ocrReviewed: hasFile,
+      ocrOriginalText: hasFile ? ocrReview.original : '',
     })
   }
 
@@ -748,9 +714,7 @@ function UploadScreen({
                 id="contact-channel-heading"
                 style={{ fontSize: 17, fontWeight: 700, color: '#334155', margin: '0 0 12px' }}
               >
-                {situation === 'victimized'
-                  ? '피해가 발생한 경로를 모두 선택해주세요'
-                  : '연락을 받은 경로를 모두 선택해주세요'}
+                해당하는 연락·거래 경로를 모두 선택해주세요
               </h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
                 {CONTACT_CHANNELS.map(item => {
@@ -821,7 +785,7 @@ function UploadScreen({
               <p style={{ margin: 0, fontSize: 14, color: '#78350F', lineHeight: 1.6 }}>
                 업로드 전에 <strong>주민등록번호, 계좌 비밀번호</strong> 등
                 민감한 개인정보가 포함되어 있는지 확인해 주세요.
-                가능하면 해당 부분을 가리거나 지운 후 올려주세요.
+                가능하면 해당 부분을 가리거나 지운 후 올려주세요. 이미지에서 읽은 글자는 민감정보 패턴을 가린 뒤 OpenAI로 보내 읽기 좋게 정리합니다.
               </p>
             </div>
 
@@ -878,7 +842,20 @@ function UploadScreen({
               </p>
             )}
 
+            {hasFile && (
+              <OCRReviewPanel
+                text={ocrReview.text}
+                original={ocrReview.original}
+                message={ocrReview.message}
+                loading={ocrReview.loading}
+                ready={ocrReview.ready}
+                onChange={ocrReview.edit}
+                onRetry={ocrReview.retry}
+              />
+            )}
+
             {/* Skip */}
+            {!hasFile && (
             <button
               onClick={handleContinue}
               style={{
@@ -896,6 +873,7 @@ function UploadScreen({
             >
               자료 없이 계속하기
             </button>
+            )}
 
             {/* Optional extras */}
             <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: 28 }}>
@@ -981,6 +959,7 @@ function UploadScreen({
 
             {/* Continue button */}
             <button
+              disabled={hasFile && (!ocrReview.ready || ocrReview.loading)}
               onClick={handleContinue}
               style={{
                 width: '100%',
@@ -991,7 +970,8 @@ function UploadScreen({
                 borderRadius: 12,
                 fontSize: 18,
                 fontWeight: 700,
-                cursor: 'pointer',
+                cursor: hasFile && (!ocrReview.ready || ocrReview.loading) ? 'wait' : 'pointer',
+                opacity: hasFile && (!ocrReview.ready || ocrReview.loading) ? 0.55 : 1,
                 marginTop: 40,
                 fontFamily: "'Noto Sans KR', sans-serif",
                 transition: 'background-color 0.15s',
@@ -999,7 +979,7 @@ function UploadScreen({
               onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.backgroundColor = '#1640B8'}
               onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.backgroundColor = '#1B4FD8'}
             >
-              다음 단계로 →
+              {hasFile ? (ocrReview.loading || !ocrReview.ready ? '이미지 내용 확인 준비 중…' : '내용 확인하고 다음 단계로 →') : '다음 단계로 →'}
             </button>
           </>
         )}
@@ -1648,10 +1628,19 @@ function ResultsScreen({
   onRestart: () => void
   onHome: () => void
 }) {
-  const [activeTab, setActiveTab] = useState<ResultTab>('analysis')
+  const [activeView, setActiveView] = useState<ResultView>('analysis')
   const [expandedActionIds, setExpandedActionIds] = useState<Set<string>>(new Set())
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const analysisPanelRef = useRef<HTMLDivElement>(null)
+  const registrationPanelRef = useRef<HTMLDivElement>(null)
   const resultState = getAnalysisResultState(analysisError)
+
+  useEffect(() => {
+    const panel = activeView === 'registration' ? registrationPanelRef : analysisPanelRef
+    panel.current?.focus({ preventScroll: true })
+    scrollToPageTop()
+  }, [activeView])
+
+  const openReportDraft = () => setActiveView('registration')
 
   const toggleAction = (actionId: string) => {
     setExpandedActionIds(current => {
@@ -1698,21 +1687,6 @@ function ResultsScreen({
   }
 
   const level = analysis?.risk_level ?? deriveResult(situation, answers)
-
-  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
-    const tabs: ResultTab[] = ['analysis', 'registration']
-    let nextIndex = currentIndex
-
-    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length
-    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length
-    else if (event.key === 'Home') nextIndex = 0
-    else if (event.key === 'End') nextIndex = tabs.length - 1
-    else return
-
-    event.preventDefault()
-    setActiveTab(tabs[nextIndex])
-    tabRefs.current[nextIndex]?.focus()
-  }
 
   const summaryMap = {
     urgent: '즉시 확인이 필요한 상황이에요',
@@ -1843,64 +1817,13 @@ function ResultsScreen({
     <PageShell onHome={onHome}>
       <div style={{ maxWidth: 720, margin: '0 auto', paddingTop: 64, paddingBottom: 100 }}>
 
-        {situation === 'victimized' && (
-          <div
-            role="tablist"
-            aria-label="피해 분석 결과 메뉴"
-            style={{
-              display: 'flex',
-              gap: 4,
-              marginBottom: 28,
-              padding: 4,
-              backgroundColor: '#E8EEF8',
-              borderRadius: 12,
-            }}
-          >
-            {([
-              { id: 'analysis', label: '분석 결과' },
-              { id: 'registration', label: '피해 등록·신고' },
-            ] as Array<{ id: ResultTab; label: string }>).map((tab, index) => {
-              const selected = activeTab === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  ref={element => { tabRefs.current[index] = element }}
-                  id={`result-tab-${tab.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={`result-panel-${tab.id}`}
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => setActiveTab(tab.id)}
-                  onKeyDown={event => handleTabKeyDown(event, index)}
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    minHeight: 48,
-                    padding: '10px 12px',
-                    color: selected ? '#12348F' : '#64748B',
-                    backgroundColor: selected ? '#FFFFFF' : 'transparent',
-                    border: selected ? '1px solid #D6E1F4' : '1px solid transparent',
-                    borderRadius: 9,
-                    boxShadow: selected ? '0 2px 8px rgba(15, 25, 35, 0.08)' : 'none',
-                    fontFamily: "'Noto Sans KR', sans-serif",
-                    fontSize: 16,
-                    fontWeight: selected ? 800 : 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {tab.label}
-                </button>
-              )
-            })}
-          </div>
-        )}
-
         <div
           id="result-panel-analysis"
-          role={situation === 'victimized' ? 'tabpanel' : undefined}
-          aria-labelledby={situation === 'victimized' ? 'result-tab-analysis' : undefined}
-          hidden={situation === 'victimized' && activeTab !== 'analysis'}
+          ref={analysisPanelRef}
+          role="region"
+          aria-label="분석 결과"
+          tabIndex={-1}
+          hidden={activeView !== 'analysis'}
         >
         <div style={{ display: 'flex', flexDirection: 'column' }}>
 
@@ -1992,28 +1915,6 @@ function ResultsScreen({
                 </div>
               ))}
             </div>
-            </div>
-          </details>
-        )}
-
-        {(analysis?.display_ocr_text || analysis?.ocr_text) && (
-          <details style={{ order: RESULT_SECTION_ORDER.ocr, marginBottom: 48, padding: '16px 18px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12 }}>
-            <summary style={{ cursor: 'pointer', fontSize: 16, fontWeight: 700, color: '#334155' }}>첨부자료에서 읽은 내용 보기</summary>
-            <div style={{
-              marginTop: 16,
-              padding: '18px 20px',
-              backgroundColor: '#F8FAFC',
-              border: '1px solid #E2E8F0',
-              borderRadius: 12,
-              whiteSpace: 'pre-wrap',
-              fontSize: 15,
-              color: '#475569',
-              lineHeight: 1.7,
-            }}>
-              {analysis.display_ocr_text || analysis.ocr_text}
-              <p style={{ margin: '12px 0 0', fontSize: 13, color: '#94A3B8' }}>
-                첨부자료에서 읽은 전체 값이에요. 화면 공유 전 민감정보 노출에 유의하세요. OCR 결과는 참고용이며 원본 자료를 대신하지 않아요.
-              </p>
             </div>
           </details>
         )}
@@ -2265,11 +2166,12 @@ function ResultsScreen({
           </p>
         </div>
 
-        <div style={{ order: RESULT_SECTION_ORDER.home }}>
+        <div style={{ order: RESULT_SECTION_ORDER.home, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
           <button
+            type="button"
             onClick={onHome}
             style={{
-              width: '100%',
+              flex: '1 1 240px',
               height: 56,
               backgroundColor: '#1B4FD8',
               color: '#FFFFFF',
@@ -2286,20 +2188,57 @@ function ResultsScreen({
           >
             홈으로 돌아가기
           </button>
+          <button
+            type="button"
+            onClick={openReportDraft}
+            aria-controls="result-panel-registration"
+            style={{
+              flex: '1 1 240px',
+              minHeight: 56,
+              padding: '12px 20px',
+              backgroundColor: '#EEF3FF',
+              color: '#1B4FD8',
+              border: '1px solid #1B4FD8',
+              borderRadius: 12,
+              fontSize: 16,
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: "'Noto Sans KR', sans-serif",
+            }}
+          >
+            신고 초안 작성하기
+          </button>
         </div>
         </div>
         </div>
 
-        {situation === 'victimized' && (
-          <div
-            id="result-panel-registration"
-            role="tabpanel"
-            aria-labelledby="result-tab-registration"
-            hidden={activeTab !== 'registration'}
+        <div
+          id="result-panel-registration"
+          ref={registrationPanelRef}
+          role="region"
+          aria-label="신고 초안 작성"
+          tabIndex={-1}
+          hidden={activeView !== 'registration'}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveView('analysis')}
+            style={{
+              marginBottom: 24,
+              padding: '12px 16px',
+              backgroundColor: '#FFFFFF',
+              color: '#1B4FD8',
+              border: '1px solid #CBD5E1',
+              borderRadius: 10,
+              fontSize: 16,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
           >
-            <RegistrationPanel answers={answers} analysis={analysis} />
-          </div>
-        )}
+            ← 분석 결과로 돌아가기
+          </button>
+          <RegistrationPanel answers={answers} analysis={analysis} />
+        </div>
       </div>
     </PageShell>
   )
@@ -2319,7 +2258,6 @@ const RESULT_SECTION_ORDER = {
   externalLookup: 3,
   similarCases: 4,
   signals: 5,
-  ocr: 6,
   disclaimer: 7,
   home: 8,
 } as const
@@ -2327,9 +2265,9 @@ const RESULT_SECTION_ORDER = {
 // ─── Root ─────────────────────────────────────────────────────────────────────
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
-  const [situation, setSituation] = useState<SituationType>('suspicious')
   const [questionIndex, setQuestionIndex] = useState(0)
   const [answers, setAnswers] = useState<Answers>({})
+  const situation = getSituationFromAnswers(answers)
   const [answerNotes, setAnswerNotes] = useState<AnswerNotes>({})
   const [adaptiveQuestion, setAdaptiveQuestion] = useState<Question | null>(null)
   const [adaptiveQuestionMode, setAdaptiveQuestionMode] = useState(false)
@@ -2355,7 +2293,7 @@ export default function App() {
     scrollToPageTop()
   }, [screen])
 
-  const questions = getQuestions(situation, intakeData, answers)
+  const questions = getQuestions(intakeData, answers)
 
   const resetQuestionState = () => {
     setQuestionIndex(0)
@@ -2369,25 +2307,23 @@ export default function App() {
 
   const goHome = () => {
     setScreen('home')
-    setSituation('suspicious')
     resetQuestionState()
     setAnswers({})
-    setIntakeData({ channels: [], additionalInfo: {}, hasAttachment: false, attachmentCount: 0, files: [], externalLookupConsent: false, ocrText: '' })
+    setAnswerNotes({})
+    setIntakeData(createInitialIntake<IntakeChannel>())
     setPendingAnalysisAnswers(null)
     setAnalysis(null)
     setAnalysisPending(false)
     setAnalysisError(false)
   }
 
-  const handleSituationSelect = (type: SituationType) => {
-    setSituation(type)
-    setIntakeData(createInitialIntake<IntakeChannel>(type))
+  const handleStart = () => {
+    goHome()
     setScreen('upload')
   }
 
   const handleUploadContinue = (data: IntakeData) => {
-    const intakeWithoutOcr = { ...data, ocrText: '' }
-    setIntakeData(intakeWithoutOcr)
+    setIntakeData(data)
     resetQuestionState()
     setAnswers({})
     setAnswerNotes({})
@@ -2397,10 +2333,7 @@ export default function App() {
     setPendingAnalysisAnswers(null)
     setScreen('questions')
     setAdaptiveQuestionLoading(true)
-    void prepareIntakeForQuestions(intakeWithoutOcr).then(preparedIntake => {
-      setIntakeData(preparedIntake)
-      return loadAdaptiveQuestion({}, [], preparedIntake, [])
-    })
+    void loadAdaptiveQuestion({}, [], data, [])
   }
 
   const completeQuestionFlow = (analysisAnswers: Answers, intake: IntakeData = intakeData) => {
@@ -2425,7 +2358,7 @@ export default function App() {
     setAnalysis(null)
     setAnalysisPending(true)
     setAnalysisError(false)
-    void requestAnalysis(situation, analysisAnswers, analysisIntake, answerNotes).then(result => {
+    void requestAnalysis(getSituationFromAnswers(analysisAnswers), analysisAnswers, analysisIntake, answerNotes).then(result => {
       const delay = getRemainingAnalysisDelay(startedAt, Date.now())
       window.setTimeout(() => {
         setAnalysis(result)
@@ -2444,7 +2377,7 @@ export default function App() {
     setAdaptiveQuestionLoading(true)
     setAdaptiveQuestion(null)
     const result = await requestNextQuestion(
-      situation,
+      getSituationFromAnswers(nextAnswers),
       nextAnswers,
       sourceIntake,
       nextAskedQuestionIds,
@@ -2456,7 +2389,7 @@ export default function App() {
       // adaptive endpoint is unavailable.
       setAdaptiveQuestionMode(false)
       setAdaptiveQuestionLoading(false)
-      const fallbackQuestions = getQuestions(situation, sourceIntake, nextAnswers)
+      const fallbackQuestions = getQuestions(sourceIntake, nextAnswers)
       const nextFallbackIndex = fallbackQuestions.findIndex(question => !Object.prototype.hasOwnProperty.call(nextAnswers, question.id))
       if (nextFallbackIndex >= 0) {
         setQuestionIndex(nextFallbackIndex)
@@ -2506,7 +2439,7 @@ export default function App() {
       return
     }
 
-    const nextQuestions = getQuestions(situation, intakeData, newAnswers)
+    const nextQuestions = getQuestions(intakeData, newAnswers)
     if (questionIndex < nextQuestions.length - 1) {
       setQuestionIndex(questionIndex + 1)
     } else {
@@ -2564,10 +2497,9 @@ export default function App() {
     return () => clearTimeout(id)
   }, [analysisPending, screen])
 
-  if (screen === 'home') return <HomeScreen onSelect={handleSituationSelect} />
+  if (screen === 'home') return <HomeScreen onStart={handleStart} />
   if (screen === 'upload') return (
     <UploadScreen
-      situation={situation}
       initialData={intakeData}
       onContinue={handleUploadContinue}
       onBack={handleBack}

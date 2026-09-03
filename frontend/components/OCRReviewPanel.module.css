@@ -1,0 +1,13 @@
+.panel { margin: 24px 0; padding: 24px; border: 1px solid #CBDCF9; border-radius: 14px; background: #F7FAFF; }
+.panel h3 { margin: 0 0 12px; color: #0F1923; font-size: 20px; }
+.panel p { color: #475569; font-size: 14px; line-height: 1.7; }
+.panel label { display: block; margin: 20px 0 8px; font-size: 15px; font-weight: 700; color: #334155; }
+.panel textarea { width: 100%; min-height: 230px; padding: 14px; resize: vertical; border: 1px solid #CBD5E1; border-radius: 10px; font: inherit; font-size: 16px; line-height: 1.7; background: white; color: #0F1923; }
+.panel textarea:focus-visible { outline: 3px solid #1B4FD8; outline-offset: 2px; }
+.help { margin: 8px 0; }
+.actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #64748B; }
+.actions button { padding: 8px 0; background: none; border: none; color: #1B4FD8; cursor: pointer; font-size: 14px; font-weight: 700; }
+.original { margin-top: 18px; border-top: 1px solid #DCE5F1; padding-top: 14px; font-size: 14px; }
+.original summary { cursor: pointer; color: #475569; }
+.original p { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .panel { padding: 16px; } }

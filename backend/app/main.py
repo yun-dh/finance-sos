@@ -20,6 +20,7 @@ from app.schemas import (
 from app.services.analysis import analyze_case
 from app.services.ocr import InvalidImageError, OCRService, OCRUnavailableError, mask_sensitive_data
 from app.services.question_bank import select_next_question
+from app.services.ocr_refinement import LunaOCRRefiner, MAX_REVIEW_TEXT, prepare_review_text, restore_review_text
 
 
 app = FastAPI(
@@ -45,6 +46,7 @@ MAX_OCR_FILES = 5
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png"}
 ocr_service = OCRService()
+ocr_refiner = LunaOCRRefiner()
 
 
 @app.get("/health")
@@ -54,7 +56,9 @@ def health() -> dict[str, str]:
 
 @app.post("/api/analyze", response_model=AnalyzeResponse)
 def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
-    return analyze_case(request)
+    raw_text = request.ocr_text
+    request = request.model_copy(update={"ocr_text": mask_sensitive_data(raw_text)})
+    return analyze_case(request, raw_ocr_text=raw_text)
 
 
 @app.post("/api/triage/next", response_model=TriageNextResponse)
@@ -126,12 +130,22 @@ async def _extract_uploaded_documents(
 
 
 @app.post("/api/ocr", response_model=OCRResponse)
-async def ocr(files: list[UploadFile] = File(...)) -> OCRResponse:
-    documents, _raw_ocr_text = await _extract_uploaded_documents(files)
-    return OCRResponse(
-        documents=documents,
-        combined_text="\n\n".join(document.text for document in documents),
-    )
+async def ocr(files: list[UploadFile] = File(...), refine: bool = Form(False)) -> OCRResponse:
+    documents, raw_ocr_text = await _extract_uploaded_documents(files)
+    combined_text = "\n\n".join(document.text for document in documents)
+    if refine:
+        if len(raw_ocr_text) > MAX_REVIEW_TEXT:
+            raise HTTPException(status_code=422, detail="읽은 내용이 20,000자를 넘어요. 이미지 수를 줄여 다시 올려주세요.")
+        masked_text, private_values = prepare_review_text(raw_ocr_text)
+        result = await run_in_threadpool(ocr_refiner.refine, masked_text)
+        return OCRResponse(
+            documents=documents,
+            combined_text=raw_ocr_text,
+            review_text=restore_review_text(result.text, private_values),
+            refinement_status=result.status,
+            refinement_message=result.message,
+        )
+    return OCRResponse(documents=documents, combined_text=combined_text, review_text=combined_text)
 
 
 @app.post("/api/analyze-with-attachments", response_model=AnalyzeResponse)
