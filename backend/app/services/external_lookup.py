@@ -20,22 +20,12 @@ from app.schemas import (
     InstitutionContact,
     InstitutionPhone,
 )
+from app.services.phone_numbers import PHONE_PATTERN, normalize_phone_number
 
 
 URL_PATTERN = re.compile(
     r"(?<![\w@])(?:https?://|www\.)[^\s<>\"'`]+",
     re.IGNORECASE,
-)
-PHONE_PATTERN = re.compile(
-    r"(?<!\d)(?:"
-    r"(?:\+?82[ -]?)?01[016789][ -]?\d{3,4}[ -]?\d{4}"
-    r"|070[ -]?\d{4}[ -]?\d{4}"
-    r"|02[ -]?\d{3,4}[ -]?\d{4}"
-    r"|0(?:3[1-3]|4[1-4]|5[1-5]|6[1-4])[ -]?\d{3,4}[ -]?\d{4}"
-    r"|050[2-8][ -]?\d{3,4}[ -]?\d{4}"
-    r"|(?:060|080)[ -]?\d{3,4}[ -]?\d{4}"
-    r"|1[568]\d{2}[ -]?\d{4}"
-    r")(?!\d)"
 )
 TRAILING_URL_PUNCTUATION = ".,!?;:)]}" + "'’”"
 WEB_RISK_ENDPOINT = "https://webrisk.googleapis.com/v1/uris:search"
@@ -218,17 +208,7 @@ def _normalize_url(value: str) -> str | None:
 
 
 def _normalize_phone(value: str) -> str | None:
-    digits = re.sub(r"\D", "", value)
-    if digits.startswith("82") and len(digits) in {10, 11}:
-        digits = f"0{digits[2:]}"
-
-    if len(digits) == 8 and digits.startswith(("15", "16", "18")):
-        return digits
-    if digits.startswith("02"):
-        valid = len(digits) in {9, 10}
-    else:
-        valid = len(digits) in {10, 11} and digits.startswith("0")
-    return digits if valid else None
+    return normalize_phone_number(value)
 
 
 def extract_lookup_targets(

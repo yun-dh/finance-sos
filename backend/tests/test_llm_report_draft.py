@@ -128,3 +128,17 @@ def test_report_draft_renders_selected_facts_as_compact_outline(monkeypatch) -> 
     assert "전달·노출 정보: 이름·연락처·주소 전달" in result.sections.damage_details
     assert "피해 금액: 140,000원" in result.sections.damage_details
     assert "신고 이유" not in result.model_dump_json(ensure_ascii=False)
+
+
+def test_report_draft_combines_repeated_labels_from_multi_select_answers(monkeypatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    request = DamageReportDraftRequest(
+        answers={
+            "exposed_info": ["contact_basic", "card_details", "account_number"],
+        },
+    )
+
+    result = LunaReportDraftGenerator().generate(request)
+
+    assert result.sections.damage_details.count("전달·노출 정보:") == 1
+    assert "이름·연락처·주소 전달 · 카드번호·CVC 전달 · 계좌번호 전달" in result.sections.damage_details

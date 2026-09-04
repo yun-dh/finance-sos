@@ -338,24 +338,10 @@ function PageShell({ children, showBack, onBack, onHome }: {
   onHome?: () => void
 }) {
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#F7F9FC' }}>
+    <div className="site-shell">
       {/* Top bar */}
-      <header style={{
-        backgroundColor: '#FFFFFF',
-        borderBottom: '1px solid #E2E8F0',
-        position: 'sticky',
-        top: 0,
-        zIndex: 50,
-      }}>
-        <div style={{
-          maxWidth: 1120,
-          margin: '0 auto',
-          padding: '0 40px',
-          height: 64,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}>
+      <header className="site-header">
+        <div className="site-header-inner">
           <button
             onClick={onHome}
             style={{
@@ -403,7 +389,7 @@ function PageShell({ children, showBack, onBack, onHome }: {
         </div>
       </header>
       {/* Content */}
-      <main style={{ maxWidth: 1120, margin: '0 auto', padding: '0 40px' }}>
+      <main className="site-main">
         {children}
       </main>
     </div>
@@ -660,7 +646,7 @@ function UploadScreen({
 
   return (
     <PageShell showBack onBack={handleMaterialsBack} onHome={onHome}>
-      <div style={{ maxWidth: 640, margin: '0 auto', paddingTop: 72, paddingBottom: 80 }}>
+      <div className="flow-content flow-content-upload">
 
         {/* Step indicator */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 40 }}>
@@ -696,10 +682,10 @@ function UploadScreen({
           ))}
         </div>
 
-        <h2 style={{ fontSize: 30, fontWeight: 800, color: '#0F1923', marginBottom: 10, letterSpacing: '-0.5px', lineHeight: 1.3 }}>
+        <h2 className="flow-title">
           {uploadPrompt}
         </h2>
-        <p style={{ fontSize: 17, color: '#475569', marginBottom: 32, lineHeight: 1.7 }}>
+        <p className="flow-subtitle">
           {uploadSub}
         </p>
 
@@ -769,6 +755,13 @@ function UploadScreen({
 
         {step === 'materials' && (
           <>
+            <details className="privacy-note">
+              <summary>⚠️ 업로드 전 개인정보 보호 안내</summary>
+              <p>
+                주민등록번호·계좌 비밀번호처럼 꼭 필요한 신고에 쓰이지 않는 정보는 가리거나 지운 뒤 올려주세요.
+                OCR 텍스트는 민감정보를 가린 뒤 OpenAI로 보내 읽기 좋게 정리합니다.
+              </p>
+            </details>
             <input
               ref={fileInputRef}
               type="file"
@@ -825,8 +818,10 @@ function UploadScreen({
             {hasFile && (
               <OCRReviewPanel
                 text={ocrReview.text}
+                cleanedText={ocrReview.cleanedText}
                 original={ocrReview.original}
                 message={ocrReview.message}
+                status={ocrReview.status}
                 loading={ocrReview.loading}
                 ready={ocrReview.ready}
                 onChange={ocrReview.edit}
@@ -941,6 +936,7 @@ function UploadScreen({
             <button
               disabled={hasFile && (!ocrReview.ready || ocrReview.loading)}
               onClick={handleContinue}
+              className="flow-next-action"
               style={{
                 width: '100%',
                 height: 60,
@@ -1016,7 +1012,7 @@ function QuestionScreen({
 
   return (
     <PageShell showBack onBack={onBack} onHome={onHome}>
-      <div style={{ maxWidth: 560, margin: '0 auto', paddingTop: 72, paddingBottom: 80 }}>
+      <div className="flow-content flow-content-question">
         <div style={{ marginBottom: 48 }}>
           <div style={{
             display: 'flex',

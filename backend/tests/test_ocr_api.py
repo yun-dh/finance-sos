@@ -85,6 +85,7 @@ def test_mask_sensitive_data_replaces_phone_and_account_number() -> None:
         "01012345678",
         "07044992858",
         "0222692808",
+        "+82 10-1234-5678",
     ],
 )
 def test_mask_sensitive_data_replaces_supported_domestic_phone_formats(
@@ -94,6 +95,14 @@ def test_mask_sensitive_data_replaces_supported_domestic_phone_formats(
 
     assert phone_number not in result
     assert result.count("[전화번호]") == 1
+
+
+def test_mask_sensitive_data_handles_ocr_spacing_and_line_breaks() -> None:
+    result = mask_sensitive_data("발신번호 0 1 0\n1 2 3 4\n5 6 7 8 및 0507-1234-5678")
+
+    assert "010" not in result
+    assert "0507-1234-5678" not in result
+    assert result.count("[전화번호]") == 2
 
 
 def test_mask_sensitive_data_preserves_non_phone_numbers() -> None:
@@ -224,14 +233,16 @@ def test_ocr_review_returns_cleaned_and_original_text(monkeypatch):
     from app.services.ocr_refinement import OCRRefinement
     monkeypatch.setattr(main, "ocr_service", FakeOCRService("송금 요청 50,000원"))
     class Refiner:
-        def refine(self, text):
+        def refine(self, text, *, fact_context=""):
             assert text == "송금 요청 50,000원"
-            return OCRRefinement("송금 요청\n50,000원", "refined", "정리 완료")
+            assert fact_context
+            return OCRRefinement("송금 요청\n50,000원", "refined", "정리 완료", "- 송금 금액: 50,000원")
     monkeypatch.setattr(main, "ocr_refiner", Refiner())
     response = client.post("/api/ocr", data={"refine": "true"},
         files=[("files", ("message.png", png_bytes(), "image/png"))])
     assert response.status_code == 200
     assert response.json()["review_text"] == "송금 요청\n50,000원"
+    assert response.json()["outline_text"] == "- 송금 금액: 50,000원"
     assert response.json()["combined_text"] == "송금 요청 50,000원"
     assert response.json()["refinement_status"] == "refined"
 
@@ -261,11 +272,18 @@ def test_review_restores_local_identifiers_after_masked_luna_request(monkeypatch
     def handler(request):
         payload = json.loads(request.content)
         masked = payload["input"][1]["content"]
-        assert "010-1234-5678" not in masked
-        assert "070-1234-5678" not in masked
-        assert "110-123-456789" not in masked
-        assert "2026-09-03" in masked
-        return httpx.Response(200, json={"output_text": json.dumps({"text": masked.replace(", ", ",\\n")})})
+        masked_ocr = masked.split("\n\n[로컬 파서 참고 정보]", 1)[0].removeprefix(
+            "아래 OCR 원문과 로컬 파서가 분류한 참고 정보로 작업하세요. 참고 정보가 원문과 다르면 원문을 우선하고, "
+            "참고 정보에 없는 내용을 추측하지 마세요.\n\n[OCR 원문]\n"
+        )
+        system_prompt = payload["input"][0]["content"]
+        assert "context-appropriate Korean sentences" in system_prompt
+        assert "do not merge separate occurrences" in system_prompt
+        assert "010-1234-5678" not in masked_ocr
+        assert "070-1234-5678" not in masked_ocr
+        assert "110-123-456789" not in masked_ocr
+        assert "2026-09-03" in masked_ocr
+        return httpx.Response(200, json={"output_text": json.dumps({"text": masked_ocr.replace(", ", ",\\n")})})
     monkeypatch.setattr(main, "ocr_refiner", LunaOCRRefiner(client=httpx.Client(transport=httpx.MockTransport(handler))))
     response = client.post("/api/ocr", data={"refine": "true"},
         files=[("files", ("message.png", png_bytes(), "image/png"))])

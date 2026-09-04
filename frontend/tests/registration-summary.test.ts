@@ -8,6 +8,7 @@ import {
   extractPhoneCandidates,
   type DamageReportInput,
 } from '../lib/registration-summary.ts'
+import { formatAmountInput, formatCurrencyAmount } from '../lib/formatting.ts'
 
 const emptyReportInput: DamageReportInput = {
   phone: '',
@@ -77,6 +78,25 @@ test('OCR 전화번호 후보를 정규화하고 중복을 제거한다', () => 
   )
 
   assert.deepEqual(candidates, ['010-1234-5678', '02-345-6789'])
+})
+
+test('OCR 전화번호가 자간·줄바꿈으로 끊겨도 후보로 복원한다', () => {
+  const candidates = extractPhoneCandidates(
+    '발신번호\n0 1 0\n1 2 3 4\n5 6 7 8\n대표번호 0507-1234-5678 080-123-4567',
+  )
+
+  assert.deepEqual(candidates, ['010-1234-5678', '0507-1234-5678', '080-123-4567'])
+})
+
+test('국제 표기된 국내 휴대전화도 후보로 정규화한다', () => {
+  assert.deepEqual(extractPhoneCandidates('+82 10 1234 5678'), ['010-1234-5678'])
+})
+
+test('송금 금액은 통화에 맞춰 천 단위 쉼표와 표시 기호를 적용한다', () => {
+  assert.equal(formatAmountInput('140000'), '140,000')
+  assert.equal(formatAmountInput('1,400,000원'), '1,400,000')
+  assert.equal(formatCurrencyAmount('140000', 'KRW'), '140,000원')
+  assert.equal(formatCurrencyAmount('140000', 'USD'), '$140,000')
 })
 
 test('ECRM 진술 필수 구조와 기타 첨부 위치를 초안에 명시한다', () => {

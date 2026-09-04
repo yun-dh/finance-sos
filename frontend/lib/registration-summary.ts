@@ -132,7 +132,7 @@ function valuesFor(answers: RegistrationAnswers, key: string): string[] {
 
 function labelsFor(answers: RegistrationAnswers, key: string): string[] {
   const labels = ANSWER_LABELS[key] ?? {}
-  const mapped = valuesFor(answers, key)
+  const mapped = [...new Set(valuesFor(answers, key))]
     .map(value => labels[value])
     .filter((value): value is string => Boolean(value))
 
@@ -164,7 +164,7 @@ export function createRegistrationSummary(answers: RegistrationAnswers): Registr
     requestedActions: labelsFor(answers, 'requested_action'),
     incidentTiming: labelsFor(answers, 'transaction_timing'),
     additionalDemand: labelsFor(answers, 'additional_demand'),
-    evidenceChecklist,
+    evidenceChecklist: [...new Set(evidenceChecklist)],
   }
 }
 
@@ -193,6 +193,12 @@ export function countMaskedSensitiveData(ocrText = ''): SensitiveDetection[] {
 }
 
 function formatKoreanPhoneNumber(digits: string): string {
+  if (digits.startsWith('050') && digits.length === 12) {
+    return `${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8)}`
+  }
+  if (digits.startsWith('050') && digits.length === 11) {
+    return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}`
+  }
   if (digits.startsWith('02')) {
     return digits.length === 9
       ? `${digits.slice(0, 2)}-${digits.slice(2, 5)}-${digits.slice(5)}`
@@ -205,13 +211,19 @@ function formatKoreanPhoneNumber(digits: string): string {
 }
 
 export function extractPhoneCandidates(ocrText = ''): string[] {
-  const matches = ocrText.match(
-    /(?<!\d)0(?:10|11|16|17|18|19|2|[3-6][1-5]|70)[\s.-]?\d{3,4}[\s.-]?\d{4}(?!\d)/g,
-  ) ?? []
-
-  return [...new Set(matches.map(match => match.replace(/\D/g, '')))]
-    .filter(digits => digits.length === 9 || digits.length === 10 || digits.length === 11)
-    .map(formatKoreanPhoneNumber)
+  const phoneLikePattern = /(?<!\d)(?:\+?8[\s.()-]*2[\s.()-]*1[\s.()-]*[016789](?:[\s.()-]*\d){7,8}|0[\s.()-]*1[\s.()-]*[016789](?:[\s.()-]*\d){7,8}|0[\s.()-]*7[\s.()-]*0(?:[\s.()-]*\d){8}|0[\s.()-]*2(?:[\s.()-]*\d){7,8}|0[\s.()-]*[3-6][\s.()-]*[1-5](?:[\s.()-]*\d){7,8}|0[\s.()-]*5[\s.()-]*0[\s.()-]*[2-8](?:[\s.()-]*\d){7,8}|0[\s.()-]*(?:6[\s.()-]*0|8[\s.()-]*0)(?:[\s.()-]*\d){7,8}|1[568]\d{2}[\s.-]?\d{4})(?!\d)/g
+  const digits = new Set<string>()
+  for (const match of ocrText.matchAll(phoneLikePattern)) {
+    let normalized = match[0].replace(/\D/g, '')
+    if (normalized.startsWith('82') && [11, 12].includes(normalized.length)) normalized = `0${normalized.slice(2)}`
+    if (normalized.length === 8 && /^(15|16|18)/.test(normalized)) digits.add(normalized)
+    else if (normalized.startsWith('02') && [9, 10].includes(normalized.length)) digits.add(normalized)
+    else if (normalized.startsWith('050') && [11, 12].includes(normalized.length)) digits.add(normalized)
+    else if (normalized.startsWith('070') && normalized.length === 11) digits.add(normalized)
+    else if (/^(060|080)/.test(normalized) && [10, 11].includes(normalized.length)) digits.add(normalized)
+    else if (normalized.startsWith('0') && [10, 11].includes(normalized.length)) digits.add(normalized)
+  }
+  return [...digits].map(formatKoreanPhoneNumber)
 }
 
 function singleLine(value: string): string {
@@ -233,7 +245,7 @@ function confirmedLabels(
   excludedValues: string[] = ['unknown'],
 ): string[] {
   const labels = ANSWER_LABELS[key] ?? {}
-  return valuesFor(answers, key)
+  return [...new Set(valuesFor(answers, key))]
     .filter(value => !excludedValues.includes(value))
     .map(value => labels[value])
     .filter((value): value is string => Boolean(value))

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { RouteDraft, RouteId, RouteRecommendation, RoutingAnalysis } from '../lib/api'
+import RouteEvidenceDisclosure, { officialActionLabel } from './RouteEvidenceDisclosure'
 
 interface RoutingPanelProps {
   routing: RoutingAnalysis
@@ -26,6 +27,31 @@ const URGENCY_COLORS: Record<RouteRecommendation['urgency'], { background: strin
 }
 
 const IMMEDIATE_ROUTE_IDS = new Set<RouteId>(['FINANCIAL_PAYMENT_STOP', 'VOICE_PHISHING_1394'])
+
+const INCIDENT_TYPE_LABELS: Record<string, string> = {
+  confirmed_transfer_loss: '확인된 송금 피해',
+  personal_information_exposure: '개인정보 노출',
+  credential_exposure: '인증·로그인 정보 노출',
+  identity_exposure: '신분증·명의정보 노출',
+  financial_loss: '금전 피해',
+}
+
+function incidentTypeLabel(value: string): string {
+  const normalized = value.trim()
+  if (INCIDENT_TYPE_LABELS[normalized]) return INCIDENT_TYPE_LABELS[normalized]
+  return /^[a-z0-9_ -]+$/i.test(normalized) ? '확인 필요한 분류' : normalized
+}
+
+const SUBTYPE_LABELS: Record<string, string> = {
+  privacy: '개인정보 침해·유출',
+  security_incident: '침해사고',
+  caller_id_spoofing: '발신번호 거짓표시',
+  spam: '불법스팸',
+}
+
+function subtypeLabel(value: string): string {
+  return SUBTYPE_LABELS[value] ?? (/^[a-z0-9_ -]+$/i.test(value) ? '기관 분류' : value)
+}
 
 function DraftPreview({ draft }: { draft: RouteDraft }) {
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
@@ -87,7 +113,7 @@ function RouteCard({ route, draft, selected, onToggle, onOpenRegistration }: {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 5 }}>
             <span style={{ color: route.applicable ? colors.text : '#64748B', fontSize: 12, fontWeight: 800 }}>{route.applicable ? '추천' : '직접 선택 가능'}</span>
             <span style={{ color: colors.text, fontSize: 12, fontWeight: 800 }}>{URGENCY_LABELS[route.urgency]}</span>
-            {route.subtype && <span style={{ color: '#64748B', fontSize: 12 }}>· {route.subtype}</span>}
+            {route.subtype && <span style={{ color: '#64748B', fontSize: 12 }}>· {subtypeLabel(route.subtype)}</span>}
           </div>
           <h5 style={{ margin: 0, color: '#0F1923', fontSize: 16, lineHeight: 1.45 }}>{route.label}</h5>
         </div>
@@ -101,24 +127,18 @@ function RouteCard({ route, draft, selected, onToggle, onOpenRegistration }: {
         </button>
       </div>
       <p style={{ margin: '9px 0 0', color: '#475569', fontSize: 13, lineHeight: 1.55 }}>{route.reasons[0] ?? '현재 자료만으로는 우선 추천하지 않았습니다. 필요하면 직접 선택해 초안을 확인할 수 있습니다.'}</p>
-      {route.reasons.length > 1 && (
-        <ul style={{ margin: '8px 0 0', paddingLeft: 18, color: '#475569', fontSize: 13, lineHeight: 1.55 }}>
-          {route.reasons.slice(1).map(reason => <li key={reason}>{reason}</li>)}
-        </ul>
-      )}
       {route.recommended_actions.length > 0 && (
-        <div style={{ marginTop: 10, padding: '9px 11px', borderRadius: 8, background: '#FFFFFF', color: '#334155', fontSize: 13, lineHeight: 1.55 }}>
-          <strong>다음 행동</strong>
-          <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+        <details style={{ marginTop: 10, color: '#334155', fontSize: 13, lineHeight: 1.55 }}>
+          <summary style={{ color: '#1D4ED8', cursor: 'pointer', fontWeight: 800 }}>다음 행동 보기</summary>
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
             {route.recommended_actions.map(action => <li key={action}>{action}</li>)}
           </ul>
-        </div>
+        </details>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 11 }}>
-        <span style={{ color: '#64748B', fontSize: 12 }}>판단 신뢰도 {Math.round(route.confidence * 100)}%</span>
         {route.contact && <span style={{ color: '#1D4ED8', fontSize: 12, fontWeight: 700 }}>{route.contact}</span>}
-        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 42, padding: '8px 13px', color: '#FFFFFF', background: '#1D4ED8', border: '1px solid #1D4ED8', borderRadius: 8, fontSize: 14, fontWeight: 900, textDecoration: 'none' }}>공식 신고·상담 화면 열기 ↗</a>}
-        <a href={route.source_url} target="_blank" rel="noreferrer" style={{ color: '#64748B', fontSize: 12 }}>근거 확인 ↗</a>
+        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '8px 12px', color: '#FFFFFF', background: '#1D4ED8', border: '1px solid #1D4ED8', borderRadius: 8, fontSize: 13, fontWeight: 800, textDecoration: 'none' }}>{officialActionLabel(route.route_id)} ↗</a>}
+        <RouteEvidenceDisclosure route={route} />
       </div>
       {route.missing_fields.length > 0 && (
         <p style={{ margin: '9px 0 0', color: '#9A3412', fontSize: 12, lineHeight: 1.5 }}>확인되지 않은 항목: {route.missing_fields.join(' · ')}</p>
@@ -158,7 +178,7 @@ export default function RoutingPanel({ routing, drafts, selectedRouteIds, onTogg
       <p style={{ margin: '12px 0 0', color: '#475569', fontSize: 14, lineHeight: 1.65 }}>{routing.summary}</p>
       {routing.incident_types.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 12 }}>
-          {routing.incident_types.map(type => <span key={type} style={{ padding: '5px 9px', borderRadius: 7, background: '#F1F5F9', color: '#334155', fontSize: 12, fontWeight: 700 }}>{type}</span>)}
+          {routing.incident_types.map(type => <span key={type} style={{ padding: '5px 9px', borderRadius: 999, background: '#F1F5F9', color: '#334155', fontSize: 12, fontWeight: 700 }}>{incidentTypeLabel(type)}</span>)}
         </div>
       )}
       {immediateRoutes.length > 0 && (

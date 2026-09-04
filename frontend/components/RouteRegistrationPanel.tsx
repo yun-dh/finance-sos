@@ -15,6 +15,8 @@ import {
   type TransferCandidate,
 } from '../lib/api'
 import { extractPhoneCandidates } from '../lib/registration-summary'
+import { CURRENCY_OPTIONS, formatAmountInput, formatCurrencyAmount, type CurrencyCode, uniqueNonEmptyLines } from '../lib/formatting'
+import RouteEvidenceDisclosure, { officialActionLabel } from './RouteEvidenceDisclosure'
 import styles from './RouteRegistrationPanel.module.css'
 
 interface RouteRegistrationPanelProps {
@@ -100,10 +102,10 @@ const EXPOSURE_ALIASES: Record<string, string[]> = {
 
 function draftFieldOrder(draft: RouteDraft | undefined): string[] {
   if (!draft) return []
-  return [
+  return [...new Set([
     ...Object.keys(draft.fields),
     ...draft.missing_fields.filter(field => !Object.prototype.hasOwnProperty.call(draft.fields, field)),
-  ]
+  ])]
 }
 
 function factText(value: { raw_value?: string; normalized_value?: string } | null | undefined): string {
@@ -198,8 +200,9 @@ function phoneOptionsFor(analysis: AnalysisResult | null): PhoneOption[] {
   const seen = new Set<string>()
   const add = (number: string, label: string, description: string) => {
     const normalized = number.trim()
-    if (!normalized || seen.has(normalized)) return
-    seen.add(normalized)
+    const key = normalized.replace(/\D/g, '') || normalized
+    if (!normalized || seen.has(key)) return
+    seen.add(key)
     options.push({ id: `phone-${options.length}`, number: normalized, label, description })
   }
 
@@ -254,6 +257,15 @@ function selectedIdsFromValue(value: string | undefined, options: readonly strin
   return options.filter(option => normalized.includes(option.toLowerCase()))
 }
 
+function freeTextOutsideOptions(value: string | undefined, options: readonly string[]): string {
+  const optionSet = new Set(options)
+  return (value ?? '')
+    .split(/\s*·\s*/)
+    .map(item => item.trim())
+    .filter(item => item && !optionSet.has(item))
+    .join(' · ')
+}
+
 function exposureIdsFromDraft(value: string | undefined): string[] {
   const normalized = value?.toLowerCase() ?? ''
   return Object.entries(EXPOSURE_ALIASES)
@@ -280,6 +292,8 @@ function evidenceNames(files: File[]): string {
 function formatPhoneForDisplay(value: string): string {
   const digits = value.replace(/\D/g, '')
   if (digits.length === 8) return `${digits.slice(0, 4)}-${digits.slice(4)}`
+  if (digits.startsWith('050') && digits.length === 12) return `${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8)}`
+  if (digits.startsWith('050') && digits.length === 11) return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}`
   if (digits.startsWith('02')) {
     return digits.length === 9
       ? `${digits.slice(0, 2)}-${digits.slice(2, 5)}-${digits.slice(5)}`
@@ -291,28 +305,79 @@ function formatPhoneForDisplay(value: string): string {
 }
 
 function sourceLabel(source: BankCandidate['source']): string {
-  if (source === 'openai') return 'OpenAI 형식 추론'
+  if (source === 'openai') return 'AI 형식 후보'
   if (source === 'ocr') return 'OCR 확인값'
   return '계좌번호 형식 후보'
+}
+
+function useOutlineDraft(lines: string[]) {
+  const generated = useMemo(() => uniqueNonEmptyLines(lines).join('\n'), [lines])
+  const [value, setValue] = useState(generated)
+  const [edited, setEdited] = useState(false)
+
+  useEffect(() => {
+    if (!edited) setValue(generated)
+  }, [edited, generated])
+
+  return {
+    value,
+    update: (next: string) => {
+      setEdited(true)
+      setValue(next)
+    },
+    regenerate: () => {
+      setEdited(false)
+      setValue(generated)
+    },
+  }
+}
+
+function ConfirmedOutlineDraft({ value, onChange, onRegenerate }: {
+  value: string
+  onChange: (value: string) => void
+  onRegenerate: () => void
+}) {
+  const lines = uniqueNonEmptyLines(value.split('\n'))
+  return (
+    <section className={styles.confirmedOutline} aria-label="확인된 정보 개괄식 초안">
+      <div className={styles.confirmedOutlineHeader}>
+        <div>
+          <strong>확인된 정보로 개괄식 초안 작성</strong>
+          <p>선택하거나 직접 입력한 내용만 요약합니다. 빈칸은 추측하지 않아요.</p>
+        </div>
+        <button type="button" className={styles.secondaryAction} onClick={onRegenerate}>확인된 정보로 다시 작성</button>
+      </div>
+      {lines.length > 0 && (
+        <div className={styles.outlineChips} aria-label="개괄식 초안 요약">
+          {lines.map(line => <span key={line} className={styles.outlineChip}>{line.replace(/^[-•]\s*/, '')}</span>)}
+        </div>
+      )}
+      <details className={styles.outlineEditor}>
+        <summary>문장 초안 직접 수정</summary>
+        <textarea
+          rows={Math.min(7, Math.max(3, lines.length || 3))}
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          placeholder="선택·입력한 정보가 이곳에 개괄식으로 표시됩니다."
+          aria-label="확인된 정보 개괄식 초안 내용"
+        />
+      </details>
+    </section>
+  )
 }
 
 function RouteDraftEditor({ route, draft }: { route: RouteRecommendation; draft?: RouteDraft }) {
   const fields = useMemo(() => draftFieldOrder(draft), [draft])
   const [fieldValues, setFieldValues] = useState<Record<string, string>>(() => draft?.fields ?? {})
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
+  const outline = useOutlineDraft(useMemo(() => fields.filter(field => fieldValues[field]?.trim()).map(field => `${field}: ${fieldValues[field].trim()}`), [fields, fieldValues]))
 
   useEffect(() => {
     setFieldValues(draft?.fields ?? {})
     setCopyState('idle')
   }, [draft])
 
-  const copyText = [
-    route.label,
-    '',
-    ...fields
-      .filter(field => fieldValues[field]?.trim())
-      .map(field => `- ${field}: ${fieldValues[field].trim()}`),
-  ].join('\n')
+  const copyText = [route.label, '', outline.value].filter(Boolean).join('\n')
 
   const copyDraft = async () => {
     try {
@@ -332,8 +397,11 @@ function RouteDraftEditor({ route, draft }: { route: RouteRecommendation; draft?
         </div>
         <button type="button" onClick={() => void copyDraft()} className={styles.copyButton}>신고 자료 초안 복사</button>
       </div>
-      <p className={styles.routeDraftIntro}>{route.reasons[0] ?? '분석 결과와 무관하게 사용자가 직접 선택한 경로입니다. 필요한 내용을 확인해 작성할 수 있어요.'}</p>
-      <p className={styles.routeDraftSubnote}>OCR·CaseFacts에서 확인된 값은 자동으로 채웠습니다. 원본 자료와 대조하고 빈 항목만 추가로 작성해주세요.</p>
+      <p className={styles.routeDraftIntro}>필요한 항목만 확인하고 빈칸을 채운 뒤 초안을 복사하세요.</p>
+      <details className={styles.guidanceDetails}>
+        <summary>작성 방법 보기</summary>
+        <p className={styles.routeDraftSubnote}>OCR·CaseFacts에서 확인된 값은 자동으로 채웠습니다. 원본 자료와 대조하고 빈 항목만 추가로 작성해주세요.</p>
+      </details>
       {fields.length > 0 ? (
         <div className={styles.routeFields}>
           {fields.map(field => (
@@ -357,17 +425,20 @@ function RouteDraftEditor({ route, draft }: { route: RouteRecommendation; draft?
       {fields.filter(field => !fieldValues[field]?.trim()).length > 0 && (
         <p className={styles.missingFields}>추가 확인 필요: {fields.filter(field => !fieldValues[field]?.trim()).join(' · ')}</p>
       )}
+      <ConfirmedOutlineDraft value={outline.value} onChange={outline.update} onRegenerate={outline.regenerate} />
       <div className={styles.routeMeta}>
-        <span>판단 신뢰도 {Math.round(route.confidence * 100)}%</span>
         {route.contact && <span>{route.contact}</span>}
-        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.officialAction}>공식 신고·상담 화면 열기 ↗</a>}
-        <a href={route.source_url} target="_blank" rel="noreferrer">근거 확인 ↗</a>
+        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.officialAction}>{officialActionLabel(route.route_id)} ↗</a>}
+        <RouteEvidenceDisclosure route={route} />
       </div>
       <p role="status" aria-live="polite" className={styles.copyStatus}>
         {copyState === 'success' && '초안을 복사했습니다. 공식 기관 화면에서 사실관계를 확인한 뒤 제출하세요.'}
         {copyState === 'error' && '복사하지 못했습니다. 내용을 직접 선택해 복사해주세요.'}
       </p>
-      <p className={styles.copyDisclaimer}>이 화면은 자동 제출하지 않습니다. AI 추천은 법률 판단이 아니며, 사용자가 최종 확인해야 합니다.</p>
+      <details className={styles.disclaimerDetails}>
+        <summary>주의사항</summary>
+        <p className={styles.copyDisclaimer}>이 화면은 자동 제출하지 않습니다. AI 추천은 법률 판단이 아니며, 사용자가 최종 확인해야 합니다.</p>
+      </details>
     </section>
   )
 }
@@ -379,7 +450,19 @@ interface TransferTreeValue {
   bank: string
   occurredAt: string
   amount: string
+  currency: CurrencyCode
   recipient: string
+}
+
+const EMPTY_TRANSFER_VALUE: TransferTreeValue = {
+  transferStatus: null,
+  selectedAccountId: null,
+  account: '',
+  bank: '',
+  occurredAt: '',
+  amount: '',
+  currency: 'KRW',
+  recipient: '',
 }
 
 interface TransferTreeProps {
@@ -531,7 +614,7 @@ function TransferTree({ analysis, value, onChange, showInstitutionContact, showR
                 <div className={styles.choiceGrid} aria-label="계좌번호 형식 은행 후보">
                   {bankCandidates.map(candidate => (
                     <button key={candidate.bank} type="button" className={styles.choiceButton} aria-pressed={value.bank === candidate.bank} onClick={() => selectBank(candidate.bank)}>
-                      {candidate.bank}
+                      <span className={styles.bankChoiceLabel}>{candidate.bank}</span>
                       <small>{sourceLabel(candidate.source)} · {Math.round(candidate.confidence * 100)}%</small>
                     </button>
                   ))}
@@ -543,6 +626,11 @@ function TransferTree({ analysis, value, onChange, showInstitutionContact, showR
               {inferenceState === 'done' && bankCandidates.length === 0 && <p className={styles.fieldHint}>형식만으로 확인 가능한 후보가 없어요. 아래에서 은행을 직접 선택하거나 모르는 상태로 둘 수 있어요.</p>}
               {manualBankMode && (
                 <input type="text" value={value.bank} onChange={event => onChange({ ...value, bank: event.target.value })} placeholder="은행명을 직접 입력하세요 (모르면 비워두기)" aria-label="은행명 직접 입력" />
+              )}
+              {value.bank.trim() && (
+                <div className={styles.selectedBank} aria-label={`선택한 은행: ${value.bank}`}>
+                  <span>선택한 은행 <strong>{value.bank}</strong></span>
+                </div>
               )}
             </fieldset>
           )}
@@ -586,7 +674,13 @@ function TransferTree({ analysis, value, onChange, showInstitutionContact, showR
                 </label>
                 <label className={styles.specialField}>
                   <span>송금 금액</span>
-                  <input type="text" inputMode="numeric" value={value.amount} onChange={event => onChange({ ...value, amount: event.target.value })} placeholder="금액을 직접 입력하세요" />
+                  <div className={styles.amountInputGroup}>
+                    <select value={value.currency} onChange={event => onChange({ ...value, currency: event.target.value as CurrencyCode })} aria-label="송금 금액 통화">
+                      {CURRENCY_OPTIONS.map(option => <option key={option.code} value={option.code}>{option.label}</option>)}
+                    </select>
+                    <input type="text" inputMode="numeric" value={value.amount} onChange={event => onChange({ ...value, amount: formatAmountInput(event.target.value) })} placeholder="금액을 직접 입력하세요" aria-label="송금 금액" />
+                  </div>
+                  <small className={styles.amountPreview}>{formatCurrencyAmount(value.amount, value.currency) || '금액을 입력하면 쉼표로 표시됩니다.'}</small>
                 </label>
               </div>
               {showRecipient && recipientOptions.length > 0 && (
@@ -612,21 +706,20 @@ function TransferTree({ analysis, value, onChange, showInstitutionContact, showR
 }
 
 function FinancePaymentStopDraftEditor({ route, analysis }: { route: RouteRecommendation; analysis: AnalysisResult | null }) {
-  const [transfer, setTransfer] = useState<TransferTreeValue>({ transferStatus: null, selectedAccountId: null, account: '', bank: '', occurredAt: '', amount: '', recipient: '' })
+  const [transfer, setTransfer] = useState<TransferTreeValue>(EMPTY_TRANSFER_VALUE)
   const [narrative, setNarrative] = useState('')
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
+  const outline = useOutlineDraft(useMemo(() => uniqueNonEmptyLines([
+    `송금 여부: ${transfer.transferStatus === 'yes' ? 'O' : transfer.transferStatus === 'no' ? 'X' : '확인 필요'}`,
+    transfer.account ? `사기 이용 의심 계좌번호: ${transfer.account}` : '',
+    transfer.bank ? `송금 금융회사: ${transfer.bank}` : '',
+    transfer.occurredAt ? `송금 시각: ${transfer.occurredAt}` : '',
+    transfer.amount ? `송금 금액: ${formatCurrencyAmount(transfer.amount, transfer.currency)}` : '',
+    transfer.recipient ? `수취인: ${transfer.recipient}` : '',
+    narrative.trim() ? `피해 경위: ${narrative.trim()}` : '',
+  ]), [narrative, transfer]))
   const copyDraft = async () => {
-    const lines = [
-      route.label,
-      '',
-      `송금 여부: ${transfer.transferStatus === 'yes' ? 'O' : transfer.transferStatus === 'no' ? 'X' : '확인 필요'}`,
-      ...(transfer.account ? [`사기 이용 의심 계좌번호: ${transfer.account}`] : []),
-      ...(transfer.bank ? [`송금 금융회사: ${transfer.bank}`] : []),
-      ...(transfer.occurredAt ? [`송금 시각: ${transfer.occurredAt}`] : []),
-      ...(transfer.amount ? [`송금 금액: ${transfer.amount}`] : []),
-      ...(transfer.recipient ? [`수취인: ${transfer.recipient}`] : []),
-      ...(narrative.trim() ? [`피해 경위: ${narrative.trim()}`] : []),
-    ].join('\n')
+    const lines = [route.label, '', outline.value].filter(Boolean).join('\n')
     try {
       await navigator.clipboard.writeText(lines)
       setCopyState('success')
@@ -651,9 +744,10 @@ function FinancePaymentStopDraftEditor({ route, analysis }: { route: RouteRecomm
         <span>피해 경위 <em>선택</em></span>
         <textarea rows={4} value={narrative} onChange={event => { setNarrative(event.target.value); setCopyState('idle') }} placeholder="언제, 누구에게, 어떤 이유로 송금했는지 직접 확인한 사실을 적어주세요." />
       </label>
+      <ConfirmedOutlineDraft value={outline.value} onChange={outline.update} onRegenerate={outline.regenerate} />
       <div className={styles.routeActions}>
-        <span className={styles.fieldHint}>판단 신뢰도 {Math.round(route.confidence * 100)}%</span>
-        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.fieldHint}>공식 안내 열기 ↗</a>}
+        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.officialAction}>{officialActionLabel(route.route_id)} ↗</a>}
+        <RouteEvidenceDisclosure route={route} />
       </div>
       <p role="status" aria-live="polite" className={styles.copyStatus}>
         {copyState === 'success' && '초안을 복사했습니다. 금융회사 공식 상담원에게 사실관계를 다시 확인받으세요.'}
@@ -667,28 +761,27 @@ function VoicePhishing1394DraftEditor({ route, analysis }: { route: RouteRecomme
   const phoneOptions = useMemo(() => phoneOptionsFor(analysis), [analysis])
   const [methods, setMethods] = useState<string[]>([])
   const [selectedPhone, setSelectedPhone] = useState('')
-  const [transfer, setTransfer] = useState<TransferTreeValue>({ transferStatus: null, selectedAccountId: null, account: '', bank: '', occurredAt: '', amount: '', recipient: '' })
+  const [transfer, setTransfer] = useState<TransferTreeValue>(EMPTY_TRANSFER_VALUE)
   const [narrative, setNarrative] = useState('')
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
+  const outline = useOutlineDraft(useMemo(() => uniqueNonEmptyLines([
+    methods.length > 0 ? `접촉 방식: ${methods.join(' · ')}` : '',
+    selectedPhone ? `의심 전화번호: ${selectedPhone}` : '',
+    `송금 여부: ${transfer.transferStatus === 'yes' ? 'O' : transfer.transferStatus === 'no' ? 'X' : '확인 필요'}`,
+    transfer.account ? `상대 계좌번호: ${transfer.account}` : '',
+    transfer.bank ? `은행: ${transfer.bank}` : '',
+    transfer.occurredAt ? `송금 시각: ${transfer.occurredAt}` : '',
+    transfer.amount ? `송금 금액: ${formatCurrencyAmount(transfer.amount, transfer.currency)}` : '',
+    transfer.recipient ? `수취인: ${transfer.recipient}` : '',
+    narrative.trim() ? `피해 경위: ${narrative.trim()}` : '',
+  ]), [methods, narrative, selectedPhone, transfer]))
 
   const toggleMethod = (method: string) => {
     setMethods(current => current.includes(method) ? current.filter(item => item !== method) : [...current, method])
   }
 
   const copyDraft = async () => {
-    const lines = [
-      route.label,
-      '',
-      ...(methods.length > 0 ? [`접촉 방식: ${methods.join(' · ')}`] : []),
-      ...(selectedPhone ? [`의심 전화번호: ${selectedPhone}`] : []),
-      `송금 여부: ${transfer.transferStatus === 'yes' ? 'O' : transfer.transferStatus === 'no' ? 'X' : '확인 필요'}`,
-      ...(transfer.account ? [`상대 계좌번호: ${transfer.account}`] : []),
-      ...(transfer.bank ? [`은행: ${transfer.bank}`] : []),
-      ...(transfer.occurredAt ? [`송금 시각: ${transfer.occurredAt}`] : []),
-      ...(transfer.amount ? [`송금 금액: ${transfer.amount}`] : []),
-      ...(transfer.recipient ? [`수취인: ${transfer.recipient}`] : []),
-      ...(narrative.trim() ? [`피해 경위: ${narrative.trim()}`] : []),
-    ].join('\n')
+    const lines = [route.label, '', outline.value].filter(Boolean).join('\n')
     try {
       await navigator.clipboard.writeText(lines)
       setCopyState('success')
@@ -733,6 +826,7 @@ function VoicePhishing1394DraftEditor({ route, analysis }: { route: RouteRecomme
         <span>신고 내용·피해 경위 <em>선택</em></span>
         <textarea rows={4} value={narrative} onChange={event => { setNarrative(event.target.value); setCopyState('idle') }} placeholder="상대방이 누구라고 했고 무엇을 요구했는지 직접 확인한 사실을 적어주세요." />
       </label>
+      <ConfirmedOutlineDraft value={outline.value} onChange={outline.update} onRegenerate={outline.regenerate} />
       <div className={styles.specialActions}><button type="button" className={styles.primaryAction} onClick={() => void copyDraft()}>1394 신고 자료 초안 복사</button></div>
       <p role="status" aria-live="polite" className={styles.copyStatus}>
         {copyState === 'success' && '초안을 복사했습니다. 1394 상담원에게 원본 자료와 함께 사실관계를 확인받으세요.'}
@@ -835,10 +929,9 @@ function EvidencePicker({ label, hint, files, initialFiles, onChange, onFilesAdd
 function RouteReferenceActions({ route }: { route: RouteRecommendation }) {
   return (
     <div className={styles.routeActions}>
-      <span className={styles.fieldHint}>판단 신뢰도 {Math.round(route.confidence * 100)}%</span>
       {route.contact && <span className={styles.fieldHint}>{route.contact}</span>}
-      {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.officialAction}>공식 신고·상담 화면 열기 ↗</a>}
-      <a href={route.source_url} target="_blank" rel="noreferrer" className={styles.sourceAction}>근거 확인 ↗</a>
+      {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.officialAction}>{officialActionLabel(route.route_id)} ↗</a>}
+      <RouteEvidenceDisclosure route={route} />
     </div>
   )
 }
@@ -863,9 +956,18 @@ function KisaPrivacyDraftEditor({ route, draft, analysis, evidence, initialFiles
   const [currentSituation, setCurrentSituation] = useState(draft?.fields['현재 조치'] ?? '')
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
   const partyOptions = useMemo(() => namedOptionsFor(analysis), [analysis])
+  const parsedExposureIds = useMemo(() => exposureIdsFromDraft(draft?.fields['노출 정보']), [draft])
+  const outline = useOutlineDraft(useMemo(() => uniqueNonEmptyLines([
+    `발생 일시: ${occurredAt || '확인 필요'}`,
+    `유출 주체·상대방: ${party || '확인 필요'}`,
+    `노출 정보: ${exposureIds.map(id => KISA_EXPOSURE_OPTIONS.find(([optionId]) => optionId === id)?.[1]).filter(Boolean).join(' · ') || '확인 필요'}`,
+    incident.trim() ? `침해·유출 내용: ${incident.trim()}` : '',
+    currentSituation.trim() ? `현재 조치: ${currentSituation.trim()}` : '',
+    evidence.length > 0 ? `증거자료: ${evidenceNames(evidence)}` : '',
+  ]), [currentSituation, occurredAt, party, exposureIds, incident, evidence]))
 
   const copyDraft = async () => {
-    const lines = [route.label, '', `발생 일시: ${occurredAt || '확인 필요'}`, `유출 주체·상대방: ${party || '확인 필요'}`, `노출 정보: ${exposureIds.map(id => KISA_EXPOSURE_OPTIONS.find(([optionId]) => optionId === id)?.[1]).filter(Boolean).join(' · ') || '확인 필요'}`, ...(incident.trim() ? [`침해·유출 내용: ${incident.trim()}`] : []), ...(currentSituation.trim() ? [`현재 조치: ${currentSituation.trim()}`] : []), ...(evidence.length > 0 ? [`증거자료: ${evidenceNames(evidence)}`] : [])].join('\n')
+    const lines = [route.label, '', outline.value].filter(Boolean).join('\n')
     try { await navigator.clipboard.writeText(lines); setCopyState('success') } catch { setCopyState('error') }
   }
 
@@ -892,13 +994,14 @@ function KisaPrivacyDraftEditor({ route, draft, analysis, evidence, initialFiles
         <fieldset className={styles.fieldGroup}>
           <legend>노출 정보</legend>
           <p className={styles.fieldHint}>KISA 개인정보 침해 신고에서 확인하는 대표 정보 항목입니다. 해당하는 하위 항목을 모두 선택하세요.</p>
-          <div className={styles.choiceGrid}>{KISA_EXPOSURE_OPTIONS.map(([id, label]) => <button key={id} type="button" className={styles.choiceButton} aria-pressed={exposureIds.includes(id)} onClick={() => toggleExposure(id)}>{label}{exposureIdsFromDraft(draft?.fields['노출 정보']).includes(id) && <small>분석에서 찾은 후보</small>}</button>)}</div>
+          <div className={styles.choiceGrid}>{KISA_EXPOSURE_OPTIONS.map(([id, label]) => <button key={id} type="button" className={styles.choiceButton} aria-pressed={exposureIds.includes(id)} onClick={() => toggleExposure(id)}>{label}{parsedExposureIds.includes(id) && <small>분석에서 찾은 후보</small>}</button>)}</div>
         </fieldset>
         <label className={styles.specialField}><span>침해·유출 내용</span><textarea rows={4} value={incident} onChange={event => { setIncident(event.target.value); setCopyState('idle') }} placeholder="어떤 개인정보가 어떤 경로로 침해·유출되었는지 직접 확인한 사실을 적어주세요." /></label>
         <label className={styles.specialField}><span>현재 조치 <em>선택</em></span><textarea rows={3} value={currentSituation} onChange={event => { setCurrentSituation(event.target.value); setCopyState('idle') }} placeholder="비밀번호 변경, 계정 잠금, 기관 통보 등 현재 조치" /></label>
       </div>
       <p className={styles.evidenceGuidance}>KISA에 제출할 때는 침해 사실을 확인할 수 있는 화면 캡처, 이체·거래 내역, 유출·침해 내역 등 원본 자료를 준비하세요.</p>
       <EvidencePicker label="증거자료" hint="사진을 직접 추가하거나 앞 단계 OCR에 사용한 사진을 다시 가져오세요." files={evidence} initialFiles={initialFiles} onChange={onEvidenceChange} />
+      <ConfirmedOutlineDraft value={outline.value} onChange={outline.update} onRegenerate={outline.regenerate} />
       <RouteReferenceActions route={route} />
       <p role="status" aria-live="polite" className={styles.copyStatus}>{copyState === 'success' && '초안을 복사했습니다. KISA 공식 화면에서 원본과 대조한 뒤 제출하세요.'}{copyState === 'error' && '복사하지 못했습니다. 내용을 직접 선택해 복사해주세요.'}</p>
     </section>
@@ -915,16 +1018,23 @@ function KisaSecurityDraftEditor({ route, draft, evidence, initialFiles, onEvide
   const [occurredAt, setOccurredAt] = useState(dateTimeInputValue(draft?.fields['발생 일시']))
   const [incidentTypeIds, setIncidentTypeIds] = useState<string[]>(selectedIdsFromValue(draft?.fields['침해 유형'], KISA_INCIDENT_TYPES))
   const [deviceIds, setDeviceIds] = useState<string[]>(selectedIdsFromValue(draft?.fields['관련 기기·서비스'], KISA_DEVICE_SERVICES))
-  const [deviceText, setDeviceText] = useState(draft?.fields['관련 기기·서비스'] ?? '')
+  const [deviceText, setDeviceText] = useState(freeTextOutsideOptions(draft?.fields['관련 기기·서비스'], KISA_DEVICE_SERVICES))
   const [maliciousTarget, setMaliciousTarget] = useState(draft?.fields['악성 URL·앱'] ?? '')
   const [currentSituation, setCurrentSituation] = useState(draft?.fields['현재 상태'] ?? '')
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
   const toggle = (id: string, setter: (update: (current: string[]) => string[]) => void) => setter(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
   const selectedLabels = (ids: string[], options: readonly string[]) => options.filter(option => ids.includes(option))
+  const outline = useOutlineDraft(useMemo(() => uniqueNonEmptyLines([
+    `발생 일시: ${occurredAt || '확인 필요'}`,
+    `침해 유형: ${incidentTypeIds.join(' · ') || '확인 필요'}`,
+    `관련 기기·서비스: ${[...new Set([...selectedLabels(deviceIds, KISA_DEVICE_SERVICES), deviceText.trim()].filter(Boolean))].join(' · ') || '확인 필요'}`,
+    maliciousTarget.trim() ? `악성 URL·앱: ${maliciousTarget.trim()}` : '',
+    currentSituation.trim() ? `현재 상태: ${currentSituation.trim()}` : '',
+    evidence.length > 0 ? `증거자료: ${evidenceNames(evidence)}` : '',
+  ]), [occurredAt, incidentTypeIds, deviceIds, deviceText, maliciousTarget, currentSituation, evidence]))
 
   const copyDraft = async () => {
-    const devices = [...new Set([...selectedLabels(deviceIds, KISA_DEVICE_SERVICES), deviceText.trim()].filter(Boolean))].join(' · ')
-    const lines = [route.label, '', `발생 일시: ${occurredAt || '확인 필요'}`, `침해 유형: ${incidentTypeIds.join(' · ') || '확인 필요'}`, `관련 기기·서비스: ${devices || '확인 필요'}`, ...(maliciousTarget.trim() ? [`악성 URL·앱: ${maliciousTarget.trim()}`] : []), ...(currentSituation.trim() ? [`현재 상태: ${currentSituation.trim()}`] : []), ...(evidence.length > 0 ? [`증거자료: ${evidenceNames(evidence)}`] : [])].join('\n')
+    const lines = [route.label, '', outline.value].filter(Boolean).join('\n')
     try { await navigator.clipboard.writeText(lines); setCopyState('success') } catch { setCopyState('error') }
   }
 
@@ -941,6 +1051,7 @@ function KisaSecurityDraftEditor({ route, draft, evidence, initialFiles, onEvide
       </div>
       <p className={styles.evidenceGuidance}>KISA 침해사고 신고에는 침해 화면 캡처, 로그·경보, 악성 URL·앱 화면, 조치 내역 등 사실을 확인할 수 있는 자료를 준비하세요.</p>
       <EvidencePicker label="증거자료" hint="사진을 직접 추가하거나 앞 단계 OCR에 사용한 사진을 다시 가져오세요." files={evidence} initialFiles={initialFiles} onChange={onEvidenceChange} />
+      <ConfirmedOutlineDraft value={outline.value} onChange={outline.update} onRegenerate={outline.regenerate} />
       <RouteReferenceActions route={route} />
       <p role="status" aria-live="polite" className={styles.copyStatus}>{copyState === 'success' && '초안을 복사했습니다. KISA 공식 화면에서 원본과 대조한 뒤 제출하세요.'}{copyState === 'error' && '복사하지 못했습니다. 내용을 직접 선택해 복사해주세요.'}</p>
     </section>
@@ -963,8 +1074,16 @@ function KisaCallerIdDraftEditor({ route, draft, analysis, evidence, content, in
   const [callText, setCallText] = useState(draft?.fields['통화·문자 내용'] ?? '')
   const [reason, setReason] = useState(draft?.fields['변작 의심 이유'] ?? '')
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
+  const outline = useOutlineDraft(useMemo(() => uniqueNonEmptyLines([
+    `발신번호: ${phone || '확인 필요'}`,
+    `수신 일시: ${receivedAt || '확인 필요'}`,
+    callText.trim() ? `통화·문자 내용: ${callText.trim()}` : '',
+    reason.trim() ? `변작 의심 이유: ${reason.trim()}` : '',
+    evidence.length > 0 ? `증거자료: ${evidenceNames(evidence)}` : '',
+    content.length > 0 ? `통화·문자 원본: ${evidenceNames(content)}` : '',
+  ]), [phone, receivedAt, callText, reason, evidence, content]))
   const copyDraft = async () => {
-    const lines = [route.label, '', `발신번호: ${phone || '확인 필요'}`, `수신 일시: ${receivedAt || '확인 필요'}`, ...(callText.trim() ? [`통화·문자 내용: ${callText.trim()}`] : []), ...(reason.trim() ? [`변작 의심 이유: ${reason.trim()}`] : []), ...(evidence.length > 0 ? [`증거자료: ${evidenceNames(evidence)}`] : []), ...(content.length > 0 ? [`통화·문자 원본: ${evidenceNames(content)}`] : [])].join('\n')
+    const lines = [route.label, '', outline.value].filter(Boolean).join('\n')
     try { await navigator.clipboard.writeText(lines); setCopyState('success') } catch { setCopyState('error') }
   }
   return (
@@ -980,6 +1099,7 @@ function KisaCallerIdDraftEditor({ route, draft, analysis, evidence, content, in
       <p className={styles.evidenceGuidance}>발신번호·수신 시각이 보이는 통화기록 또는 문자 캡처를 준비하세요. 통화 내용은 녹음 파일, 문자 내용은 원본 캡처를 함께 첨부하면 검토하기 쉽습니다.</p>
       <EvidencePicker label="증거자료" hint="통화기록·문자 화면 사진을 직접 추가하거나 OCR 사진을 다시 가져오세요." files={evidence} initialFiles={initialFiles} onChange={onEvidenceChange} />
       <EvidencePicker label="통화·문자 원본" hint="갤럭시 통화 녹음(.m4a 등) 또는 문자 내용 캡처를 추가하세요." files={content} initialFiles={initialFiles} onChange={onContentChange} />
+      <ConfirmedOutlineDraft value={outline.value} onChange={outline.update} onRegenerate={outline.regenerate} />
       <RouteReferenceActions route={route} />
       <p role="status" aria-live="polite" className={styles.copyStatus}>{copyState === 'success' && '초안을 복사했습니다. KISA 공식 화면에서 원본과 대조한 뒤 제출하세요.'}{copyState === 'error' && '복사하지 못했습니다. 내용을 직접 선택해 복사해주세요.'}</p>
     </section>
@@ -996,14 +1116,22 @@ function KisaSpamDraftEditor({ route, draft, analysis, evidence, initialFiles, o
 }) {
   const phoneOptions = useMemo(() => phoneOptionsFor(analysis), [analysis])
   const senderOptions = useMemo(() => namedOptionsFor(analysis), [analysis])
-  const [sender, setSender] = useState('')
-  const [phone, setPhone] = useState('')
+  const [sender, setSender] = useState(draft?.fields['발신자'] ?? '')
+  const [phone, setPhone] = useState(draft?.fields['발신번호'] ?? '')
   const [receivedAt, setReceivedAt] = useState(dateTimeInputValue(draft?.fields['수신 일시']))
   const [spamContent, setSpamContent] = useState(draft?.fields['스팸 내용'] ?? '')
   const [url, setUrl] = useState(draft?.fields['URL'] ?? '')
   const [ocrState, setOcrState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const ocrFileKeysRef = useRef(new Set<string>())
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
+  const outline = useOutlineDraft(useMemo(() => uniqueNonEmptyLines([
+    `발신자: ${sender || '확인 필요'}`,
+    `발신번호: ${phone || '확인 필요'}`,
+    `수신 일시: ${receivedAt || '확인 필요'}`,
+    spamContent.trim() ? `스팸 내용: ${spamContent.trim()}` : '',
+    url.trim() ? `URL: ${url.trim()}` : '',
+    evidence.length > 0 ? `증거자료: ${evidenceNames(evidence)}` : '',
+  ]), [sender, phone, receivedAt, spamContent, url, evidence]))
 
   const handleEvidenceChange = (files: File[]) => {
     onEvidenceChange(files)
@@ -1026,7 +1154,7 @@ function KisaSpamDraftEditor({ route, draft, analysis, evidence, initialFiles, o
   }
 
   const copyDraft = async () => {
-    const lines = [route.label, '', `발신자: ${sender || '확인 필요'}`, `발신번호: ${phone || '확인 필요'}`, `수신 일시: ${receivedAt || '확인 필요'}`, ...(spamContent.trim() ? [`스팸 내용: ${spamContent.trim()}`] : []), ...(url.trim() ? [`URL: ${url.trim()}`] : []), ...(evidence.length > 0 ? [`증거자료: ${evidenceNames(evidence)}`] : [])].join('\n')
+    const lines = [route.label, '', outline.value].filter(Boolean).join('\n')
     try { await navigator.clipboard.writeText(lines); setCopyState('success') } catch { setCopyState('error') }
   }
 
@@ -1043,6 +1171,7 @@ function KisaSpamDraftEditor({ route, draft, analysis, evidence, initialFiles, o
       </div>
       <p className={styles.evidenceGuidance}>KISA 불법스팸 신고는 발신번호·수신 시각·신고 내용을 확인할 수 있는 캡처가 중요합니다. 문자 캡처는 원본 화면 전체가 보이도록 준비하세요.</p>
       <EvidencePicker label="증거자료" hint="문자·통화기록 사진을 직접 추가하거나 앞 단계 OCR 사진을 다시 가져오세요." files={evidence} initialFiles={initialFiles} onChange={handleEvidenceChange} onFilesAdded={handleEvidenceAdded} />
+      <ConfirmedOutlineDraft value={outline.value} onChange={outline.update} onRegenerate={outline.regenerate} />
       <RouteReferenceActions route={route} />
       <p role="status" aria-live="polite" className={styles.copyStatus}>{copyState === 'success' && '초안을 복사했습니다. KISA 공식 화면에서 원본과 대조한 뒤 제출하세요.'}{copyState === 'error' && '복사하지 못했습니다. 내용을 직접 선택해 복사해주세요.'}</p>
     </section>
@@ -1076,7 +1205,7 @@ export default function RouteRegistrationPanel({
       <div className={styles.routeSummary}>
         <p className={styles.eyebrow}>분석 결과와 연결된 신고 자료</p>
         <h2 id="registration-routes-title">신고·상담 경로별로 준비하세요</h2>
-        <p className={styles.routeSummaryText}>분석 결과에서 선택한 경로는 자동으로 준비 목록에 포함됩니다. 경로를 바꾸면 해당 기관에 필요한 자료 초안이 표시됩니다. 현재 {selectedCount}개 경로가 선택되어 있어요.</p>
+        <p className={styles.routeSummaryText}>기관을 선택하면 필요한 입력 단계만 아래에 열립니다. 현재 {selectedCount}개 경로를 선택했어요.</p>
         <div role="tablist" aria-label="신고·상담 경로 선택" className={styles.routeTabs}>
           {routing.routes.map(route => {
             const selected = selectedRouteIds.has(route.route_id)
@@ -1093,11 +1222,16 @@ export default function RouteRegistrationPanel({
               >
                 {route.label}
                 <span className={route.applicable ? styles.recommendationBadge : styles.directBadge}>{route.applicable ? '추천' : '직접 선택'}</span>
+                {active && <span className={styles.routeTabState}>현재</span>}
+                {!active && selected && <span className={styles.routeTabState}>선택 유지</span>}
               </button>
             )
           })}
         </div>
-        <p className={styles.routeSummaryNote}>현재 보고 있는 경로를 다시 누르면 선택을 해제할 수 있습니다. 선택을 유지한 다른 경로는 연한 파랑색으로 표시됩니다.</p>
+        <details className={styles.guidanceDetails}>
+          <summary>경로 선택 방법 보기</summary>
+          <p className={styles.routeSummaryNote}>현재 경로를 다시 누르면 선택을 해제할 수 있습니다. 현재 선택은 진한 파랑, 선택 유지 항목은 연한 파랑, 추천 항목은 초록색 글씨로 표시됩니다.</p>
+        </details>
       </div>
 
       {activeRoute?.route_id === 'ECRM' ? ecrmContent : activeRoute?.route_id === 'FINANCIAL_PAYMENT_STOP' ? (

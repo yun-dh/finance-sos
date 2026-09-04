@@ -271,6 +271,7 @@ class OCRResponse(BaseModel):
     documents: list[OCRDocument]
     combined_text: str
     review_text: str = ""
+    outline_text: str = ""
     refinement_status: str = "not_requested"
     refinement_message: str = ""
     transfer_candidates: list[TransferCandidate] = Field(default_factory=list)
