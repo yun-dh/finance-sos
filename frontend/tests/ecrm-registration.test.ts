@@ -9,10 +9,7 @@ const panelSource = readFileSync(
 
 test('민간 더치트 안내를 제거하고 경찰민원24 신고이력 조회로 대체한다', () => {
   assert.doesNotMatch(panelSource, /더치트|THECHEAT/)
-  assert.match(panelSource, /경찰민원24 사이버 사기 피해신고 이력조회/)
-  assert.match(panelSource, /cvlcptId=MW-806/)
-  assert.match(panelSource, /최근 3개월 동안 3회 이상 경찰에 신고/)
-  assert.match(panelSource, /조회 결과가 없더라도 안전하다는 뜻은 아닙니다/)
+  assert.doesNotMatch(panelSource, /경찰민원24 사이버 사기 피해신고 이력조회/)
 })
 
 test('ECRM 초안 생성이 공식 사이트 이동보다 먼저 배치된다', () => {
@@ -24,21 +21,53 @@ test('ECRM 초안 생성이 공식 사이트 이동보다 먼저 배치된다', 
   assert.ok(draftStart < officialSitesStart)
 })
 
-test('ECRM 준비물·기타 첨부·방문 절차를 명확히 안내한다', () => {
-  assert.match(panelSource, /사용 가능한 신분증을 가지고 있어요/)
+test('ECRM 준비물은 체크 없이 간단한 목록과 접힌 첨부 조건으로 안내한다', () => {
+  assert.doesNotMatch(panelSource, /사용 가능한 신분증을 가지고 있어요/)
   assert.match(panelSource, /주민등록증, 운전면허증, 외국인등록증, 여권, 주민등록등본/)
-  assert.match(panelSource, /공통·카카오페이·토스별 방법/)
-  assert.doesNotMatch(panelSource, /증거자료 준비 체크리스트/)
+  assert.match(panelSource, /이체·결제 내역/)
+  assert.match(panelSource, /대화 내역/)
+  assert.match(panelSource, /게시물·상세 URL/)
+  assert.match(panelSource, /상대방 계좌·닉네임·전화번호/)
+  assert.match(panelSource, /<details className={styles\.uploadRules}>/)
   assert.match(panelSource, /1MB 이하의 PNG·JPG·JPEG·BMP/)
   assert.match(panelSource, /증거자료는 최대 70개/)
-  assert.match(panelSource, /③ 기타 첨부\(게시물 등\)/)
   assert.match(panelSource, /원칙적으로 경찰서에 직접 방문/)
-  assert.match(panelSource, /조건을 충족한 다중피해 사이버사기/)
-  assert.match(panelSource, /ECRM 첨부용 JPG 다운로드/)
-  assert.match(panelSource, /보관·출력용 PDF 다운로드/)
-  assert.match(panelSource, /PDF는 ECRM에 첨부하지 마세요/)
-  assert.match(panelSource, /import\('pdf-lib'\)/)
 })
+
+test('공식 ECRM 분류를 추천하되 불확실하면 유형을 강제하지 않는다', () => {
+  assert.match(panelSource, /recommendEcrmCrimeType/)
+  assert.match(panelSource, /추천 범죄유형/)
+  assert.match(panelSource, /유형을 확정하기 어려워요/)
+})
+
+test('인적사항 안내에 신고자와 상대방 정보를 구분해 안내한다', () => {
+  assert.match(panelSource, /신고자 인적사항은 ECRM에서 입력하세요/)
+  assert.match(panelSource, /상대방 정보도 준비하세요/)
+  assert.match(panelSource, /상대방 이름 또는 업체명/)
+  assert.match(panelSource, /사이트·SNS 이름과 상대방 아이디·닉네임/)
+  assert.match(panelSource, /대표 URL·상세 URL/)
+  assert.match(panelSource, /계좌번호·은행명/)
+  assert.match(panelSource, /모르는 항목은 ECRM에서 ‘모름’으로 입력할 수 있어요/)
+})
+
+test('피해 진술은 바로 수정하고 복사하거나 Word로 저장한다', () => {
+  assert.match(panelSource, /ECRM 피해 진술 초안/)
+  assert.match(panelSource, /value={editableDraft}/)
+  assert.match(panelSource, /초안 복사/)
+  assert.match(panelSource, /Word로 저장/)
+  assert.match(panelSource, /\.docx/)
+  assert.doesNotMatch(panelSource, /초안 미리보기/)
+  assert.doesNotMatch(panelSource, /previewConfirmed/)
+  assert.doesNotMatch(panelSource, /createEcrmDraftImages/)
+})
+
+test('추천 유형에 맞는 내용 질문과 AI 초안 연결을 제공한다', () => {
+  assert.match(panelSource, /getEcrmContentQuestions/)
+  assert.match(panelSource, /이 유형에 필요한 내용만 확인할게요/)
+  assert.match(panelSource, /updateContentAnswer/)
+  assert.match(panelSource, /contentAnswers/)
+})
+
 
 test('전화번호는 OCR 후보 불러오기와 직접 입력을 구분한다', () => {
   assert.match(panelSource, /OCR에서 불러오기/)
@@ -47,10 +76,11 @@ test('전화번호는 OCR 후보 불러오기와 직접 입력을 구분한다',
   assert.match(panelSource, /피해자 본인이 아닌 상대방 번호인지/)
 })
 
-test('보이스피싱과 일반사건을 경찰민원24 공식 경로로 연결한다', () => {
-  assert.match(panelSource, /cvlcptId=MW-096/)
-  assert.match(panelSource, /epeople\/crimDclr\.do/)
-  assert.match(panelSource, /경찰민원콜센터 182/)
-  assert.match(panelSource, /보이스피싱 신고 안내/)
-  assert.match(panelSource, /경찰민원24 일반범죄 신고/)
+test('ECRM 공식 경로만 신고 화면에 연결한다', () => {
+  assert.match(panelSource, /ecrm\.police\.go\.kr\/minwon\/main/)
+  assert.match(panelSource, /경찰청 ECRM 신고 화면 열기/)
+  assert.match(panelSource, /유형 선택 → 증거 첨부 → 인적사항 → 내용 입력/)
+  assert.doesNotMatch(panelSource, /cvlcptId=MW-096/)
+  assert.doesNotMatch(panelSource, /epeople\/crimDclr\.do/)
+  assert.doesNotMatch(panelSource, /externalLinksEnabled/)
 })

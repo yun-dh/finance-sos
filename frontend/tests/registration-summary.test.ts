@@ -79,7 +79,7 @@ test('OCR 전화번호 후보를 정규화하고 중복을 제거한다', () => 
   assert.deepEqual(candidates, ['010-1234-5678', '02-345-6789'])
 })
 
-test('ECRM 진술 필수 구조와 기타 첨부 위치를 초안에 명시한다', () => {
+test('ECRM 진술 필수 구조를 초안에 명시한다', () => {
   const draft = createDamageReportDraft({}, emptyReportInput)
 
   assert.match(draft.text, /1\. 상대방\(피신고인으로 추정되는 사람\) 정보/)
@@ -88,7 +88,7 @@ test('ECRM 진술 필수 구조와 기타 첨부 위치를 초안에 명시한�
   assert.match(draft.text, /4\. 피해 내역/)
   assert.match(draft.text, /5\. 범죄 피해 과정/)
   assert.doesNotMatch(draft.text, /신고 이유/)
-  assert.match(draft.text, /기타 첨부\(게시물 등\)/)
+  assert.match(draft.text, /ECRM 내용 입력을 돕기 위한 참고 초안/)
   assert.ok(draft.missingFields.includes('구체적인 피해 내역'))
   assert.ok(!draft.missingFields.includes('신고 이유'))
 })

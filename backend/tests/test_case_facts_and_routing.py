@@ -36,7 +36,10 @@ def test_voice_phishing_transfer_routes_to_multiple_paths_with_stop_first() -> N
         "ECRM",
     ]
     assert body["routing_analysis"]["routes"][0]["urgency"] == "critical"
-    assert len(body["route_drafts"]) == 7
+    assert [draft["route_id"] for draft in body["route_drafts"]] == [
+        "ECRM",
+        "KISA_PRIVACY",
+    ]
     assert body["case_facts"]["transactions"]
 
 
@@ -92,6 +95,28 @@ def test_privacy_leak_and_consumer_damage_can_route_to_both_without_1394() -> No
     routes = applicable_routes(response.json())
     assert "KISA_PRIVACY" in routes
     assert "VOICE_PHISHING_1394" not in routes
+    privacy_route = next(
+        route for route in response.json()["routing_analysis"]["routes"]
+        if route["route_id"] == "KISA_PRIVACY"
+    )
+    assert privacy_route["label"] == "KISA 개인정보침해 신고·상담"
+
+
+def test_exposing_identity_to_a_scammer_does_not_trigger_privacy_processor_report() -> None:
+    response = client.post(
+        "/api/analyze",
+        json={
+            "situation": "victimized",
+            "channels": ["message"],
+            "answers": {"exposed_info": ["identity_document"]},
+            "additional_info": {
+                "description": "사기범에게 신분증 사진을 보냈습니다.",
+            },
+        },
+    )
+
+    assert response.status_code == 200
+    assert "KISA_PRIVACY" not in applicable_routes(response.json())
 
 
 def test_security_incident_routes_to_kisa_and_can_also_route_to_ecrm() -> None:
@@ -152,8 +177,8 @@ def test_low_confidence_transfer_is_preserved_as_review_required() -> None:
         AnalyzeRequest(situation="victimized", answers={"financial_loss": "transfer"}),
         facts,
     )
-    payment_stop = next(item for item in drafts if item.route_id == "FINANCIAL_PAYMENT_STOP")
-    assert payment_stop.fields["사기이용 의심계좌"] == "123456789012 (확인 필요)"
+    ecrm = next(item for item in drafts if item.route_id == "ECRM")
+    assert "123456789012 (확인 필요)" in ecrm.fields["상대방 정보"]
 
 
 def test_duplicate_transfer_screenshots_are_merged() -> None:

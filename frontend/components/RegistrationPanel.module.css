@@ -175,42 +175,19 @@
 }
 
 .preparationMaterials {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
   margin: 0;
-  padding: 0;
-  counter-reset: material;
-  list-style: none;
+  padding-left: 24px;
 }
 
 .preparationMaterials li {
-  position: relative;
-  padding: 15px 15px 15px 48px;
+  padding: 4px 0;
   color: #475569;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 9px;
-  font-size: 14px;
-  line-height: 1.55;
-  counter-increment: material;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .preparationMaterials li::before {
-  content: counter(material);
-  position: absolute;
-  top: 13px;
-  left: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  color: #fff;
-  background: #1b4fd8;
-  border-radius: 50%;
-  font-size: 12px;
-  font-weight: 800;
+  content: none;
 }
 
 .identityMaterial {
@@ -502,6 +479,108 @@
   margin: 0 0 8px;
   color: #12348f;
   font-size: 15px;
+}
+
+.uploadRules summary {
+  color: #12348f;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.uploadRules[open] summary {
+  margin-bottom: 8px;
+}
+
+.crimeTypeRecommendation {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+
+.crimeTypeRecommendation > span {
+  color: #1b4fd8;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.crimeTypeRecommendation strong {
+  color: #1e293b;
+  font-size: 17px;
+}
+
+.crimeTypeRecommendation p,
+.missingFields,
+.ecrmFlow {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.draftTextarea {
+  width: 100%;
+  min-height: 420px;
+  padding: 18px;
+  resize: vertical;
+  color: #1e293b;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.draftTextarea:focus {
+  border-color: #1b4fd8;
+  outline: 3px solid rgba(27, 79, 216, 0.14);
+}
+
+.missingFields {
+  margin-bottom: 12px;
+  color: #92400e;
+}
+
+.ecrmFlow {
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.identityPreparation {
+  margin-top: 18px;
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.identityPreparation h4 {
+  margin: 0 0 5px;
+  color: #1e293b;
+  font-size: 16px;
+}
+
+.identityPreparation p,
+.identityPreparation small {
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.identityPreparation p {
+  margin: 0 0 8px;
+}
+
+.identityPreparation ul {
+  margin: 0 0 8px;
+  padding-left: 22px;
+  color: #334155;
+  line-height: 1.7;
 }
 
 .uploadRules ul {

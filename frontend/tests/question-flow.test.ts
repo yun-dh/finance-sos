@@ -79,13 +79,15 @@ test('웹·QR 채널은 디지털 질문만 열고 상대방 신분을 묻지 �
   assert.equal(branches.callerClaim, false)
 })
 
-test('앱 요구 답변이 있으면 선택 채널과 무관하게 앱 질문을 연다', () => {
-  const branches = getFallbackQuestionBranches({
-    channels: ['phone'],
-    additionalInfo: {},
-    ocrText: '',
-    answers: { requested_action: ['app_or_remote'] },
-  })
+for (const requestedAction of ['app_install_request', 'remote_control_request']) {
+  test(`${requestedAction} 답변이 있으면 선택 채널과 무관하게 앱 질문을 연다`, () => {
+    const branches = getFallbackQuestionBranches({
+      channels: ['phone'],
+      additionalInfo: {},
+      ocrText: '',
+      answers: { requested_action: [requestedAction] },
+    })
 
-  assert.equal(branches.appAction, true)
-})
+    assert.equal(branches.appAction, true)
+  })
+}

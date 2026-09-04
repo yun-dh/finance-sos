@@ -10,8 +10,8 @@
   },
   {
     "route_id": "KISA_PRIVACY",
-    "label": "KISA 개인정보 침해·유출",
-    "description": "개인정보 침해·유출과 명의도용 우려 상담·신고",
+    "label": "KISA 개인정보침해 신고·상담",
+    "description": "개인정보처리자로부터 권리 또는 이익을 침해받은 개인의 신고·상담",
     "official_url": "https://privacy.kisa.or.kr/main.do",
     "source_url": "https://www.kisa.or.kr/118",
     "last_verified": "2026-09-03",

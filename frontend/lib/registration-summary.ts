@@ -29,6 +29,7 @@ export interface DamageReportInput {
   incidentNarrative: string
   currentSituation: string
   evidenceMaterials: string[]
+  contentAnswers?: Record<string, string>
 }
 
 export interface DamageReportDraft {
@@ -298,7 +299,6 @@ export function createDamageReportDraft(
   requiredDirectFields.forEach(([label, value]) => {
     if (!value.trim()) missingFields.push(label)
   })
-  if (input.evidenceMaterials.length === 0) missingFields.push('보유 증거자료')
 
   const damageTypes = confirmedLabels(answers, 'financial_loss', ['none', 'unknown'])
   const requestedActions = confirmedLabels(answers, 'requested_action', ['unknown'])
@@ -307,6 +307,9 @@ export function createDamageReportDraft(
   const additionalDemand = confirmedLabels(answers, 'additional_demand', ['unknown'])
   const damageDetailsIsOutline = isOutlineText(input.damageDetails)
   const incidentNarrativeIsOutline = isOutlineText(input.incidentNarrative)
+  const contentAnswerLines = Object.entries(input.contentAnswers ?? {})
+    .map(([label, value]) => optionalParagraphLine(label, value))
+    .filter((line): line is string => Boolean(line))
   const draftLines: string[] = []
   const addSection = (title: string, sectionLines: Array<string | null>) => {
     draftLines.push(title)
@@ -346,8 +349,9 @@ export function createDamageReportDraft(
           optionalValuesLine('추가 연락·추가 송금 요구', additionalDemand),
           optionalParagraphLine('피해 발생·진행 경위', input.incidentNarrative),
           optionalParagraphLine('현재 상황', input.currentSituation),
+          ...contentAnswerLines,
         ]),
-    ...(incidentNarrativeIsOutline ? [optionalParagraphLine('현재 상황', input.currentSituation)] : []),
+    ...(incidentNarrativeIsOutline ? [optionalParagraphLine('현재 상황', input.currentSituation), ...contentAnswerLines] : []),
   ])
   if (input.evidenceMaterials.length > 0) {
     addSection('6. 보유하거나 제출할 증거자료', input.evidenceMaterials.map(item => `- ${singleLine(item)}`))
@@ -358,9 +362,9 @@ export function createDamageReportDraft(
     text: [
       'ECRM 사이버사기 피해 진술 참고 초안',
       '',
-      '이 문서는 ECRM 신고 내용을 작성하고 「증거자료 첨부 > 기타 첨부(게시물 등)」에 올리기 위한 참고 초안입니다.',
+      '이 문서는 ECRM 내용 입력을 돕기 위한 참고 초안입니다.',
       '사실과 다른 내용이 없는지 확인하고 필요한 항목은 ECRM에서 직접 보완해주세요.',
-      '이 파일을 생성·다운로드하거나 첨부한 것만으로 신고가 접수되지는 않으며, ECRM 입력 항목도 직접 작성해야 합니다.',
+      '이 파일을 저장한 것만으로 신고가 접수되지는 않습니다.',
       '',
       ...draftLines,
     ].join('\n'),

@@ -2,7 +2,7 @@ import io
 import json
 from functools import partial
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import File, Form, HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
@@ -31,6 +31,7 @@ from app.services.case_facts import RawEvidence, build_case_facts, dedupe_transf
 from app.services.evidence_parser import ParsedTransferCandidate, parse_transfer_candidates
 from app.services.external_lookup import lookup_institution_contact, verify_business_name_with_naver
 from app.services.llm_report_draft import LunaReportDraftGenerator
+from app.services.document_conversion import DocumentConversionUnavailableError, convert_docx_to_pdf
 from app.services.ocr import InvalidImageError, OCRService, OCRUnavailableError, mask_sensitive_data
 from app.services.question_bank import select_next_question
 from app.services.ocr_refinement import LunaOCRRefiner, MAX_REVIEW_TEXT, prepare_review_text, restore_review_text
@@ -57,6 +58,7 @@ app.add_middleware(
 
 MAX_OCR_FILES = 5
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
+MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png"}
 ocr_service = OCRService()
 ocr_refiner = LunaOCRRefiner()
@@ -66,6 +68,25 @@ report_draft_generator = LunaReportDraftGenerator()
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.post("/api/documents/docx-to-pdf")
+async def docx_to_pdf(file: UploadFile = File(...)) -> Response:
+    if not (file.filename or "").lower().endswith(".docx"):
+        raise HTTPException(status_code=415, detail="DOCX 파일만 PDF로 변환할 수 있어요.")
+    content = await file.read(MAX_DOCUMENT_BYTES + 1)
+    if len(content) > MAX_DOCUMENT_BYTES:
+        raise HTTPException(status_code=413, detail="Word 파일은 5MB 이하만 변환할 수 있어요.")
+    if not content.startswith(b"PK"):
+        raise HTTPException(status_code=422, detail="올바른 DOCX 파일이 아니에요.")
+    try:
+        converted = await run_in_threadpool(convert_docx_to_pdf, content)
+    except DocumentConversionUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="PDF 변환 기능을 준비하지 못했어요. Word 파일로 저장한 뒤 PDF로 변환해주세요.",
+        ) from exc
+    return Response(content=converted, media_type="application/pdf")
 
 
 @app.post("/api/analyze", response_model=AnalyzeResponse)

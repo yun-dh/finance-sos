@@ -139,6 +139,82 @@ def test_derive_response_facts_separates_request_from_completed_transfer() -> No
     assert facts.suspicious_payment_request is True
 
 
+@pytest.mark.parametrize(
+    ("answer_value", "expected_loss_type"),
+    [
+        ("cash_delivered", "cash_or_asset"),
+        ("voucher_sent", "cash_or_asset"),
+        ("crypto_transferred", "cash_or_asset"),
+    ],
+)
+def test_derive_response_facts_recognizes_visible_asset_loss_options(
+    answer_value: str,
+    expected_loss_type: str,
+) -> None:
+    request = AnalyzeRequest(
+        situation="victimized",
+        answers={"financial_loss": answer_value},
+    )
+
+    facts = derive_response_facts(request, ExternalLookup())
+
+    assert facts.financial_loss_types == (expected_loss_type,)
+
+
+@pytest.mark.parametrize("answer_value", ["transfer_request", "cash_request"])
+def test_derive_response_facts_recognizes_visible_payment_request_options(
+    answer_value: str,
+) -> None:
+    request = AnalyzeRequest(
+        situation="suspicious",
+        answers={
+            "financial_loss": "none",
+            "requested_action": [answer_value],
+        },
+    )
+
+    facts = derive_response_facts(request, ExternalLookup())
+
+    assert facts.suspicious_payment_request is True
+
+
+@pytest.mark.parametrize(
+    "answer_value",
+    [
+        "law_enforcement_contact",
+        "financial_institution_contact",
+        "public_agency_contact",
+        "family_contact",
+    ],
+)
+def test_derive_response_facts_recognizes_visible_impersonation_options(
+    answer_value: str,
+) -> None:
+    request = AnalyzeRequest(
+        situation="suspicious",
+        answers={"caller_claim": answer_value},
+    )
+
+    facts = derive_response_facts(request, ExternalLookup())
+
+    assert facts.impersonation_suspected is True
+
+
+def test_derive_response_facts_uses_direct_description_notes() -> None:
+    request = AnalyzeRequest(
+        situation="suspicious",
+        answers={"requested_action": ["free_description"]},
+        answer_notes={
+            "requested_action": "검찰이라고 하며 안전계좌로 송금하라고 했어요",
+        },
+    )
+
+    facts = derive_response_facts(request, ExternalLookup())
+
+    assert facts.suspicious_payment_request is True
+    assert facts.impersonation_suspected is True
+
+
 def test_derive_response_facts_recognizes_request_language_without_marking_loss() -> None:
     request = AnalyzeRequest(
         situation="suspicious",
@@ -221,6 +297,30 @@ def test_known_clean_url_does_not_create_a_kisa_stop_action() -> None:
     assert ids == ["general_safe_verification"]
 
 
+def test_app_install_request_is_not_suppressed_by_an_unflagged_url() -> None:
+    lookup = ExternalLookup(
+        consented=True,
+        urls=[
+            ExternalURLResult(
+                display_value="https://program.example/…",
+                status="not_detected",
+                provider="Google Web Risk",
+            )
+        ],
+    )
+    request = AnalyzeRequest(
+        situation="suspicious",
+        answers={"requested_action": ["app_install_request"]},
+    )
+
+    ids = [
+        item.action_id
+        for item in _build_candidates(request, derive_response_facts(request, lookup))
+    ]
+
+    assert ids == ["stop_suspicious_link_or_app"]
+
+
 def test_account_number_alone_does_not_create_identity_misuse_action() -> None:
     request = AnalyzeRequest(
         situation="suspicious",
@@ -276,7 +376,6 @@ def test_candidates_order_device_transfer_credentials_and_evidence() -> None:
         "isolate_compromised_device",
         "request_transfer_stop",
         "protect_credentials",
-        "preserve_evidence_and_report",
     ]
 
 
@@ -381,6 +480,141 @@ def test_candidates_do_not_add_unpaid_request_action_after_confirmed_transfer() 
     ]
 
 
+def test_candidates_put_immediate_link_stop_before_evidence_preservation() -> None:
+    request = AnalyzeRequest(
+        situation="victimized",
+        answers={
+            "financial_loss": "none",
+            "digital_action": ["link_clicked"],
+        },
+    )
+
+    assert candidate_ids(request) == [
+        "stop_suspicious_link_or_app",
+        "preserve_evidence_and_report",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("analysis_request", "expected_action_id", "expected_contact_ids"),
+    [
+        (
+            AnalyzeRequest(
+                situation="victimized",
+                answers={"financial_loss": "transfer"},
+            ),
+            "request_transfer_stop",
+            ("transaction_financial_company",),
+        ),
+        (
+            AnalyzeRequest(
+                situation="victimized",
+                answers={"financial_loss": "cash_delivered"},
+            ),
+            "stop_cash_or_asset_handoff",
+            ("police_112",),
+        ),
+        (
+            AnalyzeRequest(
+                situation="suspicious",
+                answers={"caller_claim": "law_enforcement_contact"},
+            ),
+            "verify_impersonated_entity",
+            ("integrated_1394",),
+        ),
+        (
+            AnalyzeRequest(
+                situation="suspicious",
+                channels=["social_trade"],
+                answers={"trade_status": ["seller_off_platform"]},
+            ),
+            "handle_online_trade_case",
+            ("ecrm",),
+        ),
+        (
+            AnalyzeRequest(
+                situation="suspicious",
+                answers={"requested_action": ["app_install_request"]},
+            ),
+            "stop_suspicious_link_or_app",
+            ("kisa_118",),
+        ),
+    ],
+)
+def test_primary_actions_show_only_the_most_relevant_institution(
+    analysis_request: AnalyzeRequest,
+    expected_action_id: str,
+    expected_contact_ids: tuple[str, ...],
+) -> None:
+    candidates = _build_candidates(
+        analysis_request,
+        derive_response_facts(analysis_request, ExternalLookup()),
+    )
+
+    primary = candidates[0]
+    assert primary.action_id == expected_action_id
+    assert primary.contact_ids == expected_contact_ids
+
+
+def test_evidence_preservation_does_not_show_an_institution() -> None:
+    request = AnalyzeRequest(
+        situation="victimized",
+        answers={"financial_loss": "transfer"},
+    )
+
+    candidates = _build_candidates(
+        request,
+        derive_response_facts(request, ExternalLookup()),
+    )
+
+    evidence = next(
+        item for item in candidates if item.action_id == "preserve_evidence_and_report"
+    )
+    assert evidence.contact_ids == ()
+
+
+def test_same_institution_is_shown_only_on_its_first_action() -> None:
+    request = AnalyzeRequest(
+        situation="suspicious",
+        answers={
+            "caller_claim": "law_enforcement_contact",
+            "requested_action": ["transfer_request"],
+        },
+    )
+
+    candidates = _build_candidates(
+        request,
+        derive_response_facts(request, ExternalLookup()),
+    )
+
+    assert [item.action_id for item in candidates] == [
+        "stop_suspicious_payment_request",
+        "verify_impersonated_entity",
+    ]
+    assert [item.contact_ids for item in candidates] == [
+        ("integrated_1394",),
+        (),
+    ]
+
+
+def test_card_details_exposure_prioritizes_card_company_protection() -> None:
+    request = AnalyzeRequest(
+        situation="victimized",
+        answers={
+            "financial_loss": "none",
+            "exposed_info": ["card_details"],
+        },
+    )
+
+    candidates = _build_candidates(
+        request,
+        derive_response_facts(request, ExternalLookup()),
+    )
+
+    assert candidates[0].action_id == "secure_exposed_card"
+    assert candidates[0].contact_ids == ("transaction_financial_company",)
+
+
 def test_candidates_fall_back_to_one_general_action() -> None:
     request = AnalyzeRequest(
         situation="suspicious",
@@ -404,9 +638,8 @@ def test_source_lookup_failure_keeps_the_rule_action(monkeypatch) -> None:
 
     assert actions[0].action_id == "request_transfer_stop"
     assert actions[0].sources == []
-    assert [contact.contact_id for contact in actions[0].contacts][:2] == [
+    assert [contact.contact_id for contact in actions[0].contacts] == [
         "transaction_financial_company",
-        "police_112",
     ]
 
 
@@ -434,7 +667,7 @@ def test_source_lookup_exception_keeps_actions_and_contacts(monkeypatch) -> None
     assert actions[0].contacts[0].contact_id == "transaction_financial_company"
 
 
-def test_composite_candidates_are_unique_and_capped_at_four() -> None:
+def test_composite_candidates_are_unique_and_capped_at_three() -> None:
     request = AnalyzeRequest(
         situation="victimized",
         answers={
@@ -448,7 +681,7 @@ def test_composite_candidates_are_unique_and_capped_at_four() -> None:
 
     ids = candidate_ids(request)
 
-    assert len(ids) == 4
+    assert len(ids) == 3
     assert len(ids) == len(set(ids))
 
 
@@ -470,3 +703,5 @@ def test_unexpected_candidate_failure_returns_minimum_safe_action(monkeypatch) -
         "general_safe_verification"
     ]
     assert actions[0].steps
+    assert actions[0].contacts == []
+    assert actions[0].contact is None

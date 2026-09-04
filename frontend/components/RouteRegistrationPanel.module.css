@@ -134,8 +134,56 @@
   font-family: inherit;
 }
 
+.specialField textarea {
+  min-height: 80px;
+}
+
 .routeField textarea,
 .narrativeField textarea { resize: vertical; }
+
+.autoGrowTextarea,
+:global(textarea[data-auto-grow]) {
+  overflow: hidden;
+  resize: none;
+}
+
+.checkRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 10px 12px;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.checkInput {
+  grid-column: 2;
+  justify-self: end;
+  margin: 0 4px 0 0;
+  width: 23px;
+  height: 23px;
+  transform: scale(1.304);
+  transform-origin: center;
+  cursor: pointer;
+  accent-color: #1b4fd8;
+}
+
+.checkInput:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.25);
+  outline-offset: 2px;
+}
+
+.checkRow > span {
+  grid-column: 1;
+  text-align: left;
+}
 
 .routeMeta,
 .routeActions,
@@ -176,6 +224,24 @@
 
 .officialAction:hover { background: #163eac; }
 .sourceAction { color: #64748b; }
+
+.kisaFooterActions {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.kisaFooterAction {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
 
 .missingFields,
 .warningText {
@@ -517,4 +583,6 @@
   .uploadButton,
   .evidencePickerActions .secondaryAction { flex: 1; }
   .officialAction { width: 100%; }
+  .kisaFooterActions { flex-direction: column; }
+  .kisaFooterAction { width: 100%; }
 }

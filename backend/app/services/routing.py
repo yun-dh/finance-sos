@@ -59,6 +59,15 @@ PRIVACY_TERMS = (
     "개인정보 유출", "개인정보침해", "개인정보 침해", "명의도용", "신분증",
     "주민등록번호", "운전면허증", "여권", "개인정보를 보냈", "개인정보를 입력",
 )
+PRIVACY_PROCESSOR_TERMS = (
+    "개인정보처리자", "사업자가", "업체가", "회사가", "기관이", "쇼핑몰이",
+    "병원이", "학교가", "통신사가", "금융회사가", "플랫폼이",
+)
+PRIVACY_VIOLATION_TERMS = (
+    "개인정보 유출", "개인정보를 유출", "개인정보침해", "개인정보 침해",
+    "무단 수집", "동의 없이", "제3자 제공", "목적 외 이용", "파기하지",
+    "열람 요구 거부", "삭제 요구 거부",
+)
 REQUEST_VALUES = {
     "transfer_or_withdrawal", "loan_repayment", "upfront_fee", "info_or_code", "app_or_remote",
 }
@@ -215,7 +224,12 @@ def build_rule_routing(
     security_signal = bool(facts.security_indicators) or _has_any(text, SECURITY_TERMS) or bool(
         _answers(request, "app_action") & {"installed", "permission_allowed", "remote_control", "security_app_deleted"}
     )
-    privacy_signal = bool(facts.privacy_indicators) or _has_any(text, PRIVACY_TERMS) or bool(exposure_values & EXPOSURE_VALUES)
+    privacy_exposure_signal = bool(facts.privacy_indicators) or _has_any(text, PRIVACY_TERMS) or bool(exposure_values & EXPOSURE_VALUES)
+    privacy_signal = (
+        privacy_exposure_signal
+        and _has_any(text, PRIVACY_PROCESSOR_TERMS)
+        and _has_any(text, PRIVACY_VIOLATION_TERMS)
+    )
     spoofing_signal = _has_any(text, SPOOFING_TERMS) or bool(_answers(request, "caller_claim") & {"caller_id_spoofing", "spoofing"})
     spam_signal = _has_any(text, SPAM_TERMS)
     malicious_url = any(item.status == "detected" for item in external_lookup.urls)
@@ -405,18 +419,15 @@ def build_route_drafts(request: AnalyzeRequest, facts: CaseFacts) -> list[RouteD
     transfer = _first_transaction(facts)
     date = _first_fact(facts.incident_dates)
     phone = _first_fact(facts.phone_numbers)
-    url = _first_fact(facts.urls)
     organization = _first_fact(facts.suspected_organizations)
     counterparty = _first_fact(facts.counterparties)
     account = _draft_value(transfer.account) if transfer else _first_fact(facts.bank_accounts)
     amount = _draft_value(transfer.amount) if transfer else ""
     transfer_date = _draft_value(transfer.occurred_at) if transfer else date
-    bank = _draft_value(transfer.receiving_financial_company) if transfer else ""
     message = _first_fact([item.content for item in facts.messages if item.content])
     description = request.additional_info.get("description", "").strip()
     exposed = _answer_text(request, "exposed_info")
     actions = _answer_text(request, "requested_action")
-    trade_status = _answer_text(request, "trade_status")
     service = request.additional_info.get("service_or_place", "").strip()
     common_evidence = " · ".join(item.filename for item in facts.evidence)
 
@@ -437,45 +448,6 @@ def build_route_drafts(request: AnalyzeRequest, facts: CaseFacts) -> list[RouteD
             ("노출 정보", exposed),
             ("현재 조치", request.additional_info.get("current_situation", "").strip()),
             ("증거자료", common_evidence),
-        ]),
-        _draft("KISA_SECURITY", [
-            ("침해 유형", "; ".join(item.normalized_value for item in facts.security_indicators)),
-            ("발생 일시", date),
-            ("관련 기기·서비스", service),
-            ("악성 URL·앱", " · ".join(value for value in (url, request.additional_info.get("app_name", "")) if value)),
-            ("현재 상태", request.additional_info.get("current_situation", "").strip()),
-            ("증거자료", common_evidence),
-        ]),
-        _draft("KISA_CALLER_ID_SPOOFING", [
-            ("발신번호", phone),
-            ("수신 일시", date),
-            ("통화·문자 내용", message or description),
-            ("변작 의심 이유", "; ".join(item.normalized_value for item in facts.security_indicators if "번호" in item.normalized_value) or description),
-            ("증거자료", common_evidence),
-        ]),
-        _draft("KISA_SPAM", [
-            ("발신자·발신번호", " · ".join(value for value in (counterparty, phone) if value)),
-            ("수신 일시", date),
-            ("스팸 내용", message or description),
-            ("URL", url),
-            ("증거자료", common_evidence),
-        ]),
-        _draft("VOICE_PHISHING_1394", [
-            ("접촉 방식", ", ".join(request.channels)),
-            ("의심 전화번호", phone),
-            ("사칭기관", organization),
-            ("송금 여부·시각·금액", " · ".join(value for value in ("있음" if _actual_transfer(request, facts) else "확인 필요", transfer_date, amount) if value)),
-            ("상대 계좌·수취인", " · ".join(value for value in (account, counterparty) if value)),
-            ("사이트·URL", url),
-            ("피해 경위", description or message or actions),
-        ]),
-        _draft("FINANCIAL_PAYMENT_STOP", [
-            ("송금 일시", transfer_date),
-            ("송금 금액", amount),
-            ("송금 금융회사", bank),
-            ("사기이용 의심계좌", account),
-            ("수취인", counterparty),
-            ("피해 경위", description or message or actions),
         ]),
     ]
 

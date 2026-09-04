@@ -14,6 +14,8 @@ python scripts/run_dev.py
 
 헬스 체크: `http://localhost:8000/health`
 
+KISA 공식 Word 신고서를 PDF로 저장하는 기능은 서버의 LibreOffice를 사용한다. 로컬에서는 LibreOffice를 설치하고, 배포용 Docker 이미지에도 LibreOffice와 한국어 글꼴을 포함해야 한다. 실행 파일을 자동으로 찾지 못하면 `LIBREOFFICE_BINARY`에 `soffice`의 절대 경로를 지정한다. 업로드된 Word 문서와 변환 파일은 임시 디렉터리에서 처리한 뒤 즉시 삭제한다.
+
 ## 테스트
 
 ```bash
@@ -73,7 +75,7 @@ OCR 모델은 기본적으로 `~/.cache/finance-sos-paddlex`에 저장되어 서
 
 첨부 분석은 `OCR → app/services/case_facts.py → app/services/routing.py` 순서로 실행된다. `CaseFacts`는 증거 ID, 자료 유형, 날짜·전화번호·URL·계좌, 거래·메시지·소비자 거래, 보안·개인정보 지표, 출처별 confidence와 확인 필요 필드를 한 번만 정리하는 내부 기준 구조다. 동일한 이체 후보는 은행·계좌·금액·일시·상대방 조합으로 병합하고, 낮은 confidence 값은 기관별 초안에 `(확인 필요)`로 남긴다.
 
-`/api/analyze`와 `/api/analyze-with-attachments`는 기존 분석·행동 계획과 함께 `case_facts`, `routing_analysis`, `route_drafts`를 반환한다. 라우팅은 아래 고정 routeId를 여러 개 동시에 활성화할 수 있다.
+`/api/analyze`와 `/api/analyze-with-attachments`는 기존 분석·행동 계획과 함께 `case_facts`, `routing_analysis`, `route_drafts`를 반환한다. 대응 안내용 라우팅은 아래 고정 routeId를 여러 개 동시에 활성화할 수 있다.
 
 ```text
 ECRM, KISA_PRIVACY, KISA_SECURITY, KISA_CALLER_ID_SPOOFING,
@@ -82,7 +84,7 @@ KISA_SPAM, VOICE_PHISHING_1394, FINANCIAL_PAYMENT_STOP
 
 OpenAI 키가 서버에 있을 때만 `RoutingAnalyzer`가 Responses API의 JSON Schema 출력을 보조한다. 모델은 마스킹·축약된 CaseFacts만 받고, 허용되지 않은 기관을 만들거나 규칙상 비활성 route를 켤 수 없다. 호출 실패·키 없음은 같은 규칙 분석으로 계속 동작한다. 키는 `backend/.env` 또는 서버 환경변수에만 둔다.
 
-기관별 자동 제출 API는 사용하지 않는다. UI는 사용자가 선택한 route의 자료 초안을 복사하고 공식 신고·상담 화면을 여는 단계까지만 지원한다. 금융회사 지급정지는 기관 카드가 아니라 `FINANCIAL_PAYMENT_STOP` 긴급 조치로 표시하며, 사용자가 은행을 선택한 뒤 검수된 공식 고객센터 번호를 확인하거나 모바일에서 전화할 수 있다.
+`route_drafts`와 신고 초안 화면에는 금융사기 피해자가 실제 온라인 접수 양식에 활용할 수 있는 `ECRM`, `KISA_PRIVACY`만 포함한다. `KISA_PRIVACY`는 개인정보처리자로부터 권리 또는 이익을 침해받은 개인의 신고·상담 경로이며, 사업자·공공기관의 개인정보 유출 의무 신고와는 다르다. 만 14세 기준은 별도 route로 나누지 않고 KISA 공식 화면에서 연령에 맞는 신청 절차를 선택하도록 안내한다. 전화·즉시 조치 또는 제보 성격의 금융회사 지급정지, 1394, KISA 침해사고·발신번호 거짓표시·불법스팸은 대응 안내에는 남지만 신고 초안 선택지에서는 제외한다. 기관별 자동 제출 API는 사용하지 않으며, UI는 자료 초안을 복사하고 공식 온라인 신고 화면을 여는 단계까지만 지원한다.
 
 공식 출처와 확인일은 `data/official_routing_sources.json`에 모아 둔다. 현재 기준은 ECRM, KISA 118, 피싱안심SOS 1394 및 통신사기피해환급법 원문을 기준으로 확인했다. 일반 소비자 상품·환불 분쟁은 이 금융 피해 라우팅 범위에서 제외한다.
 

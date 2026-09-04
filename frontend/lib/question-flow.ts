@@ -50,7 +50,11 @@ export function getFallbackQuestionBranches(
     ].some(term => sourceText.includes(term))
   const hasAppEvidence = input.channels.includes('app')
     || Boolean(input.additionalInfo.app_name?.trim())
-    || answerValues(input.answers, 'requested_action').includes('app_or_remote')
+    || answerValues(input.answers, 'requested_action').some(value => [
+      'app_or_remote',
+      'app_install_request',
+      'remote_control_request',
+    ].includes(value))
     || answerValues(input.answers, 'digital_action').includes('app_downloaded')
     || ['앱 설치', '앱을 설치', '원격제어', '원격 제어', '원격지원', '화면공유']
       .some(term => sourceText.includes(term))

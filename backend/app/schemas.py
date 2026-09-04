@@ -20,6 +20,7 @@ ActionId = Literal[
     "isolate_compromised_device",
     "request_transfer_stop",
     "block_card_payment",
+    "secure_exposed_card",
     "stop_cash_or_asset_handoff",
     "protect_credentials",
     "prevent_identity_misuse",

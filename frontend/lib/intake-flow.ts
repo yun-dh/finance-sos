@@ -30,7 +30,14 @@ export function getSituationFromAnswers(
   answers: Record<string, string | string[]>,
 ): IntakeSituation {
   const confirmedActions: Record<string, readonly string[]> = {
-    financial_loss: ['transfer', 'payment', 'cash_or_asset'],
+    financial_loss: [
+      'transfer',
+      'payment',
+      'cash_or_asset',
+      'cash_delivered',
+      'voucher_sent',
+      'crypto_transferred',
+    ],
     trade_status: ['payment_sent'],
     exposed_info: ['identity_document', 'card_details', 'credentials', 'verification_code'],
     app_action: ['permission_allowed', 'remote_control', 'security_app_deleted'],

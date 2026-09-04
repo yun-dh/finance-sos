@@ -308,14 +308,13 @@ def test_composite_victimization_returns_all_actions_in_safety_order() -> None:
         "isolate_compromised_device",
         "request_transfer_stop",
         "protect_credentials",
-        "preserve_evidence_and_report",
     ]
     assert actions[0]["priority"] == "now"
     assert len({action["action_id"] for action in actions}) == len(actions)
     assert all(action["steps"] for action in actions)
 
 
-def test_transfer_action_exposes_urgent_and_support_contact_roles() -> None:
+def test_transfer_action_exposes_only_the_primary_financial_contact() -> None:
     response = client.post(
         "/api/analyze",
         json={"situation": "victimized", "answers": {"financial_loss": "transfer"}},
@@ -324,13 +323,8 @@ def test_transfer_action_exposes_urgent_and_support_contact_roles() -> None:
     action = response.json()["actions"][0]
     contact_ids = [contact["contact_id"] for contact in action["contacts"]]
     assert action["action_id"] == "request_transfer_stop"
-    assert contact_ids == [
-        "transaction_financial_company",
-        "police_112",
-        "integrated_1394",
-    ]
+    assert contact_ids == ["transaction_financial_company"]
     assert action["contact"].startswith(action["contacts"][0]["label"])
-    assert "긴급" not in action["contacts"][2]["role"]
 
 
 def test_card_and_identity_exposure_do_not_collapse_to_one_generic_action() -> None:
@@ -409,8 +403,6 @@ def test_victimized_actions_include_steps_and_official_sources() -> None:
     assert actions[0]["contact"].startswith("거래 금융회사")
     assert [contact["contact_id"] for contact in actions[0]["contacts"]] == [
         "transaction_financial_company",
-        "police_112",
-        "integrated_1394",
     ]
     assert actions[0]["sources"]
     assert actions[0]["sources"][0]["source_url"].startswith("https://")
@@ -546,7 +538,7 @@ def test_suspicious_actions_include_concrete_steps_and_official_sources() -> Non
     assert "118" in " ".join(actions[0]["steps"])
 
 
-def test_transfer_action_uses_transfer_sources_and_current_integrated_contact() -> None:
+def test_transfer_action_uses_transfer_sources_and_primary_financial_contact() -> None:
     response = client.post(
         "/api/analyze",
         json={
@@ -557,9 +549,9 @@ def test_transfer_action_uses_transfer_sources_and_current_integrated_contact() 
 
     assert response.status_code == 200
     first_action = response.json()["actions"][0]
-    assert "integrated_1394" in {
-        contact["contact_id"] for contact in first_action["contacts"]
-    }
+    assert [contact["contact_id"] for contact in first_action["contacts"]] == [
+        "transaction_financial_company"
+    ]
     assert first_action["sources"]
     assert all(
         "transfer_stop" in source["action_topics"]

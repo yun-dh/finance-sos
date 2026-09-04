@@ -1637,8 +1637,9 @@ function ResultsScreen({
 
   useEffect(() => {
     const routes = analysis?.routing_analysis?.routes ?? []
+    const draftRouteIds = new Set((analysis?.route_drafts ?? []).map(draft => draft.route_id))
     const availableRecommendedRouteIds = routes
-      .filter(route => recommendedRouteIds.includes(route.route_id))
+      .filter(route => draftRouteIds.has(route.route_id) && recommendedRouteIds.includes(route.route_id))
       .map(route => route.route_id)
     setSelectedRouteIds(new Set(availableRecommendedRouteIds))
     setRegistrationRouteId(availableRecommendedRouteIds[0] ?? null)

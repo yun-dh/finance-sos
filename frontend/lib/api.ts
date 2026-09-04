@@ -16,6 +16,7 @@ export type ActionId =
   | "isolate_compromised_device"
   | "request_transfer_stop"
   | "block_card_payment"
+  | "secure_exposed_card"
   | "stop_cash_or_asset_handoff"
   | "protect_credentials"
   | "prevent_identity_misuse"
@@ -465,6 +466,29 @@ export async function requestInstitutionContact(organization: string): Promise<I
   } catch {
     return null;
   }
+}
+
+export async function convertDocxToPdf(docx: Blob): Promise<Blob> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  const formData = new FormData();
+  formData.append(
+    "file",
+    docx,
+    "kisa-privacy-complaint.docx",
+  );
+  const response = await fetch(`${baseUrl}/api/documents/docx-to-pdf`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(
+      typeof body?.detail === "string"
+        ? body.detail
+        : "Word 문서를 PDF로 변환하지 못했어요.",
+    );
+  }
+  return response.blob();
 }
 
 async function fetchWithAttachments(

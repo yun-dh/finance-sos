@@ -1,10 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   requestBankCandidates,
   requestInstitutionContact,
-  requestOCR,
   type AnalysisResult,
   type BankCandidate,
   type InstitutionContact,
@@ -15,6 +14,7 @@ import {
   type TransferCandidate,
 } from '../lib/api'
 import { extractPhoneCandidates } from '../lib/registration-summary'
+import KisaPrivacyForm from './KisaPrivacyForm'
 import styles from './RouteRegistrationPanel.module.css'
 
 interface RouteRegistrationPanelProps {
@@ -28,6 +28,11 @@ interface RouteRegistrationPanelProps {
   ecrmContent: ReactNode
   initialEvidenceFiles: File[]
 }
+
+const ONLINE_SUBMISSION_ROUTE_IDS = new Set<RouteId>([
+  'ECRM',
+  'KISA_PRIVACY',
+])
 
 const BANK_OPTIONS = [
   'KB국민은행', '신한은행', '우리은행', '하나은행', 'NH농협은행', 'IBK기업은행',
@@ -844,6 +849,36 @@ function RouteReferenceActions({ route }: { route: RouteRecommendation }) {
   )
 }
 
+async function createKisaDraftPdf(text: string): Promise<Blob> {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1400
+  canvas.height = 1800
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Canvas is unavailable')
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.fillStyle = '#0f1923'
+  context.font = '30px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif'
+  context.textBaseline = 'top'
+  const lines = text.split('\n').flatMap(line => {
+    if (!line) return ['']
+    const chunks: string[] = []
+    for (let index = 0; index < line.length; index += 34) chunks.push(line.slice(index, index + 34))
+    return chunks
+  })
+  lines.slice(0, 48).forEach((line, index) => context.fillText(line, 80, 90 + index * 34))
+  const image = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PDF preview generation failed')), 'image/jpeg', 0.92)
+  })
+  const { PDFDocument } = await import('pdf-lib')
+  const pdf = await PDFDocument.create()
+  const jpeg = await pdf.embedJpg(new Uint8Array(await image.arrayBuffer()))
+  const page = pdf.addPage([595.28, 841.89])
+  const scale = Math.min(531.28 / jpeg.width, 777.89 / jpeg.height)
+  page.drawImage(jpeg, { x: (595.28 - jpeg.width * scale) / 2, y: (841.89 - jpeg.height * scale) / 2, width: jpeg.width * scale, height: jpeg.height * scale })
+  return new Blob([new Uint8Array(await pdf.save()).buffer], { type: 'application/pdf' })
+}
+
 interface RouteEvidenceFiles {
   primary: File[]
   content: File[]
@@ -863,11 +898,29 @@ function KisaPrivacyDraftEditor({ route, draft, analysis, evidence, initialFiles
   const [incident, setIncident] = useState(draft?.fields['침해·유출 내용'] ?? '')
   const [currentSituation, setCurrentSituation] = useState(draft?.fields['현재 조치'] ?? '')
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
+  const [pdfState, setPdfState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const partyOptions = useMemo(() => namedOptionsFor(analysis), [analysis])
 
   const copyDraft = async () => {
     const lines = [route.label, '', `발생 일시: ${occurredAt || '확인 필요'}`, `유출 주체·상대방: ${party || '확인 필요'}`, `노출 정보: ${exposureIds.map(id => KISA_EXPOSURE_OPTIONS.find(([optionId]) => optionId === id)?.[1]).filter(Boolean).join(' · ') || '확인 필요'}`, ...(incident.trim() ? [`침해·유출 내용: ${incident.trim()}`] : []), ...(currentSituation.trim() ? [`현재 조치: ${currentSituation.trim()}`] : []), ...(evidence.length > 0 ? [`증거자료: ${evidenceNames(evidence)}`] : [])].join('\n')
     try { await navigator.clipboard.writeText(lines); setCopyState('success') } catch { setCopyState('error') }
+  }
+
+  const downloadPdf = async () => {
+    setPdfState('loading')
+    try {
+      const text = [route.label, '', `발생 일시: ${occurredAt || '확인 필요'}`, `유출 주체·상대방: ${party || '확인 필요'}`, `노출 정보: ${exposureIds.map(id => KISA_EXPOSURE_OPTIONS.find(([optionId]) => optionId === id)?.[1]).filter(Boolean).join(' · ') || '확인 필요'}`, `침해·유출 내용: ${incident.trim() || '확인 필요'}`, ...(currentSituation.trim() ? [`현재 조치: ${currentSituation.trim()}`] : []), ...(evidence.length > 0 ? [`증거자료: ${evidenceNames(evidence)}`] : [])].join('\n')
+      const pdf = await createKisaDraftPdf(text)
+      const link = document.createElement('a')
+      const url = URL.createObjectURL(pdf)
+      link.href = url
+      link.download = `금융SOS_KISA_개인정보침해_참고초안_${new Date().toISOString().slice(0, 10)}.pdf`
+      link.click()
+      URL.revokeObjectURL(url)
+      setPdfState('success')
+    } catch {
+      setPdfState('error')
+    }
   }
 
   const toggleExposure = (id: string) => {
@@ -881,7 +934,7 @@ function KisaPrivacyDraftEditor({ route, draft, analysis, evidence, initialFiles
         <div><p className={styles.sectionEyebrow}>선택한 경로 신고 자료</p><h3 id="kisa-privacy-title">{route.label}</h3></div>
         <button type="button" onClick={() => void copyDraft()} className={styles.primaryAction}>신고 자료 초안 복사</button>
       </div>
-      <p className={styles.specialDraftIntro}>KISA 신고 항목에 맞춰 파싱 후보를 검토하고, 모르는 내용은 직접 입력할 수 있어요. 선택한 사진은 파일명만 남기지 않고 화면에서 미리 확인합니다.</p>
+      <p className={styles.specialDraftIntro}>개인정보처리자로부터 개인정보 권리나 이익을 침해받은 당사자를 위한 경로예요. 만 14세 미만은 법정대리인과 함께 신청하며, 공식 화면에서 연령에 맞는 신청을 선택하세요.</p>
       <div className={styles.specialFields}>
         <label className={styles.specialField}><span>발생 일시</span><input type="datetime-local" value={occurredAt} onChange={event => { setOccurredAt(event.target.value); setCopyState('idle') }} /><small className={styles.fieldHint}>원본 자료를 확인한 뒤 날짜와 시각을 직접 선택하세요.</small></label>
         <fieldset className={styles.fieldGroup}>
@@ -901,7 +954,12 @@ function KisaPrivacyDraftEditor({ route, draft, analysis, evidence, initialFiles
       <p className={styles.evidenceGuidance}>KISA에 제출할 때는 침해 사실을 확인할 수 있는 화면 캡처, 이체·거래 내역, 유출·침해 내역 등 원본 자료를 준비하세요.</p>
       <EvidencePicker label="증거자료" hint="사진을 직접 추가하거나 앞 단계 OCR에 사용한 사진을 다시 가져오세요." files={evidence} initialFiles={initialFiles} onChange={onEvidenceChange} />
       <RouteReferenceActions route={route} />
+      <div className={styles.routeActions}>
+        <button type="button" className={styles.primaryAction} onClick={() => void downloadPdf()} disabled={pdfState === 'loading'}>{pdfState === 'loading' ? 'PDF 만드는 중…' : 'KISA 신고서 참고용 PDF 저장'}</button>
+        <span className={styles.fieldHint}>공식 양식을 대신하지 않는 참고용 초안입니다.</span>
+      </div>
       <p role="status" aria-live="polite" className={styles.copyStatus}>{copyState === 'success' && '초안을 복사했습니다. KISA 공식 화면에서 원본과 대조한 뒤 제출하세요.'}{copyState === 'error' && '복사하지 못했습니다. 내용을 직접 선택해 복사해주세요.'}</p>
+      <p role="status" aria-live="polite" className={styles.copyStatus}>{pdfState === 'success' && 'KISA 참고용 PDF를 저장했습니다.'}{pdfState === 'error' && 'PDF를 만들지 못했습니다. 잠시 후 다시 시도해주세요.'}</p>
     </section>
   )
 }
@@ -987,69 +1045,6 @@ function KisaCallerIdDraftEditor({ route, draft, analysis, evidence, content, in
   )
 }
 
-function KisaSpamDraftEditor({ route, draft, analysis, evidence, initialFiles, onEvidenceChange }: {
-  route: RouteRecommendation
-  draft?: RouteDraft
-  analysis: AnalysisResult | null
-  evidence: File[]
-  initialFiles: File[]
-  onEvidenceChange: (files: File[]) => void
-}) {
-  const phoneOptions = useMemo(() => phoneOptionsFor(analysis), [analysis])
-  const senderOptions = useMemo(() => namedOptionsFor(analysis), [analysis])
-  const [sender, setSender] = useState('')
-  const [phone, setPhone] = useState('')
-  const [receivedAt, setReceivedAt] = useState(dateTimeInputValue(draft?.fields['수신 일시']))
-  const [spamContent, setSpamContent] = useState(draft?.fields['스팸 내용'] ?? '')
-  const [url, setUrl] = useState(draft?.fields['URL'] ?? '')
-  const [ocrState, setOcrState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
-  const ocrFileKeysRef = useRef(new Set<string>())
-  const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
-
-  const handleEvidenceChange = (files: File[]) => {
-    onEvidenceChange(files)
-  }
-
-  const handleEvidenceAdded = (addedFiles: File[]) => {
-    const images = addedFiles.filter(file => isImageFile(file) && !ocrFileKeysRef.current.has(fileKey(file)))
-    if (images.length === 0) return
-    images.forEach(file => ocrFileKeysRef.current.add(fileKey(file)))
-    setOcrState('loading')
-    void requestOCR(images).then(text => {
-      if (!text?.trim()) {
-        if (text === null) images.forEach(file => ocrFileKeysRef.current.delete(fileKey(file)))
-        setOcrState(text === null ? 'error' : 'done')
-        return
-      }
-      setSpamContent(current => current.trim() ? `${current.trim()}\n\n[문자 캡처 OCR]\n${text.trim()}` : text.trim())
-      setOcrState('done')
-    })
-  }
-
-  const copyDraft = async () => {
-    const lines = [route.label, '', `발신자: ${sender || '확인 필요'}`, `발신번호: ${phone || '확인 필요'}`, `수신 일시: ${receivedAt || '확인 필요'}`, ...(spamContent.trim() ? [`스팸 내용: ${spamContent.trim()}`] : []), ...(url.trim() ? [`URL: ${url.trim()}`] : []), ...(evidence.length > 0 ? [`증거자료: ${evidenceNames(evidence)}`] : [])].join('\n')
-    try { await navigator.clipboard.writeText(lines); setCopyState('success') } catch { setCopyState('error') }
-  }
-
-  return (
-    <section className={styles.specialDraft} aria-labelledby="kisa-spam-title">
-      <div className={styles.routeDraftHeader}><div><p className={styles.sectionEyebrow}>선택한 경로 신고 자료</p><h3 id="kisa-spam-title">{route.label}</h3></div><button type="button" onClick={() => void copyDraft()} className={styles.primaryAction}>신고 자료 초안 복사</button></div>
-      <p className={styles.specialDraftIntro}>발신자와 발신번호를 나눠 확인하고, 수신 시각은 사용자가 직접 선택하세요. 문자 캡처를 올리면 내부 OCR로 스팸 내용을 보완합니다.</p>
-      <div className={styles.specialFields}>
-        <fieldset className={styles.fieldGroup}><legend>발신자</legend><p className={styles.fieldHint}>저장된 이름 또는 파싱된 발신자 후보를 선택하거나 직접 입력하세요.</p>{senderOptions.length > 0 && <div className={styles.choiceGrid}>{senderOptions.map(option => <button key={option.id} type="button" className={styles.choiceButton} aria-pressed={sender === option.label} onClick={() => setSender(current => current === option.label ? '' : option.label)}>{option.label}<small>{option.description}</small></button>)}</div>}<input value={sender} onChange={event => setSender(event.target.value)} placeholder="발신자 이름을 직접 입력하세요" aria-label="발신자 직접 입력" /></fieldset>
-        <fieldset className={styles.fieldGroup}><legend>발신번호</legend><p className={styles.fieldHint}>여러 번호가 보이면 불법스팸 문자의 실제 발신번호를 선택하세요.</p>{phoneOptions.length > 0 && <div className={styles.choiceGrid}>{phoneOptions.map(option => <button key={option.id} type="button" className={styles.choiceButton} aria-pressed={phone === option.number} onClick={() => setPhone(current => current === option.number ? '' : option.number)}>{option.label}: {formatPhoneForDisplay(option.number)}<small>{option.description}</small></button>)}</div>}<input type="tel" inputMode="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="발신번호를 직접 입력하세요" aria-label="스팸 발신번호 직접 입력" /></fieldset>
-        <label className={styles.specialField}><span>수신 일시</span><input type="datetime-local" value={receivedAt} onChange={event => setReceivedAt(event.target.value)} /><small className={styles.fieldHint}>문자·통화 기록을 확인해 사용자가 직접 선택하세요.</small></label>
-        <label className={styles.specialField}><span>스팸 내용</span><textarea rows={5} value={spamContent} onChange={event => setSpamContent(event.target.value)} placeholder="스팸 문자 또는 통화의 내용을 입력하세요." /><small className={styles.fieldHint}>{ocrState === 'loading' ? '문자 캡처에서 내용을 읽는 중…' : ocrState === 'done' ? '문자 캡처 OCR 내용을 입력란에 보완했습니다. 원본과 대조하세요.' : ocrState === 'error' ? 'OCR를 불러오지 못했어요. 내용을 직접 입력해주세요.' : '문자 캡처 사진을 추가하면 OCR 내용을 불러옵니다.'}</small></label>
-        <label className={styles.specialField}><span>URL <em>선택</em></span><input value={url} onChange={event => setUrl(event.target.value)} placeholder="문자에 포함된 URL" /></label>
-      </div>
-      <p className={styles.evidenceGuidance}>KISA 불법스팸 신고는 발신번호·수신 시각·신고 내용을 확인할 수 있는 캡처가 중요합니다. 문자 캡처는 원본 화면 전체가 보이도록 준비하세요.</p>
-      <EvidencePicker label="증거자료" hint="문자·통화기록 사진을 직접 추가하거나 앞 단계 OCR 사진을 다시 가져오세요." files={evidence} initialFiles={initialFiles} onChange={handleEvidenceChange} onFilesAdded={handleEvidenceAdded} />
-      <RouteReferenceActions route={route} />
-      <p role="status" aria-live="polite" className={styles.copyStatus}>{copyState === 'success' && '초안을 복사했습니다. KISA 공식 화면에서 원본과 대조한 뒤 제출하세요.'}{copyState === 'error' && '복사하지 못했습니다. 내용을 직접 선택해 복사해주세요.'}</p>
-    </section>
-  )
-}
-
 export default function RouteRegistrationPanel({
   analysis,
   routing,
@@ -1062,16 +1057,14 @@ export default function RouteRegistrationPanel({
   initialEvidenceFiles,
 }: RouteRegistrationPanelProps) {
   const draftByRoute = new Map(drafts.map(draft => [draft.route_id, draft]))
-  const activeRoute = routing.routes.find(route => route.route_id === activeRouteId)
-  const routeFor = (routeId: RouteId) => routing.routes.find(route => route.route_id === routeId)
+  const submissionRoutes = routing.routes.filter(
+    route => ONLINE_SUBMISSION_ROUTE_IDS.has(route.route_id) && draftByRoute.has(route.route_id),
+  )
+  const activeRoute = submissionRoutes.find(route => route.route_id === activeRouteId)
+  const routeFor = (routeId: RouteId) => submissionRoutes.find(route => route.route_id === routeId)
   const ecrmRoute = routeFor('ECRM')
-  const financialPaymentStopRoute = routeFor('FINANCIAL_PAYMENT_STOP')
-  const voicePhishing1394Route = routeFor('VOICE_PHISHING_1394')
   const kisaPrivacyRoute = routeFor('KISA_PRIVACY')
-  const kisaSecurityRoute = routeFor('KISA_SECURITY')
-  const kisaCallerIdRoute = routeFor('KISA_CALLER_ID_SPOOFING')
-  const kisaSpamRoute = routeFor('KISA_SPAM')
-  const selectedCount = routing.routes.filter(route => selectedRouteIds.has(route.route_id)).length
+  const selectedCount = submissionRoutes.filter(route => selectedRouteIds.has(route.route_id)).length
   const [evidenceByRoute, setEvidenceByRoute] = useState<Record<string, RouteEvidenceFiles>>({})
   const evidenceFor = (routeId: RouteId): RouteEvidenceFiles => evidenceByRoute[routeId] ?? { primary: [], content: [] }
   const updateEvidence = (routeId: RouteId, slot: keyof RouteEvidenceFiles, files: File[]) => {
@@ -1084,11 +1077,11 @@ export default function RouteRegistrationPanel({
   return (
     <section aria-labelledby="registration-routes-title" style={{ marginBottom: 38 }}>
       <div className={styles.routeSummary}>
-        <p className={styles.eyebrow}>분석 결과와 연결된 신고 자료</p>
-        <h2 id="registration-routes-title">신고·상담 경로별로 준비하세요</h2>
-        <p className={styles.routeSummaryText}>대응 방안에 포함된 경로에만 ‘추천’이 표시됩니다. 필요한 경로는 여러 개를 함께 선택할 수 있고, 선택한 기관에 필요한 자료 초안이 표시됩니다. 현재 {selectedCount}개 경로가 선택되어 있어요.</p>
-        <div role="tablist" aria-label="신고·상담 경로 선택" className={styles.routeTabs}>
-          {routing.routes.map(route => {
+        <p className={styles.eyebrow}>온라인 제출용 신고 자료</p>
+        <h2 id="registration-routes-title">온라인 신고 경로별로 준비하세요</h2>
+        <p className={styles.routeSummaryText}>실제 온라인 접수 양식이 있는 기관만 표시합니다. 필요한 경로는 여러 개를 함께 선택할 수 있고, 선택한 기관에 제출할 자료 초안이 표시됩니다. 현재 {selectedCount}개 경로가 선택되어 있어요.</p>
+        <div role="tablist" aria-label="온라인 신고 경로 선택" className={styles.routeTabs}>
+          {submissionRoutes.map(route => {
             const selected = selectedRouteIds.has(route.route_id)
             const active = activeRoute?.route_id === route.route_id
             return (
@@ -1113,23 +1106,8 @@ export default function RouteRegistrationPanel({
       <div hidden={activeRoute?.route_id !== 'ECRM'}>
         {ecrmRoute ? ecrmContent : null}
       </div>
-      <div hidden={activeRoute?.route_id !== 'FINANCIAL_PAYMENT_STOP'}>
-        {financialPaymentStopRoute ? <FinancePaymentStopDraftEditor route={financialPaymentStopRoute} analysis={analysis} /> : null}
-      </div>
-      <div hidden={activeRoute?.route_id !== 'VOICE_PHISHING_1394'}>
-        {voicePhishing1394Route ? <VoicePhishing1394DraftEditor route={voicePhishing1394Route} analysis={analysis} /> : null}
-      </div>
       <div hidden={activeRoute?.route_id !== 'KISA_PRIVACY'}>
-        {kisaPrivacyRoute ? <KisaPrivacyDraftEditor route={kisaPrivacyRoute} draft={draftByRoute.get(kisaPrivacyRoute.route_id)} analysis={analysis} evidence={evidenceFor(kisaPrivacyRoute.route_id).primary} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(kisaPrivacyRoute.route_id, 'primary', files)} /> : null}
-      </div>
-      <div hidden={activeRoute?.route_id !== 'KISA_SECURITY'}>
-        {kisaSecurityRoute ? <KisaSecurityDraftEditor route={kisaSecurityRoute} draft={draftByRoute.get(kisaSecurityRoute.route_id)} evidence={evidenceFor(kisaSecurityRoute.route_id).primary} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(kisaSecurityRoute.route_id, 'primary', files)} /> : null}
-      </div>
-      <div hidden={activeRoute?.route_id !== 'KISA_CALLER_ID_SPOOFING'}>
-        {kisaCallerIdRoute ? <KisaCallerIdDraftEditor route={kisaCallerIdRoute} draft={draftByRoute.get(kisaCallerIdRoute.route_id)} analysis={analysis} evidence={evidenceFor(kisaCallerIdRoute.route_id).primary} content={evidenceFor(kisaCallerIdRoute.route_id).content} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(kisaCallerIdRoute.route_id, 'primary', files)} onContentChange={files => updateEvidence(kisaCallerIdRoute.route_id, 'content', files)} /> : null}
-      </div>
-      <div hidden={activeRoute?.route_id !== 'KISA_SPAM'}>
-        {kisaSpamRoute ? <KisaSpamDraftEditor route={kisaSpamRoute} draft={draftByRoute.get(kisaSpamRoute.route_id)} analysis={analysis} evidence={evidenceFor(kisaSpamRoute.route_id).primary} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(kisaSpamRoute.route_id, 'primary', files)} /> : null}
+        {kisaPrivacyRoute ? <KisaPrivacyForm route={kisaPrivacyRoute} draft={draftByRoute.get(kisaPrivacyRoute.route_id)} analysis={analysis} /> : null}
       </div>
       <div hidden={Boolean(activeRoute)}>
         {!activeRoute && <div className={styles.warningText}>위에서 준비할 신고·상담 경로를 선택해주세요.</div>}

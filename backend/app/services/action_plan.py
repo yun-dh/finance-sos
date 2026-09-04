@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from app.schemas import (
@@ -17,6 +17,14 @@ from app.services.retrieval import KnowledgeRetriever, build_guidance_query
 
 
 FINANCIAL_LOSS_ORDER = ("transfer", "payment", "cash_or_asset")
+FINANCIAL_LOSS_ALIASES = {
+    "transfer": "transfer",
+    "payment": "payment",
+    "cash_or_asset": "cash_or_asset",
+    "cash_delivered": "cash_or_asset",
+    "voucher_sent": "cash_or_asset",
+    "crypto_transferred": "cash_or_asset",
+}
 DEVICE_COMPROMISE_VALUES = {
     "installed",
     "permission_allowed",
@@ -25,19 +33,35 @@ DEVICE_COMPROMISE_VALUES = {
 }
 DEVICE_STATUS_VALUES = {"app_still_present", "phone_abnormal"}
 CREDENTIAL_EXPOSURE_VALUES = {"credentials", "verification_code"}
-IDENTITY_EXPOSURE_VALUES = {"identity_document", "card_details"}
+IDENTITY_EXPOSURE_VALUES = {"identity_document"}
+CARD_EXPOSURE_VALUES = {"card_details"}
 DIGITAL_ACTION_VALUES = {
     "link_clicked",
     "qr_scanned",
     "attachment_opened",
     "app_downloaded",
 }
-PAYMENT_REQUEST_VALUES = {"transfer_or_withdrawal", "loan_repayment", "upfront_fee"}
+PAYMENT_REQUEST_VALUES = {
+    "transfer_or_withdrawal",
+    "transfer_request",
+    "cash_request",
+    "loan_repayment",
+    "upfront_fee",
+}
+DIGITAL_REQUEST_VALUES = {
+    "app_or_remote",
+    "app_install_request",
+    "remote_control_request",
+}
 IMPERSONATION_VALUES = {
     "financial_institution",
+    "financial_institution_contact",
     "law_enforcement",
+    "law_enforcement_contact",
     "delivery_or_public",
+    "public_agency_contact",
     "family_or_friend",
+    "family_contact",
 }
 ONLINE_TRADE_ORDER = (
     "payment_sent",
@@ -47,8 +71,15 @@ ONLINE_TRADE_ORDER = (
 )
 PAYMENT_REQUEST_PHRASES = (
     "송금해",
+    "송금하라고",
+    "송금하라",
     "이체해",
+    "이체하라고",
+    "이체하라",
     "입금해",
+    "입금하라고",
+    "입금하라",
+    "돈을 보내",
     "선입금",
     "수수료를 보내",
     "상품권을 사",
@@ -102,25 +133,21 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
             "다른 안전한 기기에서 118에 연락해 악성 앱 점검·삭제 절차를 문의하세요.",
         ),
         allowed_topics=("malicious_app",),
-        allowed_contact_ids=("kisa_118", "integrated_1394"),
+        allowed_contact_ids=("kisa_118",),
     ),
     "request_transfer_stop": ActionTemplate(
-        title="거래 금융회사 또는 112에 즉시 지급정지를 요청하세요",
+        title="거래 금융회사에 즉시 지급정지를 요청하세요",
         description=(
-            "송금 피해가 확인됐다면 거래 금융회사 공식 고객센터 또는 112에 "
-            "즉시 연락해 지급정지 가능 여부를 확인하세요."
+            "송금 피해가 확인됐다면 거래 금융회사 공식 고객센터에 즉시 연락해 "
+            "지급정지 가능 여부를 확인하세요."
         ),
         steps=(
-            "상대방이 준 번호가 아닌 금융회사 공식 번호 또는 112를 이용하세요.",
+            "상대방이 준 번호가 아닌 금융회사 공식 고객센터를 이용하세요.",
             "이체 시각·금액·상대 계좌를 준비하세요.",
             "접수번호와 필요한 후속 서류 안내를 기록하세요.",
         ),
         allowed_topics=("transfer_stop",),
-        allowed_contact_ids=(
-            "transaction_financial_company",
-            "police_112",
-            "integrated_1394",
-        ),
+        allowed_contact_ids=("transaction_financial_company",),
     ),
     "block_card_payment": ActionTemplate(
         title="카드사 공식 고객센터에 결제 차단을 문의하세요",
@@ -134,7 +161,21 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
             "이용정지·재발급·이의제기 가능 절차를 문의하세요.",
         ),
         allowed_topics=("card_payment",),
-        allowed_contact_ids=("transaction_financial_company", "police_112"),
+        allowed_contact_ids=("transaction_financial_company",),
+    ),
+    "secure_exposed_card": ActionTemplate(
+        title="노출된 카드를 정지하고 재발급을 문의하세요",
+        description=(
+            "카드번호·CVC가 노출됐다면 카드사 공식 고객센터에서 이용정지·재발급과 "
+            "승인내역 확인 절차를 진행하세요."
+        ),
+        steps=(
+            "카드 뒷면 또는 카드사 공식 앱의 고객센터 번호를 이용하세요.",
+            "카드 이용정지와 재발급을 요청하세요.",
+            "최근 승인내역에서 본인이 하지 않은 결제가 있는지 확인하세요.",
+        ),
+        allowed_topics=("card_payment", "credential_exposure"),
+        allowed_contact_ids=("transaction_financial_company",),
     ),
     "stop_cash_or_asset_handoff": ActionTemplate(
         title="추가 현금·상품권·가상자산 전달을 멈추고 신고하세요",
@@ -148,7 +189,7 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
             "112에 피해 사실과 필요한 후속 절차를 문의하세요.",
         ),
         allowed_topics=("cash_voucher", "investment_crypto", "police_evidence"),
-        allowed_contact_ids=("police_112", "integrated_1394"),
+        allowed_contact_ids=("police_112",),
     ),
     "protect_credentials": ActionTemplate(
         title="노출된 비밀번호와 인증수단을 보호하세요",
@@ -162,25 +203,21 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
             "같은 비밀번호를 쓴 금융·이메일 계정도 함께 변경하세요.",
         ),
         allowed_topics=("credential_exposure",),
-        allowed_contact_ids=("transaction_financial_company", "fss_1332"),
+        allowed_contact_ids=("transaction_financial_company",),
     ),
     "prevent_identity_misuse": ActionTemplate(
         title="명의도용과 추가 금융거래를 예방하세요",
         description=(
-            "신분증·카드·계좌정보가 노출됐다면 개인정보 노출 등록과 본인 명의 "
-            "금융·통신서비스 확인 절차를 진행하세요."
+            "신분증 정보가 노출됐다면 FINE에서 개인정보 노출 등록 절차를 먼저 "
+            "확인하세요."
         ),
         steps=(
             "FINE에서 개인정보 노출 등록 절차를 확인하세요.",
-            "PayInfo에서 본인 명의 계좌와 일괄지급정지 필요 여부를 확인하세요.",
-            "Msafer에서 본인 명의 회선과 가입 제한 필요 여부를 확인하세요.",
+            "노출된 신분증 종류와 노출 시점을 정리하세요.",
+            "명의도용이 의심되는 거래가 있는지 확인하세요.",
         ),
         allowed_topics=("identity_exposure",),
-        allowed_contact_ids=(
-            "fine_privacy_exposure",
-            "payinfo_account_stop",
-            "msafer",
-        ),
+        allowed_contact_ids=("fine_privacy_exposure",),
     ),
     "protect_credentials_and_identity": ActionTemplate(
         title="노출된 인증·신원정보를 함께 보호하세요",
@@ -191,14 +228,12 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
         steps=(
             "안전한 기기에서 비밀번호와 인증수단 정지·재발급을 문의하세요.",
             "FINE에서 개인정보 노출 등록 절차를 확인하세요.",
-            "PayInfo와 Msafer에서 추가 명의도용 여부와 예방 조치를 확인하세요.",
+            "노출 이후 본인이 하지 않은 금융거래가 있는지 확인하세요.",
         ),
         allowed_topics=("credential_exposure", "identity_exposure"),
         allowed_contact_ids=(
             "transaction_financial_company",
             "fine_privacy_exposure",
-            "payinfo_account_stop",
-            "msafer",
         ),
     ),
     "secure_multiple_financial_channels": ActionTemplate(
@@ -221,7 +256,6 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
         allowed_contact_ids=(
             "transaction_financial_company",
             "police_112",
-            "integrated_1394",
         ),
     ),
     "preserve_evidence_and_report": ActionTemplate(
@@ -236,7 +270,7 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
             "경찰·금융회사가 안내한 신고·피해구제 서류를 확인하세요.",
         ),
         allowed_topics=("police_evidence",),
-        allowed_contact_ids=("police_112", "ecrm"),
+        allowed_contact_ids=(),
     ),
     "handle_online_trade_case": ActionTemplate(
         title="거래 증빙을 보존하고 플랫폼·신고 절차를 확인하세요",
@@ -247,10 +281,10 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
         steps=(
             "게시글·프로필·대화·결제·배송 기록을 보존하세요.",
             "거래 플랫폼의 공식 신고 기능으로 판매자와 거래를 신고하세요.",
-            "범죄가 의심되면 112·ECRM, 일반 분쟁이면 소비자 상담 경로를 확인하세요.",
+            "경찰청 ECRM의 온라인 신고 절차를 확인하세요.",
         ),
         allowed_topics=("online_trade", "police_evidence"),
-        allowed_contact_ids=("police_112", "ecrm"),
+        allowed_contact_ids=("ecrm",),
     ),
     "stop_suspicious_link_or_app": ActionTemplate(
         title="링크·QR·앱의 추가 실행을 멈추세요",
@@ -278,7 +312,7 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
             "사실 확인 전에는 송금하거나 개인정보를 제공하지 마세요.",
         ),
         allowed_topics=("impersonation_verification",),
-        allowed_contact_ids=("fss_1332",),
+        allowed_contact_ids=("integrated_1394",),
     ),
     "stop_suspicious_payment_request": ActionTemplate(
         title="선입금·추가 송금 요구에 응하지 마세요",
@@ -289,10 +323,10 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
         steps=(
             "수수료·보증금·투자금·상품권 요구에 응하지 마세요.",
             "상대방이 보낸 계좌·결제 링크·전달 경로를 사용하지 마세요.",
-            "금융회사·금융상담·통합대응 창구의 공식 채널에서 확인하세요.",
+            "보이스피싱 통합신고대응센터 1394에서 확인하세요.",
         ),
         allowed_topics=("loan_fee", "investment_crypto", "cash_voucher", "general_stop"),
-        allowed_contact_ids=("fss_1332", "integrated_1394"),
+        allowed_contact_ids=("integrated_1394",),
     ),
     "general_safe_verification": ActionTemplate(
         title="추가 행동을 멈추고 공식 채널로 확인하세요",
@@ -303,10 +337,9 @@ ACTION_TEMPLATES: dict[ActionId, ActionTemplate] = {
         steps=(
             "추가 송금·정보 입력·앱 설치를 하지 마세요.",
             "상대가 제공한 연락처 대신 공식 홈페이지를 직접 이용하세요.",
-            "근거가 부족하다는 점을 유지하고 필요하면 통합 상담을 이용하세요.",
         ),
         allowed_topics=("general_stop",),
-        allowed_contact_ids=("integrated_1394",),
+        allowed_contact_ids=(),
     ),
 }
 
@@ -323,6 +356,7 @@ class ResponseFacts:
     device_compromised: bool
     credential_exposed: bool
     identity_exposed: bool
+    card_details_exposed: bool
     suspicious_digital_action: bool
     suspicious_payment_request: bool
     impersonation_suspected: bool
@@ -347,7 +381,13 @@ def _has_any(values: tuple[str, ...], allowed: set[str]) -> bool:
 
 
 def _normalized_clue_text(request: AnalyzeRequest) -> str:
-    text = " ".join([request.ocr_text, *request.additional_info.values()]).lower()
+    text = " ".join(
+        [
+            request.ocr_text,
+            *request.additional_info.values(),
+            *request.answer_notes.values(),
+        ]
+    ).lower()
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -355,7 +395,12 @@ def derive_response_facts(
     request: AnalyzeRequest,
     external_lookup: ExternalLookup,
 ) -> ResponseFacts:
-    financial_loss_values = set(_answer_values(request, "financial_loss"))
+    raw_financial_loss_values = set(_answer_values(request, "financial_loss"))
+    financial_loss_values = {
+        FINANCIAL_LOSS_ALIASES[value]
+        for value in raw_financial_loss_values
+        if value in FINANCIAL_LOSS_ALIASES
+    }
     trade_values = set(_answer_values(request, "trade_status"))
     if _answer_values(request, "transfer") == ("네, 보냈어요",):
         financial_loss_values.add("transfer")
@@ -381,6 +426,7 @@ def derive_response_facts(
     identity_exposed = _has_any(
         exposure_values, IDENTITY_EXPOSURE_VALUES
     ) or legacy_personal_info
+    card_details_exposed = _has_any(exposure_values, CARD_EXPOSURE_VALUES)
 
     malicious_url_detected = any(
         result.status == "detected" for result in external_lookup.urls
@@ -391,15 +437,17 @@ def derive_response_facts(
     public_phone_mentions = any(
         result.status == "mentions_found" for result in external_lookup.phones
     )
+    requested_action_values = _answer_values(request, "requested_action")
     suspicious_digital_action = (
         device_compromised
         or _has_any(_answer_values(request, "digital_action"), DIGITAL_ACTION_VALUES)
+        or _has_any(requested_action_values, DIGITAL_REQUEST_VALUES)
         or malicious_url_detected
     )
 
     clue_text = _normalized_clue_text(request)
     suspicious_payment_request = _has_any(
-        _answer_values(request, "requested_action"), PAYMENT_REQUEST_VALUES
+        requested_action_values, PAYMENT_REQUEST_VALUES
     ) or any(phrase in clue_text for phrase in PAYMENT_REQUEST_PHRASES)
     impersonation_suspected = _has_any(
         _answer_values(request, "caller_claim"), IMPERSONATION_VALUES
@@ -414,6 +462,7 @@ def derive_response_facts(
         device_compromised=device_compromised,
         credential_exposed=credential_exposed,
         identity_exposed=identity_exposed,
+        card_details_exposed=card_details_exposed,
         suspicious_digital_action=suspicious_digital_action,
         suspicious_payment_request=suspicious_payment_request,
         impersonation_suspected=impersonation_suspected,
@@ -465,7 +514,7 @@ def _build_candidates(
                 "now",
                 10,
                 ("malicious_app",),
-                ("kisa_118", "integrated_1394"),
+                ("kisa_118",),
             )
         )
 
@@ -480,7 +529,6 @@ def _build_candidates(
                 (
                     "transaction_financial_company",
                     "police_112",
-                    "integrated_1394",
                 ),
             )
         )
@@ -491,11 +539,7 @@ def _build_candidates(
                 "now",
                 21,
                 ("transfer_stop",),
-                (
-                    "transaction_financial_company",
-                    "police_112",
-                    "integrated_1394",
-                ),
+                ("transaction_financial_company",),
             )
         )
     elif facts.financial_loss_types == ("payment",):
@@ -505,7 +549,7 @@ def _build_candidates(
                 "now",
                 22,
                 ("card_payment",),
-                ("transaction_financial_company", "police_112"),
+                ("transaction_financial_company",),
             )
         )
     elif facts.financial_loss_types == ("cash_or_asset",):
@@ -515,7 +559,21 @@ def _build_candidates(
                 "now",
                 23,
                 ("cash_voucher", "investment_crypto", "police_evidence"),
-                ("police_112", "integrated_1394"),
+                ("police_112",),
+            )
+        )
+
+    if facts.card_details_exposed and "payment" not in facts.financial_loss_types:
+        card_priority: ActionPriority = (
+            "next" if facts.device_compromised or financial_containment else "now"
+        )
+        candidates.append(
+            _candidate(
+                "secure_exposed_card",
+                card_priority,
+                24,
+                ("card_payment", "credential_exposure"),
+                ("transaction_financial_company",),
             )
         )
 
@@ -532,8 +590,6 @@ def _build_candidates(
                 (
                     "transaction_financial_company",
                     "fine_privacy_exposure",
-                    "payinfo_account_stop",
-                    "msafer",
                 ),
             )
         )
@@ -544,7 +600,7 @@ def _build_candidates(
                 exposure_priority,
                 31,
                 ("credential_exposure",),
-                ("transaction_financial_company", "fss_1332"),
+                ("transaction_financial_company",),
             )
         )
     elif facts.identity_exposed:
@@ -554,7 +610,7 @@ def _build_candidates(
                 exposure_priority,
                 32,
                 ("identity_exposure",),
-                ("fine_privacy_exposure", "payinfo_account_stop", "msafer"),
+                ("fine_privacy_exposure",),
             )
         )
 
@@ -572,9 +628,7 @@ def _build_candidates(
     if online_trade:
         trade_priority: ActionPriority = "next" if financial_containment else "now"
         trade_topics = ("online_trade", "police_evidence") if facts.victimized else ("online_trade",)
-        trade_contacts = (
-            ("police_112", "ecrm") if facts.victimized else ("ecrm",)
-        )
+        trade_contacts = ("ecrm",)
         candidates.append(
             _candidate(
                 "handle_online_trade_case",
@@ -589,16 +643,22 @@ def _build_candidates(
             _candidate(
                 "preserve_evidence_and_report",
                 "check",
-                41,
+                90,
                 ("police_evidence",),
-                ("police_112", "ecrm"),
+                (),
             )
         )
 
     if (
         facts.suspicious_digital_action
         and not facts.device_compromised
-        and not facts.known_clean_url
+        and (
+            not facts.known_clean_url
+            or _has_any(
+                _answer_values(request, "requested_action"),
+                DIGITAL_REQUEST_VALUES,
+            )
+        )
     ):
         digital_topics = ["smishing_quishing"]
         if "app_downloaded" in _answer_values(request, "digital_action"):
@@ -624,7 +684,7 @@ def _build_candidates(
                 "now",
                 51,
                 ("loan_fee",) if loan_related else ("general_stop",),
-                ("fss_1332",) if loan_related else ("integrated_1394",),
+                ("integrated_1394",),
             )
         )
 
@@ -640,7 +700,7 @@ def _build_candidates(
                 ),
                 52,
                 ("impersonation_verification",),
-                ("fss_1332",),
+                ("integrated_1394",),
             )
         )
 
@@ -651,7 +711,7 @@ def _build_candidates(
                 "now",
                 60,
                 ("general_stop",),
-                ("integrated_1394",),
+                (),
             )
         )
 
@@ -659,12 +719,25 @@ def _build_candidates(
     for candidate in candidates:
         deduplicated.setdefault(candidate.action_id, candidate)
     ordered = sorted(deduplicated.values(), key=lambda item: item.order_weight)
-    if len(ordered) > 4:
+    if len(ordered) > 3:
         logger.warning(
             "action_plan_overflow action_ids=%s",
             ",".join(item.action_id for item in ordered),
         )
-    return ordered[:4]
+    displayed = ordered[:3]
+    seen_contact_ids: set[str] = set()
+    without_repeated_contacts: list[ActionCandidate] = []
+    for candidate in displayed:
+        contact_ids = tuple(
+            contact_id
+            for contact_id in candidate.contact_ids
+            if contact_id not in seen_contact_ids
+        )
+        seen_contact_ids.update(contact_ids)
+        without_repeated_contacts.append(
+            replace(candidate, contact_ids=contact_ids)
+        )
+    return without_repeated_contacts
 
 
 def _title_for(request: AnalyzeRequest, candidate: ActionCandidate) -> str:
@@ -809,7 +882,7 @@ def _minimum_safe_action() -> Action:
         "now",
         60,
         ("general_stop",),
-        ("integrated_1394",),
+        (),
     )
     template = ACTION_TEMPLATES[candidate.action_id]
     contacts = contacts_for(candidate.contact_ids)
@@ -818,7 +891,7 @@ def _minimum_safe_action() -> Action:
         title=template.title,
         description=template.description,
         priority=candidate.priority,
-        contact=f"{contacts[0].label} {contacts[0].value}",
+        contact=(f"{contacts[0].label} {contacts[0].value}" if contacts else None),
         contacts=contacts,
         steps=list(template.steps),
         sources=[],
