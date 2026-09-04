@@ -11,8 +11,19 @@ test('구형 신고 안내·유사 수법 블록을 제거하고 외부 조회�
   assert.doesNotMatch(pageSource, /<RoutingPanel/)
   assert.match(pageSource, /externalLookupContent=/)
   assert.match(pageSource, /embedded/)
-  assert.match(dashboardSource, /03 · OFFICIAL CASES/)
+  assert.match(dashboardSource, /02 · OFFICIAL CASES/)
   assert.match(dashboardSource, /\{externalLookupContent\}/)
+})
+
+test('대응 방안 탭과 요약 행동 패널을 제거하고 남은 탭만 유지한다', () => {
+  const source = readFileSync(resolve(process.cwd(), 'app/design-preview/ResultsDashboard.tsx'), 'utf8')
+
+  assert.match(source, /type Tab = 'summary' \| 'report'/)
+  assert.doesNotMatch(source, /tab === 'actions'/)
+  assert.doesNotMatch(source, /RESPONSE PLAN/)
+  assert.doesNotMatch(source, /actionPanel/)
+  assert.match(source, /한눈에 보기/)
+  assert.match(source, /신고 도우미/)
 })
 
 test('신고 초안 작성 화면이 열리면 분석 결과 패널은 숨겨진다', () => {
@@ -20,7 +31,7 @@ test('신고 초안 작성 화면이 열리면 분석 결과 패널은 숨겨진
   const panelStart = source.indexOf('id="result-panel-analysis"')
   const analysisPanel = source.slice(panelStart, source.indexOf('\n        >', panelStart))
 
-  assert.match(analysisPanel, /hidden=\{activeView !== 'analysis'\}/)
+  assert.match(analysisPanel, /hidden=\{true\}/)
   assert.doesNotMatch(analysisPanel, /display: 'flex'/)
 })
 

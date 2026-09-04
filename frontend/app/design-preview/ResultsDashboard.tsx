@@ -5,7 +5,7 @@ import { requestReportDraft, type AnalysisAnswer, type AnalysisResult, type Repo
 import { createEcrmDraftImages, ECRM_IMAGE_MAX_BYTES, localDateStamp, triggerDownload } from '../../lib/ecrm-draft-files'
 import styles from './design-preview.module.css'
 
-type Tab = 'summary' | 'actions' | 'report'
+type Tab = 'summary' | 'report'
 
 interface ResultsDashboardProps {
   analysis: AnalysisResult
@@ -86,12 +86,6 @@ function riskClass(level: AnalysisResult['risk_level']): string {
   return level === 'urgent' ? styles.urgentNumber : level === 'caution' ? styles.cautionNumber : styles.unclearNumber
 }
 
-const PREPARATION_ITEMS = [
-  '피해 일시·금액을 원본 자료와 확인했어요',
-  '상대방 연락처·계좌번호를 확인했어요',
-  '대화·통화·이체 내역 등 증거를 준비했어요',
-]
-
 function createEditableCopyText(draft: RouteDraft, fields: Record<string, string>): string {
   return [
     draft.title,
@@ -124,11 +118,8 @@ function toReportDraftFacts(fields: Record<string, string>): ReportDraftFacts {
 }
 
 export default function ResultsDashboard({ analysis, situation, channels, answers, answerNotes, additionalInfo, onOpenReportDraft, externalLookupContent }: ResultsDashboardProps) {
-  const actions = analysis.actions.slice(0, 3)
   const drafts = analysis.route_drafts ?? []
   const [tab, setTab] = useState<Tab>('summary')
-  const [checked, setChecked] = useState<string[]>([])
-  const [prepared, setPrepared] = useState<string[]>([])
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
   const [aiState, setAiState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [ecrmDownloadState, setEcrmDownloadState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -146,27 +137,16 @@ export default function ResultsDashboard({ analysis, situation, channels, answer
   const signals = analysis.signals.slice(0, 4)
   const similarCase = analysis.similar_cases[0]
   const level = analysis.risk_level
-  const currentActionIndex = actions.findIndex(action => !checked.includes(action.action_id))
 
   useEffect(() => {
     setActiveDraftId(drafts[0]?.route_id ?? null)
     setDraftFieldsByRoute(Object.fromEntries(drafts.map(draft => [draft.route_id, { ...draft.fields }])) as Record<string, Record<string, string>>)
-    setChecked([])
-    setPrepared([])
     setCopyState('idle')
     setAiState('idle')
     setEcrmDownloadState('idle')
     setEcrmDownloadPageCount(0)
     setEcrmPreviewConfirmed(false)
   }, [analysis])
-
-  const toggleCheck = (actionId: string) => {
-    setChecked(current => current.includes(actionId) ? current.filter(item => item !== actionId) : [...current, actionId])
-  }
-
-  const togglePreparation = (item: string) => {
-    setPrepared(current => current.includes(item) ? current.filter(value => value !== item) : [...current, item])
-  }
 
   const updateDraftField = (label: string, value: string) => {
     if (!activeDraft) return
@@ -243,7 +223,7 @@ export default function ResultsDashboard({ analysis, situation, channels, answer
         <div>
           <p className={styles.eyebrow}>분석이 완료됐어요 · 입력 내용 기반</p>
           <h1>지금은 <strong>{level === 'urgent' ? '즉시 대응' : level === 'caution' ? '빠른 대응' : '차분한 확인'}</strong>이<br />가장 중요한 단계예요.</h1>
-          <p className={styles.heroCopy}>{analysis.summary}<br />아래 순서대로 하나씩 확인해 보세요.</p>
+          <p className={styles.heroCopy}>{analysis.summary}<br />아래 내용을 차례로 확인해 보세요.</p>
         </div>
         <div className={`${styles.scoreCard} ${styles.dynamicScoreCard}`} aria-label={`위험도 ${riskLabels[level]}`}>
           <div className={`${styles.scoreRing} ${riskClass(level)}`}><span>{riskLabels[level]}</span><strong>!</strong><small>분석 결과</small></div>
@@ -253,44 +233,29 @@ export default function ResultsDashboard({ analysis, situation, channels, answer
 
       <nav className={styles.tabs} aria-label="새 결과 화면 보기">
         <button className={tab === 'summary' ? styles.activeTab : ''} onClick={() => setTab('summary')} type="button">한눈에 보기</button>
-        <button className={tab === 'actions' ? styles.activeTab : ''} onClick={() => setTab('actions')} type="button">대응 방안 <b>{actions.length}</b></button>
         <button className={tab === 'report' ? styles.activeTab : ''} onClick={() => setTab('report')} type="button">신고 도우미 <b>{drafts.length}</b></button>
       </nav>
 
       {tab === 'summary' && (
         <div className={styles.dashboardGrid}>
-          <section className={`${styles.panel} ${styles.actionPanel}`}>
-            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>01 · RESPONSE PLAN</span><h2>대응 방안</h2></div><span className={styles.timeBadge}>순서대로</span></div>
-            <div className={styles.actionList}>
-              {actions.length === 0 ? <p className={styles.emptyText}>분석에서 대응 방안을 찾지 못했어요. 공식 기관에 확인해 주세요.</p> : actions.map((action, index) => <button key={action.action_id} type="button" className={styles.actionRow} aria-pressed={checked.includes(action.action_id)} onClick={() => toggleCheck(action.action_id)}>
-                <span className={`${styles.number} ${checked.includes(action.action_id) ? styles.completedNumber : index === currentActionIndex ? styles.currentNumber : ''}`}>{checked.includes(action.action_id) ? '✓' : `0${index + 1}`}</span>
-                <span className={styles.actionText}><strong className={checked.includes(action.action_id) ? styles.done : ''}>{action.title}</strong><small>{action.description}</small></span>
-                <span className={styles.chevron}>›</span>
-              </button>)}
-            </div>
-            <p className={styles.panelHint}>완료한 항목을 누르면 다음 단계가 주황색으로 표시돼요.</p>
-          </section>
-
           <section className={`${styles.panel} ${styles.signalPanel}`}>
-            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>02 · WHY THIS RESULT</span><h2>확인된 위험 신호</h2></div><span className={styles.signalCount}>{signals.length}개</span></div>
+            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>01 · WHY THIS RESULT</span><h2>확인된 위험 신호</h2></div><span className={styles.signalCount}>{signals.length}개</span></div>
             <div className={styles.signalCloud}>{signals.length > 0 ? signals.map((signal, index) => <span className={index < 2 ? styles.warmSignal : ''} key={signal.title}>{signal.title}</span>) : <span>추가 확인 필요</span>}</div>
             <div className={styles.signalNote}><span className={styles.infoIcon}>i</span><p>이 신호만으로 사기 여부를 확정하지 않아요. 입력한 행동과 공식 자료를 함께 비교한 참고 결과입니다.</p></div>
           </section>
 
           <section className={`${styles.panel} ${styles.casePanel}`}>
-            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>03 · OFFICIAL CASES</span><h2>비슷한 공식 사례</h2></div><span className={styles.sourceBadge}>공식 자료</span></div>
-            {similarCase ? <article className={styles.caseCard}><div className={styles.caseTop}><span>{similarCase.source_type ?? '공식 사례'}</span><small>{similarCase.similarity ? `유사도 ${Math.round(similarCase.similarity * 100)}%` : '참고 사례'}</small></div><h3>{similarCase.title}</h3><p>{similarCase.description}</p><div className={styles.caseMeta}><span>{similarCase.institution ?? '공식 기관'}</span><span>{similarCase.published_at ?? ''}</span>{similarCase.source_url ? <a href={similarCase.source_url} target="_blank" rel="noreferrer">출처 보기 ›</a> : <span>출처 정보 없음</span>}</div></article> : <p className={styles.emptyText}>비슷한 공식 사례가 없어요. 아래 대응 방안을 확인해 주세요.</p>}
+            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>02 · OFFICIAL CASES</span><h2>비슷한 공식 사례</h2></div><span className={styles.sourceBadge}>공식 자료</span></div>
+            {similarCase ? <article className={styles.caseCard}><div className={styles.caseTop}><span>{similarCase.source_type ?? '공식 사례'}</span><small>{similarCase.similarity ? `유사도 ${Math.round(similarCase.similarity * 100)}%` : '참고 사례'}</small></div><h3>{similarCase.title}</h3><p>{similarCase.description}</p><div className={styles.caseMeta}><span>{similarCase.institution ?? '공식 기관'}</span><span>{similarCase.published_at ?? ''}</span>{similarCase.source_url ? <a href={similarCase.source_url} target="_blank" rel="noreferrer">출처 보기 ›</a> : <span>출처 정보 없음</span>}</div></article> : <p className={styles.emptyText}>비슷한 공식 사례가 없어요. 신고 도우미에서 필요한 자료를 확인해 주세요.</p>}
             {externalLookupContent}
           </section>
 
           <section className={`${styles.panel} ${styles.routePanel}`}>
-            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>04 · YOUR SITUATION</span><h2>입력 내용 요약</h2></div><button className={styles.editButton} type="button" onClick={() => onOpenReportDraft()}>초안 확인</button></div>
+            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>03 · YOUR SITUATION</span><h2>입력 내용 요약</h2></div><button className={styles.editButton} type="button" onClick={() => onOpenReportDraft()}>초안 확인</button></div>
             <div className={styles.summaryRows}><div><span>사건 분류</span><strong>{analysis.routing_analysis?.incident_types?.join(' · ') || '분석 결과에 포함된 상황'}</strong></div><div><span>신고 자료</span><strong>{drafts.length > 0 ? `${drafts.length}개 경로 준비됨` : '추가 확인 필요'}</strong></div><div><span>분석 방식</span><strong>{analysis.routing_analysis?.analysis_mode === 'ai' ? 'AI + 규칙 분석' : '규칙 기반 안내'}</strong></div></div>
           </section>
         </div>
       )}
-
-      {tab === 'actions' && <section className={`${styles.panel} ${styles.fullPanel}`}><div className={styles.panelHeading}><div><span className={styles.sectionKicker}>RESPONSE PLAN</span><h2>대응 방안</h2></div><span className={styles.timeBadge}>{checked.length} / {actions.length} 완료</span></div><div className={styles.actionList}>{actions.map((action, index) => <button key={action.action_id} type="button" className={styles.actionRow} aria-pressed={checked.includes(action.action_id)} onClick={() => toggleCheck(action.action_id)}><span className={`${styles.number} ${checked.includes(action.action_id) ? styles.completedNumber : index === currentActionIndex ? styles.currentNumber : ''}`}>{checked.includes(action.action_id) ? '✓' : `0${index + 1}`}</span><span className={styles.actionText}><strong className={checked.includes(action.action_id) ? styles.done : ''}>{action.title}</strong><small>{action.description}</small></span><span className={styles.chevron}>›</span></button>)}</div><div className={styles.preparationBox}><div><span className={styles.sectionKicker}>NEXT · REPORT PREPARATION</span><h3>준비물을 확인한 후 신고 도우미로 이동하세요</h3><p>필요한 자료를 준비하면 기관별 신고 초안을 더 정확하게 완성할 수 있어요.</p></div><div className={styles.preparationList}>{PREPARATION_ITEMS.map(item => <label key={item} className={prepared.includes(item) ? styles.preparationChecked : ''}><input type="checkbox" checked={prepared.includes(item)} onChange={() => togglePreparation(item)} /><span>{item}</span></label>)}</div><button className={styles.primaryButton} type="button" disabled={prepared.length !== PREPARATION_ITEMS.length} onClick={() => setTab('report')}>준비 완료 · 신고 도우미로 이동 →</button></div><div className={styles.disclaimer}>피해가 발생했다면 서비스 결과를 기다리지 말고 거래 금융회사와 경찰에 바로 연락하세요.</div></section>}
 
       {tab === 'report' && <section className={`${styles.panel} ${styles.fullPanel} ${styles.reportPanel}`}>
         <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>REPORT ASSISTANT · LIVE DATA</span><h2>분석 결과와 연결된 신고 초안</h2></div><span className={styles.sourceBadge}>{drafts.length}개 경로</span></div>

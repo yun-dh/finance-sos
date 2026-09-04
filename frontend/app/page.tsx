@@ -1844,7 +1844,7 @@ function ResultsScreen({
           role="region"
           aria-label="분석 결과"
           tabIndex={-1}
-          hidden={activeView !== 'analysis'}
+          hidden={true}
         >
         <div style={{ display: 'flex', flexDirection: 'column' }}>
 
