@@ -1,13 +1,227 @@
-.panel { margin: 24px 0; padding: 24px; border: 1px solid #CBDCF9; border-radius: 14px; background: #F7FAFF; }
-.panel h3 { margin: 0 0 12px; color: #0F1923; font-size: 20px; }
-.panel p { color: #475569; font-size: 14px; line-height: 1.7; }
-.panel label { display: block; margin: 20px 0 8px; font-size: 15px; font-weight: 700; color: #334155; }
-.panel textarea { width: 100%; min-height: 230px; padding: 14px; resize: vertical; border: 1px solid #CBD5E1; border-radius: 10px; font: inherit; font-size: 16px; line-height: 1.7; background: white; color: #0F1923; }
-.panel textarea:focus-visible { outline: 3px solid #1B4FD8; outline-offset: 2px; }
-.help { margin: 8px 0; }
-.actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #64748B; }
-.actions button { padding: 8px 0; background: none; border: none; color: #1B4FD8; cursor: pointer; font-size: 14px; font-weight: 700; }
-.original { margin-top: 18px; border-top: 1px solid #DCE5F1; padding-top: 14px; font-size: 14px; }
-.original summary { cursor: pointer; color: #475569; }
-.original p { white-space: pre-wrap; overflow-wrap: anywhere; }
-@media (max-width: 480px) { .panel { padding: 16px; } }
+.panel {
+  margin: 24px 0;
+  padding: 22px 24px;
+  border: 1px solid #bfdbfe;
+  border-radius: 16px;
+  background: #f8fbff;
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.panel h3 {
+  margin: 0;
+  color: #0f1923;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.statusBadge {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.statusBadgeSuccess {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.statusBadgeWarning {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.message {
+  margin: 10px 0 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 13px 14px;
+  color: #475569;
+  background: #fff;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.loadingDot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  background: #1d4ed8;
+  border-radius: 50%;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.primaryInstruction {
+  display: grid;
+  gap: 2px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  color: #1e3a8a;
+  background: #eff6ff;
+  border-left: 3px solid #2563eb;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.primaryInstruction strong {
+  color: #1d4ed8;
+  font-size: 14px;
+}
+
+.panel label {
+  display: block;
+  margin: 18px 0 8px;
+  color: #334155;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.panel textarea {
+  width: 100%;
+  min-height: 176px;
+  max-height: 360px;
+  padding: 14px;
+  resize: vertical;
+  border: 1px solid #b9cbe3;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.75;
+  background: #fff;
+  color: #0f1923;
+}
+
+.panel textarea:focus-visible {
+  outline: 3px solid #1b4fd8;
+  outline-offset: 2px;
+}
+
+.help {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.actions button {
+  min-height: 34px;
+  padding: 5px 9px;
+  color: #1b4fd8;
+  background: #fff;
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.original {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #dbe5f2;
+  font-size: 13px;
+}
+
+.original summary {
+  cursor: pointer;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.originalContent {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.originalContent > div {
+  padding: 11px 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.originalLabel {
+  display: block;
+  margin-bottom: 5px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.original p {
+  margin: 0;
+  color: #475569;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.emptyNotice {
+  margin: 12px 0 0;
+  color: #b45309;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 480px) {
+  .panel {
+    padding: 18px 16px;
+  }
+
+  .panel h3 {
+    font-size: 18px;
+  }
+
+  .statusBadge {
+    font-size: 10px;
+  }
+
+  .panel textarea {
+    min-height: 160px;
+    font-size: 15px;
+  }
+}

@@ -204,12 +204,13 @@ def test_ocr_review_returns_cleaned_and_original_text(monkeypatch):
     class Refiner:
         def refine(self, text):
             assert text == "송금 요청 50,000원"
-            return OCRRefinement("송금 요청\n50,000원", "refined", "정리 완료")
+            return OCRRefinement("송금 요청\n50,000원", "refined", "정리 완료", "- 송금 금액: 50,000원")
     monkeypatch.setattr(main, "ocr_refiner", Refiner())
     response = client.post("/api/ocr", data={"refine": "true"},
         files=[("files", ("message.png", png_bytes(), "image/png"))])
     assert response.status_code == 200
     assert response.json()["review_text"] == "송금 요청\n50,000원"
+    assert response.json()["outline_text"] == "- 송금 금액: 50,000원"
     assert response.json()["combined_text"] == "송금 요청 50,000원"
     assert response.json()["refinement_status"] == "refined"
 

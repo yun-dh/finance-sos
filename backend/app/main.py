@@ -269,6 +269,7 @@ async def ocr(files: list[UploadFile] = File(...), refine: bool = Form(False)) -
             documents=documents,
             combined_text=raw_ocr_text,
             review_text=restore_review_text(result.text, private_values),
+            outline_text=restore_review_text(result.outline, private_values),
             refinement_status=result.status,
             refinement_message=result.message,
             transfer_candidates=transfer_candidates,

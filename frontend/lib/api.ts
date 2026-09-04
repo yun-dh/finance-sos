@@ -485,6 +485,7 @@ async function fetchWithAttachments(
 export interface OCRReviewResponse {
   combined_text: string;
   review_text: string;
+  outline_text?: string;
   refinement_status: string;
   refinement_message: string;
 }
