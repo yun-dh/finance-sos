@@ -122,7 +122,6 @@ def _load_question_definitions(path: str | Path) -> tuple[QuestionDefinition, ..
         # updates, so free text never becomes an unverified taxonomy value.
         existing_ids = {option.id for option in options}
         for option_id, label in (
-            ("not_applicable", "해당 없음"),
             ("unknown", "잘 모르겠어요"),
             ("free_description", "직접 설명하기"),
         ):

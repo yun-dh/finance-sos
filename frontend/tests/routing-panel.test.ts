@@ -36,11 +36,52 @@ test('추천되지 않은 경로도 직접 선택하고 기관별 초안을 복�
 test('분석에서 선택한 경로가 등록 탭의 기관별 자료 화면으로 연결된다', () => {
   assert.match(pageSource, /registrationRouteId/)
   assert.match(pageSource, /<RouteRegistrationPanel/)
-  assert.match(pageSource, /onOpenRegistration=\{openRegistrationRoute\}/)
   assert.match(pageSource, /<RegistrationPanel/)
   assert.match(registrationPanelSource, /route\.label/)
   assert.match(registrationPanelSource, /OCR·CaseFacts에서 확인된 값은 자동으로 채웠습니다/)
   assert.match(registrationPanelSource, /ECRM[\s\S]*ecrmContent/)
+})
+
+test('결과 화면은 별도 신고·상담 박스 없이 대응 카드의 공식 경로를 사용한다', () => {
+  assert.doesNotMatch(pageSource, /import RoutingPanel/)
+  assert.doesNotMatch(pageSource, /<RoutingPanel/)
+  assert.doesNotMatch(pageSource, /신고·상담이 필요할 때/)
+  assert.doesNotMatch(pageSource, /getRecommendedActionContacts/)
+  assert.match(pageSource, /공식 신고·상담 경로/)
+  assert.match(pageSource, /getRecommendedRouteIds/)
+  assert.doesNotMatch(pageSource, /routes\.filter\(route => route\.applicable\)/)
+})
+
+test('신고 초안 화면은 추천 경로에만 추천 배지를 표시한다', () => {
+  assert.match(registrationPanelSource, /recommendedRouteIds\.has\(route\.route_id\) &&/)
+  assert.match(registrationPanelSource, />추천<\/span>/)
+  assert.doesNotMatch(registrationPanelSource, /styles\.directBadge/)
+  assert.doesNotMatch(registrationPanelSource, /route\.applicable \? '추천' : '직접 선택'/)
+  assert.match(registrationPanelSource, /recommendationBadge/)
+})
+
+test('경로를 바꿔도 각 신고 초안 에디터를 유지 마운트한다', () => {
+  assert.match(registrationPanelSource, /경로를 바꿔도 입력한 내용은 유지됩니다/)
+  assert.match(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'FINANCIAL_PAYMENT_STOP'\}/)
+  assert.match(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'VOICE_PHISHING_1394'\}/)
+  assert.match(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'KISA_PRIVACY'\}/)
+  assert.match(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'KISA_SECURITY'\}/)
+  assert.match(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'KISA_CALLER_ID_SPOOFING'\}/)
+  assert.match(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'KISA_SPAM'\}/)
+})
+
+test('대응 방안은 제목 없이 번호가 있는 행동과 조건부 신고 추천을 보여준다', () => {
+  assert.match(pageSource, /actionNumber\(action\)/)
+  assert.match(pageSource, /공식 신고·상담 경로/)
+  assert.match(pageSource, /contact\.role/)
+  assert.doesNotMatch(pageSource, /먼저 해야 할 일: 추가 피해 차단/)
+  assert.doesNotMatch(pageSource, /대응 순서/)
+})
+
+test('보조 대응 카드도 공식 경로 전체를 먼저 보여주고 상세 확장에서 중복하지 않는다', () => {
+  assert.match(pageSource, /const renderActionDetails = \(action: AnalysisAction, includeContact = true\)/)
+  assert.match(pageSource, /\{renderContact\(action\)\}/)
+  assert.match(pageSource, /\{renderActionDetails\(action, false\)\}/)
 })
 
 test('경로 등록 탭은 현재 선택 해제와 유지 선택 색상 상태를 구분한다', () => {

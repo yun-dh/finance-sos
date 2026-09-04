@@ -21,6 +21,7 @@ interface RouteRegistrationPanelProps {
   analysis: AnalysisResult | null
   routing: RoutingAnalysis
   drafts: RouteDraft[]
+  recommendedRouteIds: Set<RouteId>
   selectedRouteIds: Set<RouteId>
   activeRouteId: RouteId | null
   onSelectRoute: (routeId: RouteId) => void
@@ -1053,6 +1054,7 @@ export default function RouteRegistrationPanel({
   analysis,
   routing,
   drafts,
+  recommendedRouteIds,
   selectedRouteIds,
   activeRouteId,
   onSelectRoute,
@@ -1061,6 +1063,14 @@ export default function RouteRegistrationPanel({
 }: RouteRegistrationPanelProps) {
   const draftByRoute = new Map(drafts.map(draft => [draft.route_id, draft]))
   const activeRoute = routing.routes.find(route => route.route_id === activeRouteId)
+  const routeFor = (routeId: RouteId) => routing.routes.find(route => route.route_id === routeId)
+  const ecrmRoute = routeFor('ECRM')
+  const financialPaymentStopRoute = routeFor('FINANCIAL_PAYMENT_STOP')
+  const voicePhishing1394Route = routeFor('VOICE_PHISHING_1394')
+  const kisaPrivacyRoute = routeFor('KISA_PRIVACY')
+  const kisaSecurityRoute = routeFor('KISA_SECURITY')
+  const kisaCallerIdRoute = routeFor('KISA_CALLER_ID_SPOOFING')
+  const kisaSpamRoute = routeFor('KISA_SPAM')
   const selectedCount = routing.routes.filter(route => selectedRouteIds.has(route.route_id)).length
   const [evidenceByRoute, setEvidenceByRoute] = useState<Record<string, RouteEvidenceFiles>>({})
   const evidenceFor = (routeId: RouteId): RouteEvidenceFiles => evidenceByRoute[routeId] ?? { primary: [], content: [] }
@@ -1076,7 +1086,7 @@ export default function RouteRegistrationPanel({
       <div className={styles.routeSummary}>
         <p className={styles.eyebrow}>분석 결과와 연결된 신고 자료</p>
         <h2 id="registration-routes-title">신고·상담 경로별로 준비하세요</h2>
-        <p className={styles.routeSummaryText}>분석 결과에서 선택한 경로는 자동으로 준비 목록에 포함됩니다. 경로를 바꾸면 해당 기관에 필요한 자료 초안이 표시됩니다. 현재 {selectedCount}개 경로가 선택되어 있어요.</p>
+        <p className={styles.routeSummaryText}>대응 방안에 포함된 경로에만 ‘추천’이 표시됩니다. 필요한 경로는 여러 개를 함께 선택할 수 있고, 선택한 기관에 필요한 자료 초안이 표시됩니다. 현재 {selectedCount}개 경로가 선택되어 있어요.</p>
         <div role="tablist" aria-label="신고·상담 경로 선택" className={styles.routeTabs}>
           {routing.routes.map(route => {
             const selected = selectedRouteIds.has(route.route_id)
@@ -1092,31 +1102,38 @@ export default function RouteRegistrationPanel({
                 className={`${styles.routeTab} ${active ? styles.routeTabCurrent : selected ? styles.routeTabRetained : ''}`}
               >
                 {route.label}
-                <span className={route.applicable ? styles.recommendationBadge : styles.directBadge}>{route.applicable ? '추천' : '직접 선택'}</span>
+                {recommendedRouteIds.has(route.route_id) && <span className={styles.recommendationBadge}>추천</span>}
               </button>
             )
           })}
         </div>
-        <p className={styles.routeSummaryNote}>현재 보고 있는 경로를 다시 누르면 선택을 해제할 수 있습니다. 선택을 유지한 다른 경로는 연한 파랑색으로 표시됩니다.</p>
+        <p className={styles.routeSummaryNote}>현재 보고 있는 경로를 다시 누르면 선택을 해제할 수 있습니다. 선택을 유지한 다른 경로는 연한 파랑색으로 표시됩니다. 경로를 바꿔도 입력한 내용은 유지됩니다.</p>
       </div>
 
-      {activeRoute?.route_id === 'ECRM' ? ecrmContent : activeRoute?.route_id === 'FINANCIAL_PAYMENT_STOP' ? (
-        <FinancePaymentStopDraftEditor route={activeRoute} analysis={analysis} />
-      ) : activeRoute?.route_id === 'VOICE_PHISHING_1394' ? (
-        <VoicePhishing1394DraftEditor route={activeRoute} analysis={analysis} />
-      ) : activeRoute?.route_id === 'KISA_PRIVACY' ? (
-        <KisaPrivacyDraftEditor route={activeRoute} draft={draftByRoute.get(activeRoute.route_id)} analysis={analysis} evidence={evidenceFor(activeRoute.route_id).primary} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(activeRoute.route_id, 'primary', files)} />
-      ) : activeRoute?.route_id === 'KISA_SECURITY' ? (
-        <KisaSecurityDraftEditor route={activeRoute} draft={draftByRoute.get(activeRoute.route_id)} evidence={evidenceFor(activeRoute.route_id).primary} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(activeRoute.route_id, 'primary', files)} />
-      ) : activeRoute?.route_id === 'KISA_CALLER_ID_SPOOFING' ? (
-        <KisaCallerIdDraftEditor route={activeRoute} draft={draftByRoute.get(activeRoute.route_id)} analysis={analysis} evidence={evidenceFor(activeRoute.route_id).primary} content={evidenceFor(activeRoute.route_id).content} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(activeRoute.route_id, 'primary', files)} onContentChange={files => updateEvidence(activeRoute.route_id, 'content', files)} />
-      ) : activeRoute?.route_id === 'KISA_SPAM' ? (
-        <KisaSpamDraftEditor route={activeRoute} draft={draftByRoute.get(activeRoute.route_id)} analysis={analysis} evidence={evidenceFor(activeRoute.route_id).primary} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(activeRoute.route_id, 'primary', files)} />
-      ) : activeRoute ? (
-        <RouteDraftEditor route={activeRoute} draft={draftByRoute.get(activeRoute.route_id)} />
-      ) : (
-        <div className={styles.warningText}>위에서 준비할 신고·상담 경로를 선택해주세요.</div>
-      )}
+      <div hidden={activeRoute?.route_id !== 'ECRM'}>
+        {ecrmRoute ? ecrmContent : null}
+      </div>
+      <div hidden={activeRoute?.route_id !== 'FINANCIAL_PAYMENT_STOP'}>
+        {financialPaymentStopRoute ? <FinancePaymentStopDraftEditor route={financialPaymentStopRoute} analysis={analysis} /> : null}
+      </div>
+      <div hidden={activeRoute?.route_id !== 'VOICE_PHISHING_1394'}>
+        {voicePhishing1394Route ? <VoicePhishing1394DraftEditor route={voicePhishing1394Route} analysis={analysis} /> : null}
+      </div>
+      <div hidden={activeRoute?.route_id !== 'KISA_PRIVACY'}>
+        {kisaPrivacyRoute ? <KisaPrivacyDraftEditor route={kisaPrivacyRoute} draft={draftByRoute.get(kisaPrivacyRoute.route_id)} analysis={analysis} evidence={evidenceFor(kisaPrivacyRoute.route_id).primary} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(kisaPrivacyRoute.route_id, 'primary', files)} /> : null}
+      </div>
+      <div hidden={activeRoute?.route_id !== 'KISA_SECURITY'}>
+        {kisaSecurityRoute ? <KisaSecurityDraftEditor route={kisaSecurityRoute} draft={draftByRoute.get(kisaSecurityRoute.route_id)} evidence={evidenceFor(kisaSecurityRoute.route_id).primary} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(kisaSecurityRoute.route_id, 'primary', files)} /> : null}
+      </div>
+      <div hidden={activeRoute?.route_id !== 'KISA_CALLER_ID_SPOOFING'}>
+        {kisaCallerIdRoute ? <KisaCallerIdDraftEditor route={kisaCallerIdRoute} draft={draftByRoute.get(kisaCallerIdRoute.route_id)} analysis={analysis} evidence={evidenceFor(kisaCallerIdRoute.route_id).primary} content={evidenceFor(kisaCallerIdRoute.route_id).content} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(kisaCallerIdRoute.route_id, 'primary', files)} onContentChange={files => updateEvidence(kisaCallerIdRoute.route_id, 'content', files)} /> : null}
+      </div>
+      <div hidden={activeRoute?.route_id !== 'KISA_SPAM'}>
+        {kisaSpamRoute ? <KisaSpamDraftEditor route={kisaSpamRoute} draft={draftByRoute.get(kisaSpamRoute.route_id)} analysis={analysis} evidence={evidenceFor(kisaSpamRoute.route_id).primary} initialFiles={initialEvidenceFiles} onEvidenceChange={files => updateEvidence(kisaSpamRoute.route_id, 'primary', files)} /> : null}
+      </div>
+      <div hidden={Boolean(activeRoute)}>
+        {!activeRoute && <div className={styles.warningText}>위에서 준비할 신고·상담 경로를 선택해주세요.</div>}
+      </div>
     </section>
   )
 }

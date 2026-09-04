@@ -7,11 +7,12 @@ import OCRReviewPanel from '../components/OCRReviewPanel'
 import { useOCRReview } from '../lib/use-ocr-review'
 import RegistrationPanel from '../components/RegistrationPanel'
 import RouteRegistrationPanel from '../components/RouteRegistrationPanel'
-import RoutingPanel from '../components/RoutingPanel'
 import { requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type RouteId, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
 import {
   ANALYSIS_FAILURE_GUIDANCE,
   getContactHref,
+  getDisplayedActionNumbers,
+  getRecommendedRouteIds,
   groupActionsByPriority,
 } from '../lib/action-plan'
 import {
@@ -1007,7 +1008,7 @@ function QuestionScreen({
       if (current.includes(optionId)) {
         return current.filter(id => id !== optionId)
       }
-      if (['none', 'unknown', 'no_payment', 'not_installed', 'not_applicable', 'free_description'].includes(optionId)) {
+      if (['none', 'unknown', 'no_payment', 'not_installed', 'free_description'].includes(optionId)) {
         return [optionId]
       }
       return [...current.filter(id => !['none', 'unknown', 'no_payment', 'not_installed', 'free_description'].includes(id)), optionId]
@@ -1623,6 +1624,8 @@ function ResultsScreen({
   const [selectedRouteIds, setSelectedRouteIds] = useState<Set<RouteId>>(new Set())
   const [registrationRouteId, setRegistrationRouteId] = useState<RouteId | null>(null)
   const resultState = getAnalysisResultState(analysisError)
+  const serverActions = analysis?.actions ?? []
+  const recommendedRouteIds = getRecommendedRouteIds(serverActions)
 
   useEffect(() => {
     const panel = activeView === 'registration' ? registrationPanelRef : analysisPanelRef
@@ -1634,10 +1637,12 @@ function ResultsScreen({
 
   useEffect(() => {
     const routes = analysis?.routing_analysis?.routes ?? []
-    const applicableRouteIds = routes.filter(route => route.applicable).map(route => route.route_id)
-    setSelectedRouteIds(new Set(applicableRouteIds))
-    setRegistrationRouteId(applicableRouteIds[0] ?? routes[0]?.route_id ?? null)
-  }, [analysis?.routing_analysis])
+    const availableRecommendedRouteIds = routes
+      .filter(route => recommendedRouteIds.includes(route.route_id))
+      .map(route => route.route_id)
+    setSelectedRouteIds(new Set(availableRecommendedRouteIds))
+    setRegistrationRouteId(availableRecommendedRouteIds[0] ?? null)
+  }, [analysis?.routing_analysis, analysis?.actions])
 
   const toggleAction = (actionId: string) => {
     setExpandedActionIds(current => {
@@ -1646,21 +1651,6 @@ function ResultsScreen({
       else next.add(actionId)
       return next
     })
-  }
-
-  const toggleRoute = (routeId: RouteId) => {
-    setSelectedRouteIds(current => {
-      const next = new Set(current)
-      if (next.has(routeId)) next.delete(routeId)
-      else next.add(routeId)
-      return next
-    })
-  }
-
-  const openRegistrationRoute = (routeId: RouteId) => {
-    setSelectedRouteIds(current => new Set(current).add(routeId))
-    setRegistrationRouteId(routeId)
-    setActiveView('registration')
   }
 
   const selectRegistrationRoute = (routeId: RouteId) => {
@@ -1746,12 +1736,13 @@ function ResultsScreen({
   })) ?? []
   const similarCaseDisplayState = getSimilarCaseDisplayState(similarCases.length)
 
-  const serverActions = analysis?.actions ?? []
   const actionGroups = groupActionsByPriority(serverActions)
   const primaryAction = actionGroups.primary
+  const secondaryActions = [...actionGroups.followUp, ...actionGroups.check]
+  const actionNumberMap = getDisplayedActionNumbers(serverActions)
 
   const actionNumber = (action: AnalysisAction) => (
-    serverActions.findIndex(item => item.action_id === action.action_id) + 1
+    actionNumberMap.get(action.action_id) ?? 0
   )
 
   const renderContact = (action: AnalysisAction, compact = false) => {
@@ -1760,6 +1751,9 @@ function ResultsScreen({
       const contacts = compact ? structuredContacts.slice(0, 1) : structuredContacts
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 10 }}>
+          <div style={{ color: '#334155', fontSize: 13, fontWeight: 700 }}>
+            공식 신고·상담 경로
+          </div>
           {contacts.map(contact => {
             const href = getContactHref(contact)
             const content = (
@@ -1787,18 +1781,23 @@ function ResultsScreen({
       )
     }
     return action.contact ? (
-      <div style={{ marginTop: 10, color: '#1B4FD8', fontSize: 14, fontWeight: 600 }}>
-        {action.contact}
+      <div style={{ marginTop: 10 }}>
+        <div style={{ color: '#334155', fontSize: 13, fontWeight: 700, marginBottom: 7 }}>
+          공식 신고·상담 경로
+        </div>
+        <div style={{ color: '#1B4FD8', fontSize: 14, fontWeight: 600 }}>
+          {action.contact}
+        </div>
       </div>
     ) : null
   }
 
-  const renderActionDetails = (action: AnalysisAction) => {
+  const renderActionDetails = (action: AnalysisAction, includeContact = true) => {
     const steps = action.steps ?? []
     const sources = action.sources ?? []
     return (
       <>
-        {renderContact(action)}
+        {includeContact && renderContact(action)}
         {steps.length > 0 && (
           <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #E2E8F0' }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>
@@ -1813,29 +1812,31 @@ function ResultsScreen({
             </ol>
           </div>
         )}
-        <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 8 }}>
-            공식 근거
-          </div>
-          {sources.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {sources.map(source => (
-                <div key={`${action.action_id}-${source.document_id}-${source.chunk_id}`}>
-                  <a href={source.source_url} target="_blank" rel="noreferrer" style={{ color: '#1B4FD8', fontSize: 13, lineHeight: 1.5, textDecoration: 'none' }}>
-                    {source.institution} · {source.title}
-                  </a>
-                  <div style={{ marginTop: 2, color: '#64748B', fontSize: 12, lineHeight: 1.45 }}>
-                    {source.description}
+        <details style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #E2E8F0' }}>
+          <summary style={{ color: '#334155', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+            공식 근거 보기
+          </summary>
+          <div style={{ marginTop: 10 }}>
+            {sources.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {sources.map(source => (
+                  <div key={`${action.action_id}-${source.document_id}-${source.chunk_id}`}>
+                    <a href={source.source_url} target="_blank" rel="noreferrer" style={{ color: '#1B4FD8', fontSize: 13, lineHeight: 1.5, textDecoration: 'none' }}>
+                      {source.institution} · {source.title}
+                    </a>
+                    <div style={{ marginTop: 2, color: '#64748B', fontSize: 12, lineHeight: 1.45 }}>
+                      {source.description}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p style={{ margin: 0, color: '#64748B', fontSize: 13, lineHeight: 1.5 }}>
-              공식 근거 링크를 불러오지 못했어요
-            </p>
-          )}
-        </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ margin: 0, color: '#64748B', fontSize: 13, lineHeight: 1.5 }}>
+                공식 근거 링크를 불러오지 못했어요
+              </p>
+            )}
+          </div>
+        </details>
       </>
     )
   }
@@ -1962,7 +1963,7 @@ function ResultsScreen({
           {similarCaseDisplayState === 'empty' ? (
             <div style={{ padding: '20px 22px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, color: '#475569', lineHeight: 1.65 }}>
               <strong style={{ display: 'block', color: '#334155', marginBottom: 6 }}>유사한 피해 사례를 찾지 못했어요</strong>
-              입력한 정보와 충분히 가까운 공식 사례가 없어요. 그래도 피해가 의심되면 아래 대응 방안을 확인해주세요.
+              입력한 정보와 충분히 가까운 공식 사례가 없어요.
             </div>
           ) : (
             <div style={{
@@ -2091,14 +2092,12 @@ function ResultsScreen({
             아래 순서대로 추가 피해를 막고 필요한 기관에 확인하세요.
           </p>
           {primaryAction && (
-            <div key={primaryAction.action_id} style={{ display: 'flex', gap: 16, padding: '22px 24px', marginBottom: 20, backgroundColor: '#FFFFFF', border: `1.5px solid ${level === 'urgent' && primaryAction.priority === 'now' ? '#FCA5A5' : '#BFDBFE'}`, borderRadius: 14, alignItems: 'flex-start' }}>
+            <div style={{ marginBottom: 24 }}>
+              <div key={primaryAction.action_id} style={{ display: 'flex', gap: 16, padding: '22px 24px', backgroundColor: '#FFFFFF', border: `1.5px solid ${level === 'urgent' && primaryAction.priority === 'now' ? '#FCA5A5' : '#BFDBFE'}`, borderRadius: 14, alignItems: 'flex-start' }}>
               <div style={{ width: 36, height: 36, borderRadius: '50%', backgroundColor: level === 'urgent' && primaryAction.priority === 'now' ? '#EF4444' : '#1B4FD8', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, fontWeight: 800, flexShrink: 0 }}>
                 1
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ marginBottom: 6, color: level === 'urgent' ? '#991B1B' : '#1B4FD8', fontSize: 13, fontWeight: 800 }}>
-                  가장 먼저
-                </div>
                 <div style={{ fontSize: 18, fontWeight: 800, color: '#0F1923', marginBottom: 6 }}>
                   {primaryAction.title}
                 </div>
@@ -2108,48 +2107,14 @@ function ResultsScreen({
                 {renderActionDetails(primaryAction)}
               </div>
             </div>
-          )}
-
-          {actionGroups.followUp.length > 0 && (
-            <div style={{ marginTop: 20 }}>
-              <h4 style={{ margin: '0 0 10px', color: '#334155', fontSize: 16, fontWeight: 800 }}>바로 이어서</h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {actionGroups.followUp.map(action => (
-                  <div key={action.action_id} style={{ padding: '18px 20px', backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12 }}>
-                    <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                      <div style={{ width: 30, height: 30, borderRadius: '50%', backgroundColor: '#EEF3FF', color: '#1B4FD8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800, flexShrink: 0 }}>
-                        {actionNumber(action)}
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 16, fontWeight: 750, color: '#0F1923', marginBottom: 4 }}>{action.title}</div>
-                        <div style={{ fontSize: 14, color: '#64748B', lineHeight: 1.55 }}>{action.description}</div>
-                        {renderContact(action, true)}
-                        <button
-                          type="button"
-                          aria-expanded={expandedActionIds.has(action.action_id)}
-                          aria-controls={`action-details-${action.action_id}`}
-                          onClick={() => toggleAction(action.action_id)}
-                          style={{ marginTop: 12, padding: 0, border: 'none', backgroundColor: 'transparent', color: '#1B4FD8', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
-                        >
-                          {expandedActionIds.has(action.action_id) ? '접기' : '구체적으로 보기'}
-                        </button>
-                        <div id={`action-details-${action.action_id}`} hidden={!expandedActionIds.has(action.action_id)}>
-                          {renderActionDetails(action)}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
           )}
 
-          {actionGroups.check.length > 0 && (
-            <div style={{ marginTop: 24 }}>
-              <h4 style={{ margin: '0 0 10px', color: '#334155', fontSize: 16, fontWeight: 800 }}>확인·준비</h4>
+          {secondaryActions.length > 0 && (
+            <div style={{ marginTop: 4 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {actionGroups.check.map(action => (
-                  <div key={action.action_id} style={{ padding: '18px 20px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12 }}>
+                {secondaryActions.map(action => (
+                  <div key={action.action_id} style={{ padding: '18px 20px', backgroundColor: action.priority === 'check' ? '#F8FAFC' : '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12 }}>
                     <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                       <div style={{ width: 30, height: 30, borderRadius: '50%', backgroundColor: '#E2E8F0', color: '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 800, flexShrink: 0 }}>
                         {actionNumber(action)}
@@ -2157,7 +2122,7 @@ function ResultsScreen({
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 16, fontWeight: 750, color: '#0F1923', marginBottom: 4 }}>{action.title}</div>
                         <div style={{ fontSize: 14, color: '#64748B', lineHeight: 1.55 }}>{action.description}</div>
-                        {renderContact(action, true)}
+                        {renderContact(action)}
                         <button
                           type="button"
                           aria-expanded={expandedActionIds.has(action.action_id)}
@@ -2168,7 +2133,7 @@ function ResultsScreen({
                           {expandedActionIds.has(action.action_id) ? '접기' : '구체적으로 보기'}
                         </button>
                         <div id={`action-details-${action.action_id}`} hidden={!expandedActionIds.has(action.action_id)}>
-                          {renderActionDetails(action)}
+                          {renderActionDetails(action, false)}
                         </div>
                       </div>
                     </div>
@@ -2177,19 +2142,8 @@ function ResultsScreen({
               </div>
             </div>
           )}
-        </section>
 
-        {analysis?.routing_analysis && (
-          <div style={{ order: RESULT_SECTION_ORDER.routing }}>
-            <RoutingPanel
-              routing={analysis.routing_analysis}
-              drafts={analysis.route_drafts ?? []}
-              selectedRouteIds={selectedRouteIds}
-              onToggleRoute={toggleRoute}
-              onOpenRegistration={openRegistrationRoute}
-            />
-          </div>
-        )}
+        </section>
 
         {/* Disclaimer */}
         <div style={{
@@ -2281,6 +2235,7 @@ function ResultsScreen({
                 analysis={analysis}
                 routing={analysis.routing_analysis}
                 drafts={analysis.route_drafts ?? []}
+                recommendedRouteIds={new Set(recommendedRouteIds)}
                 selectedRouteIds={selectedRouteIds}
                 activeRouteId={registrationRouteId}
                 onSelectRoute={selectRegistrationRoute}
@@ -2325,7 +2280,6 @@ const sectionTitle: CSSProperties = {
 const RESULT_SECTION_ORDER = {
   summary: 1,
   response: 2,
-  routing: 2.5,
   externalLookup: 3,
   similarCases: 4,
   signals: 5,

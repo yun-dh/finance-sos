@@ -1,4 +1,4 @@
-import type { ActionContact, AnalysisAction } from './api.ts'
+import type { ActionContact, AnalysisAction, RouteId } from './api.ts'
 
 export interface ActionGroups {
   primary: AnalysisAction | null
@@ -16,6 +16,41 @@ export function groupActionsByPriority(actions: AnalysisAction[]): ActionGroups 
     followUp: actions.slice(1).filter(action => action.priority !== 'check'),
     check: actions.slice(1).filter(action => action.priority === 'check'),
   }
+}
+
+export function getDisplayedActionNumbers(actions: AnalysisAction[]): Map<string, number> {
+  const groups = groupActionsByPriority(actions)
+  const displayedActions = [
+    ...(groups.primary ? [groups.primary] : []),
+    ...groups.followUp,
+    ...groups.check,
+  ]
+
+  return new Map(
+    displayedActions.map((action, index) => [action.action_id, index + 1]),
+  )
+}
+
+const ACTION_CONTACT_ROUTE_MAP: Partial<Record<string, RouteId>> = {
+  transaction_financial_company: 'FINANCIAL_PAYMENT_STOP',
+  integrated_1394: 'VOICE_PHISHING_1394',
+  ecrm: 'ECRM',
+  kisa_118: 'KISA_SECURITY',
+}
+
+export function getRecommendedActionContacts(actions: AnalysisAction[]): ActionContact[] {
+  const seen = new Set<string>()
+  return actions.flatMap(action => action.contacts ?? []).filter(contact => {
+    if (seen.has(contact.contact_id)) return false
+    seen.add(contact.contact_id)
+    return true
+  })
+}
+
+export function getRecommendedRouteIds(actions: AnalysisAction[]): RouteId[] {
+  return getRecommendedActionContacts(actions)
+    .map(contact => ACTION_CONTACT_ROUTE_MAP[contact.contact_id])
+    .filter((routeId): routeId is RouteId => Boolean(routeId))
 }
 
 export function getContactHref(contact: ActionContact): string | null {

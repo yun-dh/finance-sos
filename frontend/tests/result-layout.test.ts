@@ -35,9 +35,25 @@ test('대응 카드는 안정 ID와 접근성 상태를 사용한다', () => {
   assert.match(source, /key=\{action\.action_id\}/)
   assert.match(source, /aria-expanded=\{expandedActionIds\.has\(action\.action_id\)\}/)
   assert.match(source, /aria-controls=\{`action-details-\$\{action\.action_id\}`\}/)
-  assert.match(source, /가장 먼저/)
-  assert.match(source, /바로 이어서/)
-  assert.match(source, /확인·준비/)
+  assert.doesNotMatch(source, /신고·상담이 필요할 때/)
+  assert.match(source, /공식 신고·상담 경로/)
+  assert.match(source, /actionNumber\(action\)/)
+  assert.doesNotMatch(source, /먼저 해야 할 일: 추가 피해 차단/)
+  assert.doesNotMatch(source, /대응 순서/)
+})
+
+test('유사 사례가 없을 때 별도의 대응 방안 안내를 덧붙이지 않는다', () => {
+  const source = readFileSync(resolve(process.cwd(), 'app/page.tsx'), 'utf8')
+
+  assert.match(source, /입력한 정보와 충분히 가까운 공식 사례가 없어요\./)
+  assert.doesNotMatch(source, /그래도 피해가 의심되면 아래 대응 방안을 확인해주세요\./)
+})
+
+test('공식 근거는 기본으로 접힌 접근 가능한 토글 안에 표시한다', () => {
+  const source = readFileSync(resolve(process.cwd(), 'app/page.tsx'), 'utf8')
+
+  assert.match(source, /<details[\s\S]*<summary[^>]*>\s*공식 근거 보기\s*<\/summary>/)
+  assert.match(source, /공식 근거 링크를 불러오지 못했어요/)
 })
 
 test('분석 오류 화면은 공통 안전 안내임을 명시한다', () => {
