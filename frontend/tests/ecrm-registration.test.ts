@@ -6,6 +6,14 @@ const panelSource = readFileSync(
   new URL('../components/RegistrationPanel.tsx', import.meta.url),
   'utf8',
 )
+const ecrmFileSource = readFileSync(
+  new URL('../lib/ecrm-draft-files.ts', import.meta.url),
+  'utf8',
+)
+const resultsDashboardSource = readFileSync(
+  new URL('../app/design-preview/ResultsDashboard.tsx', import.meta.url),
+  'utf8',
+)
 
 test('민간 더치트 안내를 제거하고 경찰민원24 신고이력 조회로 대체한다', () => {
   assert.doesNotMatch(panelSource, /더치트|THECHEAT/)
@@ -37,7 +45,16 @@ test('ECRM 준비물·기타 첨부·방문 절차를 명확히 안내한다', (
   assert.match(panelSource, /ECRM 첨부용 JPG 다운로드/)
   assert.match(panelSource, /보관·출력용 PDF 다운로드/)
   assert.match(panelSource, /PDF는 ECRM에 첨부하지 마세요/)
-  assert.match(panelSource, /import\('pdf-lib'\)/)
+  assert.match(ecrmFileSource, /import\('pdf-lib'\)/)
+})
+
+test('새 신고 도우미는 기관별 준비자료와 ECRM JPG 생성을 제공한다', () => {
+  assert.match(resultsDashboardSource, /ROUTE_PREPARATION/)
+  assert.match(resultsDashboardSource, /이 기관 신고에 필요한 자료/)
+  assert.match(resultsDashboardSource, /ECRM 증거자료 JPG 만들기/)
+  assert.match(resultsDashboardSource, /createEcrmDraftImages/)
+  assert.match(resultsDashboardSource, /③ 기타 첨부/)
+  assert.match(resultsDashboardSource, /상세 작성 · 기관 신고 ↗/)
 })
 
 test('전화번호는 OCR 후보 불러오기와 직접 입력을 구분한다', () => {
