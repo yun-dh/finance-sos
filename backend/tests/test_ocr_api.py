@@ -54,6 +54,7 @@ def test_mask_sensitive_data_replaces_phone_and_account_number() -> None:
         "01012345678",
         "07044992858",
         "0222692808",
+        "+82 10-1234-5678",
     ],
 )
 def test_mask_sensitive_data_replaces_supported_domestic_phone_formats(
@@ -63,6 +64,14 @@ def test_mask_sensitive_data_replaces_supported_domestic_phone_formats(
 
     assert phone_number not in result
     assert result.count("[전화번호]") == 1
+
+
+def test_mask_sensitive_data_handles_ocr_spacing_and_line_breaks() -> None:
+    result = mask_sensitive_data("발신번호 0 1 0\n1 2 3 4\n5 6 7 8 및 0507-1234-5678")
+
+    assert "010" not in result
+    assert "0507-1234-5678" not in result
+    assert result.count("[전화번호]") == 2
 
 
 def test_mask_sensitive_data_preserves_non_phone_numbers() -> None:
@@ -230,6 +239,9 @@ def test_review_restores_local_identifiers_after_masked_luna_request(monkeypatch
     def handler(request):
         payload = json.loads(request.content)
         masked = payload["input"][1]["content"]
+        system_prompt = payload["input"][0]["content"]
+        assert "context-appropriate Korean sentences" in system_prompt
+        assert "do not merge separate occurrences" in system_prompt
         assert "010-1234-5678" not in masked
         assert "070-1234-5678" not in masked
         assert "110-123-456789" not in masked

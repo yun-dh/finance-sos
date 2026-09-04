@@ -13,6 +13,8 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 
+from app.services.phone_numbers import PHONE_PATTERN
+
 
 TRANSFER_TERMS = (
     "송금",
@@ -153,9 +155,6 @@ BUSINESS_MARKERS = (
     "지점",
 )
 
-PHONE_PATTERN = re.compile(
-    r"(?<!\d)(?:01[016789]|070|02|0(?:3[1-3]|4[1-4]|5[1-5]|6[1-4]))[- .]?\d{3,4}[- .]?\d{4}(?!\d)"
-)
 ACCOUNT_PATTERN = re.compile(r"(?<!\d)\d{2,6}(?:[- ]\d{2,8}){1,3}(?!\d)")
 COMPACT_ACCOUNT_PATTERN = re.compile(r"(?<!\d)\d{8,16}(?!\d)")
 AMOUNT_PATTERN = re.compile(r"(?<!\d)(?:₩\s*)?\d{1,3}(?:,\d{3})+\s*원?|(?<!\d)\d{1,9}\s*원(?!\w)")

@@ -1,0 +1,35 @@
+.logo {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: #fff;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.logo--kb { background: #6b3f24; }
+.logo--shinhan { background: #2b62d8; }
+.logo--woori { background: #1683d8; }
+.logo--hana { background: #0a8f72; }
+.logo--nh { background: #2d9a46; }
+.logo--ibk { background: #1474bd; }
+.logo--sc { background: #1673b8; }
+.logo--citi { background: #1474c4; }
+.logo--kbank { background: #6025c7; }
+.logo--kakao { color: #3d2c00; background: #ffe100; }
+.logo--toss { background: #2166f3; }
+.logo--mg { background: #1c8f57; }
+.logo--cu { background: #ee6f21; }
+.logo--suhyup { background: #0e84bd; }
+.logo--bnk { background: #e05835; }
+.logo--im { background: #0f5ca8; }
+.logo--regional { background: #59677d; }
+.logo--post { background: #ed9d00; }
+.logo--savings { background: #44536e; }
+.logo--fallback { color: #1e3a8a; background: #dbeafe; }

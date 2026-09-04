@@ -307,15 +307,44 @@ def _validated_selection(raw: object, atoms: list[FactAtom]) -> dict[str, list[s
     return selected
 
 
+def _compact_outline_lines(lines: list[str]) -> list[str]:
+    """Deduplicate facts and combine repeated ``label: value`` lines.
+
+    A multi-select answer such as exposed information creates one fact atom per
+    selected value. Rendering those atoms with the same label on separate lines
+    is noisy and makes the report look duplicated, so values are grouped while
+    their original order is retained.
+    """
+
+    unique_lines = list(dict.fromkeys(line.strip() for line in lines if line.strip()))
+    rendered: list[str] = []
+    grouped_indexes: dict[str, int] = {}
+    for line in unique_lines:
+        label, separator, value = line.partition(":")
+        normalized_label = label.strip()
+        normalized_value = value.strip()
+        if separator and normalized_label and normalized_value and len(normalized_label) <= 40:
+            index = grouped_indexes.get(normalized_label)
+            if index is not None:
+                existing_label, _, existing_value = rendered[index].partition(":")
+                values = [item.strip() for item in existing_value.split(" · ") if item.strip()]
+                if normalized_value not in values:
+                    rendered[index] = f"{existing_label}: {' · '.join([*values, normalized_value])}"
+                continue
+            grouped_indexes[normalized_label] = len(rendered)
+        rendered.append(line)
+    return rendered
+
+
 def _render_sections(selection: dict[str, list[str]], atoms: list[FactAtom]) -> DamageReportDraftSections:
     by_id = {atom.id: atom for atom in atoms}
     rendered = {
         section: "\n".join(
-            dict.fromkeys(
+            _compact_outline_lines([
                 by_id[atom_id].output_text
                 for atom_id in selection.get(section, [])
                 if atom_id in by_id and by_id[atom_id].output_text
-            )
+            ])
         )
         for section in SECTION_NAMES
     }

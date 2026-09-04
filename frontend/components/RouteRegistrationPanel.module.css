@@ -320,6 +320,27 @@
 
 .choiceButton[aria-pressed='true'] small { color: #1d4ed8; }
 
+.bankChoiceLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.selectedBank {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  color: #1e3a8a;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.selectedBank strong { margin-left: 3px; color: #12348f; }
+
 .fieldGroup { margin-top: 15px; }
 .fieldGroup legend { padding: 0; }
 .fieldGroup legend + .fieldHint { margin-top: -1px; }
@@ -358,9 +379,70 @@
   margin-top: 15px;
 }
 
+.amountInputGroup {
+  display: grid;
+  grid-template-columns: minmax(132px, 0.38fr) minmax(0, 1fr);
+  gap: 7px;
+}
+
+.amountInputGroup select,
+.amountInputGroup input {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 11px;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.amountPreview {
+  min-height: 18px;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 800;
+}
+
 .narrativeField { display: grid; gap: 6px; margin-top: 15px; }
 .narrativeField > span { color: #334155; font-size: 13px; font-weight: 800; }
 .specialActions { margin-top: 18px; }
+
+.confirmedOutline {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 15px 16px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+}
+
+.confirmedOutlineHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.confirmedOutline strong { color: #166534; font-size: 15px; }
+.confirmedOutline p { margin: 4px 0 0; color: #475569; font-size: 12px; line-height: 1.55; }
+.confirmedOutline textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 88px;
+  padding: 10px 12px;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #86efac;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+}
 
 .evidenceGuidance {
   margin: 18px 0 8px;
@@ -513,6 +595,7 @@
   .twoColumnFields { grid-template-columns: 1fr; }
   .choiceGrid { grid-template-columns: 1fr; }
   .contactAction { width: 100%; }
+  .amountInputGroup { grid-template-columns: 1fr; }
   .evidencePickerActions { width: 100%; }
   .uploadButton,
   .evidencePickerActions .secondaryAction { flex: 1; }

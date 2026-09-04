@@ -8,6 +8,7 @@ from io import BytesIO
 from typing import Any, Callable
 
 from PIL import Image, UnidentifiedImageError
+from app.services.phone_numbers import PHONE_PATTERN, normalize_phone_number
 
 
 class OCRUnavailableError(RuntimeError):
@@ -18,16 +19,6 @@ class InvalidImageError(ValueError):
     """Raised when an uploaded file is not a readable image."""
 
 
-PHONE_PATTERN = re.compile(
-    r"(?<!\d)(?:"
-    r"01[016789][- ]?\d{3,4}[- ]?\d{4}"
-    r"|070[- ]?\d{4}[- ]?\d{4}"
-    r"|02[- ]?\d{3,4}[- ]?\d{4}"
-    r"|0(?:3[1-3]|4[1-4]|5[1-5]|6[1-4])[- ]?\d{3,4}[- ]?\d{4}"
-    r"|050[2-8][- ]?\d{3,4}[- ]?\d{4}"
-    r"|(?:060|080)[- ]?\d{3,4}[- ]?\d{4}"
-    r")(?!\d)"
-)
 RESIDENT_ID_PATTERN = re.compile(r"(?<!\d)\d{6}[- ]?[1-4]\d{6}(?!\d)")
 CARD_PATTERN = re.compile(r"(?<!\d)(?:\d{4}[- ]?){3}\d{4}(?!\d)")
 ACCOUNT_PATTERN = re.compile(r"(?<!\d)\d{2,4}[- ]\d{2,6}[- ]\d{2,8}(?!\d)")
@@ -57,12 +48,16 @@ def _mask_account_number(match: re.Match[str]) -> str:
     return "[계좌번호]"
 
 
+def _mask_phone_number(match: re.Match[str]) -> str:
+    return "[전화번호]" if normalize_phone_number(match.group(0)) else match.group(0)
+
+
 def mask_sensitive_data(text: str) -> str:
     """Remove common personal and financial identifiers before reuse by analysis."""
 
     masked = RESIDENT_ID_PATTERN.sub("[주민등록번호]", text)
     masked = CARD_PATTERN.sub("[카드번호]", masked)
-    masked = PHONE_PATTERN.sub("[전화번호]", masked)
+    masked = PHONE_PATTERN.sub(_mask_phone_number, masked)
     masked = ACCOUNT_PATTERN.sub(_mask_account_number, masked)
     return EMAIL_PATTERN.sub("[이메일]", masked)
 

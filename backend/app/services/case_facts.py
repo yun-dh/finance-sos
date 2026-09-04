@@ -26,6 +26,7 @@ from app.schemas import (
 )
 from app.services.evidence_parser import ParsedTransferCandidate, parse_transfer_candidates
 from app.services.ocr import mask_sensitive_data
+from app.services.phone_numbers import PHONE_PATTERN
 
 
 @dataclass(frozen=True)
@@ -35,9 +36,6 @@ class RawEvidence:
     text: str
 
 
-PHONE_PATTERN = re.compile(
-    r"(?<!\d)(?:01[016789]|070|02|0(?:3[1-3]|4[1-4]|5[1-5]|6[1-4]))[- .]?\d{3,4}[- .]?\d{4}(?!\d)"
-)
 URL_PATTERN = re.compile(r"https?://[^\s<>\]\[()]+", re.IGNORECASE)
 DATE_PATTERN = re.compile(
     r"20\d{2}\s*[년./-]\s*\d{1,2}\s*[월./-]\s*\d{1,2}(?:\s*(?:오전|오후)?\s*\d{1,2}\s*(?:시|:)\s*\d{2}\s*분?)?"

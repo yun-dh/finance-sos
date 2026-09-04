@@ -61,6 +61,8 @@ test('금융회사와 1394 경로가 계단식 사용자 선택 화면을 제공
   assert.match(registrationPanelSource, /수취인 이름을 선택해주세요/)
   assert.match(registrationPanelSource, /어떤 방식으로 접촉했나요/)
   assert.match(registrationPanelSource, /의심 전화번호를 선택해주세요/)
+  assert.match(registrationPanelSource, /BankLogo/)
+  assert.match(registrationPanelSource, /송금 금액 통화/)
 })
 
 test('KISA 신고 화면은 선택형 날짜·하위 항목·이미지 미리보기 입력을 제공한다', () => {
@@ -70,5 +72,6 @@ test('KISA 신고 화면은 선택형 날짜·하위 항목·이미지 미리보
   assert.match(registrationPanelSource, /KisaSpamDraftEditor/)
   assert.match(registrationPanelSource, /type="datetime-local"/)
   assert.match(registrationPanelSource, /기존 OCR 사진 다시 사용/)
+  assert.match(registrationPanelSource, /ConfirmedOutlineDraft/)
   assert.match(registrationStylesSource, /object-fit: contain/)
 })
