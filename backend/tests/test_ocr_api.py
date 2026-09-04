@@ -1,5 +1,6 @@
 import io
 import json
+import os
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,7 +9,7 @@ from PIL import Image
 from app import main
 from app.schemas import ExternalLookup
 from app.services import analysis as analysis_service
-from app.services.ocr import mask_sensitive_data
+from app.services.ocr import _configure_ocr_cache, mask_sensitive_data
 
 
 client = TestClient(main.app)
@@ -19,6 +20,36 @@ def png_bytes() -> bytes:
     output = io.BytesIO()
     image.save(output, format="PNG")
     return output.getvalue()
+
+
+def test_ocr_cache_uses_configured_persistent_directory(monkeypatch, tmp_path) -> None:
+    cache_dir = tmp_path / "ocr-cache"
+    monkeypatch.delenv("PADDLE_PDX_CACHE_HOME", raising=False)
+    monkeypatch.setenv("FINANCE_SOS_OCR_CACHE_DIR", str(cache_dir))
+
+    configured = _configure_ocr_cache()
+
+    assert configured == cache_dir
+    assert cache_dir.is_dir()
+    assert os.environ["PADDLE_PDX_CACHE_HOME"] == str(cache_dir)
+    assert os.environ["MPLCONFIGDIR"] == str(cache_dir.parent / "finance-sos-matplotlib")
+
+
+def test_ocr_cache_removes_empty_model_directories(monkeypatch, tmp_path) -> None:
+    cache_dir = tmp_path / "ocr-cache"
+    models_dir = cache_dir / "official_models"
+    empty_detection_dir = models_dir / "PP-OCRv5_mobile_det_onnx"
+    empty_detection_dir.joinpath(".cache").mkdir(parents=True)
+    valid_recognition_dir = models_dir / "korean_PP-OCRv5_mobile_rec_onnx"
+    valid_recognition_dir.mkdir(parents=True)
+    valid_recognition_dir.joinpath("inference.onnx").write_bytes(b"model")
+    monkeypatch.delenv("PADDLE_PDX_CACHE_HOME", raising=False)
+    monkeypatch.setenv("FINANCE_SOS_OCR_CACHE_DIR", str(cache_dir))
+
+    _configure_ocr_cache()
+
+    assert not empty_detection_dir.exists()
+    assert valid_recognition_dir.exists()
 
 
 class FakeOCRService:

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-import re
 import os
-import tempfile
+import re
+import shutil
 from collections.abc import Mapping
 from io import BytesIO
+from pathlib import Path
 from typing import Any, Callable
 
 from PIL import Image, UnidentifiedImageError
@@ -33,6 +34,10 @@ CARD_PATTERN = re.compile(r"(?<!\d)(?:\d{4}[- ]?){3}\d{4}(?!\d)")
 ACCOUNT_PATTERN = re.compile(r"(?<!\d)\d{2,4}[- ]\d{2,6}[- ]\d{2,8}(?!\d)")
 EMAIL_PATTERN = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?![\w.-])")
 OFFICIAL_SHORT_CONTACTS = {"112", "118", "1332", "1394"}
+OCR_MODEL_DIRECTORIES = (
+    "PP-OCRv5_mobile_det_onnx",
+    "korean_PP-OCRv5_mobile_rec_onnx",
+)
 
 
 def _mask_account_number(match: re.Match[str]) -> str:
@@ -87,15 +92,43 @@ def _texts_from_pipeline_result(results: Any) -> list[str]:
     return texts
 
 
+def _configure_ocr_cache() -> Path:
+    """Configure a persistent, optionally overridable local model cache."""
+
+    configured_cache = os.environ.get("FINANCE_SOS_OCR_CACHE_DIR", "").strip()
+    if configured_cache:
+        cache_home = Path(configured_cache).expanduser()
+        os.environ["PADDLE_PDX_CACHE_HOME"] = str(cache_home)
+    else:
+        existing_cache = os.environ.get("PADDLE_PDX_CACHE_HOME", "").strip()
+        cache_home = (
+            Path(existing_cache).expanduser()
+            if existing_cache
+            else Path.home() / ".cache" / "finance-sos-paddlex"
+        )
+        os.environ.setdefault("PADDLE_PDX_CACHE_HOME", str(cache_home))
+
+    cache_home.mkdir(parents=True, exist_ok=True)
+    matplotlib_cache = os.environ.get("MPLCONFIGDIR", "").strip()
+    matplotlib_home = (
+        Path(matplotlib_cache).expanduser()
+        if matplotlib_cache
+        else cache_home.parent / "finance-sos-matplotlib"
+    )
+    matplotlib_home.mkdir(parents=True, exist_ok=True)
+    os.environ["MPLCONFIGDIR"] = str(matplotlib_home)
+
+    official_models = cache_home / "official_models"
+    for model_directory in OCR_MODEL_DIRECTORIES:
+        path = official_models / model_directory
+        if path.is_dir() and not any(candidate.is_file() for candidate in path.rglob("*")):
+            shutil.rmtree(path)
+
+    return cache_home
+
+
 def _create_local_pipeline() -> Any:
-    os.environ.setdefault(
-        "PADDLE_PDX_CACHE_HOME",
-        os.path.join(tempfile.gettempdir(), "finance-sos-paddlex"),
-    )
-    os.environ.setdefault(
-        "MPLCONFIGDIR",
-        os.path.join(tempfile.gettempdir(), "finance-sos-matplotlib"),
-    )
+    _configure_ocr_cache()
     try:
         import numpy as np
         from paddleocr import PaddleOCR
