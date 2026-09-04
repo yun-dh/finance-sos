@@ -6,14 +6,24 @@ import styles from './design-preview.module.css'
 type Tab = 'summary' | 'actions' | 'report'
 
 const actions = [
-  { title: '거래 금융회사에 즉시 연락하세요', detail: '송금·결제가 있었다면 지급정지 가능 여부를 먼저 확인하세요.', tone: 'urgent' },
-  { title: '상대방과의 연락을 멈추세요', detail: '추가 송금, 앱 설치, 인증번호 전달을 요구받아도 응하지 마세요.', tone: 'normal' },
-  { title: '증거를 보관하세요', detail: '대화 화면, 전화번호, 계좌번호, URL, 이체 내역을 캡처해 두세요.', tone: 'normal' },
+  { title: '거래 금융회사에 즉시 연락하세요', detail: '송금·결제가 있었다면 지급정지 가능 여부를 먼저 확인하세요.' },
+  { title: '상대방과의 연락을 멈추세요', detail: '추가 송금, 앱 설치, 인증번호 전달을 요구받아도 응하지 마세요.' },
+  { title: '증거를 보관하세요', detail: '대화 화면, 전화번호, 계좌번호, URL, 이체 내역을 캡처해 두세요.' },
 ]
+
+const sampleDraftFields = {
+  '피해 일시': '2026-09-04 14:20',
+  '피해 금액': '1,400,000원',
+  '피해 장소·경로': '전화 · 상대방이 안내한 웹페이지',
+  '상대방 정보': '검찰 사칭 · 010-1234-5678',
+  '피해 내역': '범죄 연루를 이유로 안전계좌 이체와 인증번호 전달을 요구받음',
+}
 
 export default function DesignPreviewPage() {
   const [tab, setTab] = useState<Tab>('summary')
   const [checked, setChecked] = useState<string[]>([])
+  const [prepared, setPrepared] = useState<string[]>([])
+  const [draftFields, setDraftFields] = useState(sampleDraftFields)
 
   const toggleCheck = (title: string) => {
     setChecked(current => current.includes(title) ? current.filter(item => item !== title) : [...current, title])
@@ -48,22 +58,22 @@ export default function DesignPreviewPage() {
 
       <nav className={styles.tabs} aria-label="결과 보기">
         <button className={tab === 'summary' ? styles.activeTab : ''} onClick={() => setTab('summary')} type="button">한눈에 보기</button>
-        <button className={tab === 'actions' ? styles.activeTab : ''} onClick={() => setTab('actions')} type="button">지금 할 일 <b>3</b></button>
+        <button className={tab === 'actions' ? styles.activeTab : ''} onClick={() => setTab('actions')} type="button">대응 방안 <b>3</b></button>
         <button className={tab === 'report' ? styles.activeTab : ''} onClick={() => setTab('report')} type="button">신고 도우미</button>
       </nav>
 
       {tab === 'summary' && (
         <div className={styles.grid}>
           <section className={`${styles.panel} ${styles.actionPanel}`}>
-            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>01 · PRIORITY ACTIONS</span><h2>가장 먼저 할 일</h2></div><span className={styles.timeBadge}>지금 바로</span></div>
+            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>01 · RESPONSE PLAN</span><h2>대응 방안</h2></div><span className={styles.timeBadge}>순서대로</span></div>
             <div className={styles.actionList}>
               {actions.map((action, index) => <button key={action.title} type="button" className={styles.actionRow} onClick={() => toggleCheck(action.title)}>
-                <span className={`${styles.number} ${action.tone === 'urgent' ? styles.urgentNumber : ''}`}>{checked.includes(action.title) ? '✓' : `0${index + 1}`}</span>
+                <span className={`${styles.number} ${checked.includes(action.title) ? styles.completedNumber : index === actions.findIndex(item => !checked.includes(item.title)) ? styles.currentNumber : ''}`}>{checked.includes(action.title) ? '✓' : `0${index + 1}`}</span>
                 <span className={styles.actionText}><strong className={checked.includes(action.title) ? styles.done : ''}>{action.title}</strong><small>{action.detail}</small></span>
                 <span className={styles.chevron}>›</span>
               </button>)}
             </div>
-            <p className={styles.panelHint}>완료한 항목을 눌러 체크해 보세요.</p>
+            <p className={styles.panelHint}>완료한 항목을 누르면 다음 단계가 주황색으로 표시돼요.</p>
           </section>
 
           <section className={`${styles.panel} ${styles.signalPanel}`}>
@@ -84,9 +94,9 @@ export default function DesignPreviewPage() {
         </div>
       )}
 
-      {tab === 'actions' && <section className={`${styles.panel} ${styles.fullPanel}`}><div className={styles.panelHeading}><div><span className={styles.sectionKicker}>PRIORITY ACTIONS</span><h2>대응 체크리스트</h2></div><span className={styles.timeBadge}>{checked.length} / 3 완료</span></div><div className={styles.actionList}>{actions.map((action, index) => <button key={action.title} type="button" className={styles.actionRow} onClick={() => toggleCheck(action.title)}><span className={`${styles.number} ${action.tone === 'urgent' ? styles.urgentNumber : ''}`}>{checked.includes(action.title) ? '✓' : `0${index + 1}`}</span><span className={styles.actionText}><strong className={checked.includes(action.title) ? styles.done : ''}>{action.title}</strong><small>{action.detail}</small></span><span className={styles.chevron}>›</span></button>)}</div><div className={styles.disclaimer}>피해가 발생했다면 서비스 결과를 기다리지 말고 거래 금융회사와 경찰에 바로 연락하세요.</div></section>}
+      {tab === 'actions' && <section className={`${styles.panel} ${styles.fullPanel}`}><div className={styles.panelHeading}><div><span className={styles.sectionKicker}>RESPONSE PLAN</span><h2>대응 방안</h2></div><span className={styles.timeBadge}>{checked.length} / 3 완료</span></div><div className={styles.actionList}>{actions.map((action, index) => <button key={action.title} type="button" className={styles.actionRow} onClick={() => toggleCheck(action.title)}><span className={`${styles.number} ${checked.includes(action.title) ? styles.completedNumber : index === actions.findIndex(item => !checked.includes(item.title)) ? styles.currentNumber : ''}`}>{checked.includes(action.title) ? '✓' : `0${index + 1}`}</span><span className={styles.actionText}><strong className={checked.includes(action.title) ? styles.done : ''}>{action.title}</strong><small>{action.detail}</small></span><span className={styles.chevron}>›</span></button>)}</div><div className={styles.preparationBox}><div><span className={styles.sectionKicker}>NEXT · REPORT PREPARATION</span><h3>준비물을 확인한 후 신고 도우미로 이동하세요</h3><p>필요한 자료를 준비하면 기관별 신고 초안을 더 정확하게 완성할 수 있어요.</p></div><div className={styles.preparationList}>{['피해 일시·금액을 원본 자료와 확인했어요', '상대방 연락처·계좌번호를 확인했어요', '대화·통화·이체 내역 등 증거를 준비했어요'].map(item => <label key={item} className={prepared.includes(item) ? styles.preparationChecked : ''}><input type="checkbox" checked={prepared.includes(item)} onChange={() => setPrepared(current => current.includes(item) ? current.filter(value => value !== item) : [...current, item])} /><span>{item}</span></label>)}</div><button className={styles.primaryButton} type="button" disabled={prepared.length !== 3} onClick={() => setTab('report')}>준비 완료 · 신고 도우미로 이동 →</button></div><div className={styles.disclaimer}>피해가 발생했다면 서비스 결과를 기다리지 말고 거래 금융회사와 경찰에 바로 연락하세요.</div></section>}
 
-      {tab === 'report' && <section className={`${styles.panel} ${styles.fullPanel}`}><div className={styles.panelHeading}><div><span className={styles.sectionKicker}>REPORT ASSISTANT</span><h2>신고 내용 초안</h2></div><button className={styles.copyButton} type="button">내용 복사</button></div><div className={styles.reportBox}>2026년 9월 4일, 검찰·금융감독원을 사칭한 상대방으로부터 전화를 받았습니다. 범죄 연루를 이유로 안전계좌로 이체하라는 요구를 받았고, 인증번호를 전달했습니다. 이후 추가 피해가 우려되어 금융회사에 지급정지 가능 여부를 문의하고자 합니다.</div><div className={styles.reportFooter}><span>개인정보는 견본 화면에서 제외했어요.</span><button className={styles.primaryButton} type="button">신고 기관 안내 보기 →</button></div></section>}
+      {tab === 'report' && <section className={`${styles.panel} ${styles.fullPanel}`}><div className={styles.panelHeading}><div><span className={styles.sectionKicker}>REPORT ASSISTANT · PREVIEW</span><h2>분석 결과와 연결된 신고 초안</h2></div><span className={styles.sourceBadge}>경찰청 ECRM</span></div><div className={styles.draftTabs}><button className={styles.draftTabActive} type="button">경찰청 ECRM</button><button className={styles.draftTab} type="button">KISA 개인정보 침해·유출</button><button className={styles.draftTab} type="button">거래 금융회사 지급정지</button></div><div className={styles.liveDraft}><div className={styles.liveDraftHeader}><div><span className={styles.routeLabel}>선택한 경로 신고 자료 · 직접 수정 가능</span><h3>경찰청 ECRM <span className={styles.aiBadge}>AI 보조</span></h3></div><div className={styles.draftActions}><button className={styles.aiButton} type="button" onClick={() => setDraftFields(current => ({ ...current, '피해 내역': `${current['피해 내역']} (AI 정리 예시)` }))}>AI로 초안 정리</button><button className={styles.copyButton} type="button">수정 내용 복사</button><button className={styles.editDraftButton} type="button">초안 편집 →</button><a className={styles.primaryButton} href="https://ecrm.police.go.kr/minwon/main" target="_blank" rel="noreferrer">상세 작성 · 기관 신고 ↗</a></div></div><p className={styles.draftIntro}>각 항목을 직접 수정하거나 AI로 문장을 정리한 뒤, 공식 기관 화면에 제출하기 전에 사실관계를 다시 확인하세요.</p><div className={styles.editableDraftFields}>{Object.entries(draftFields).map(([label, value]) => <label key={label}><span>{label}</span><textarea value={value} onChange={event => setDraftFields(current => ({ ...current, [label]: event.target.value }))} rows={value.length > 90 ? 4 : 2} /></label>)}</div><label className={styles.reviewCheck}><input type="checkbox" /><span>공식 기관에 제출하기 전 수정한 사실관계와 첨부자료를 다시 확인하겠습니다.</span></label></div></section>}
 
       <footer className={styles.footer}><span>금융 SOS</span><p>이 결과는 참고용 안내이며, 최종 판단은 반드시 공식 기관에 확인하세요.</p><a href="#top">맨 위로 ↑</a></footer>
     </main>

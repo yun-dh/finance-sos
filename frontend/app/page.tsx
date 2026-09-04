@@ -1842,6 +1842,11 @@ function ResultsScreen({
       {analysis && (
         <ResultsDashboard
           analysis={analysis}
+          situation={situation}
+          channels={channels}
+          answers={answers}
+          answerNotes={answerNotes}
+          additionalInfo={additionalInfo}
           onOpenReportDraft={routeId => routeId ? openRegistrationRoute(routeId) : openReportDraft()}
         />
       )}
