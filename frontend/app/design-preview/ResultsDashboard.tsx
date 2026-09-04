@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { requestReportDraft, type AnalysisAnswer, type AnalysisResult, type ReportDraftFacts, type RouteDraft, type RouteId, type SituationType } from '../../lib/api'
 import { createEcrmDraftImages, ECRM_IMAGE_MAX_BYTES, localDateStamp, triggerDownload } from '../../lib/ecrm-draft-files'
 import styles from './design-preview.module.css'
@@ -15,6 +15,7 @@ interface ResultsDashboardProps {
   answerNotes: Record<string, string>
   additionalInfo: Record<string, string>
   onOpenReportDraft: (routeId?: RouteId) => void
+  externalLookupContent: ReactNode
 }
 
 const riskLabels: Record<AnalysisResult['risk_level'], string> = {
@@ -122,7 +123,7 @@ function toReportDraftFacts(fields: Record<string, string>): ReportDraftFacts {
   }
 }
 
-export default function ResultsDashboard({ analysis, situation, channels, answers, answerNotes, additionalInfo, onOpenReportDraft }: ResultsDashboardProps) {
+export default function ResultsDashboard({ analysis, situation, channels, answers, answerNotes, additionalInfo, onOpenReportDraft, externalLookupContent }: ResultsDashboardProps) {
   const actions = analysis.actions.slice(0, 3)
   const drafts = analysis.route_drafts ?? []
   const [tab, setTab] = useState<Tab>('summary')
@@ -279,6 +280,7 @@ export default function ResultsDashboard({ analysis, situation, channels, answer
           <section className={`${styles.panel} ${styles.casePanel}`}>
             <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>03 · OFFICIAL CASES</span><h2>비슷한 공식 사례</h2></div><span className={styles.sourceBadge}>공식 자료</span></div>
             {similarCase ? <article className={styles.caseCard}><div className={styles.caseTop}><span>{similarCase.source_type ?? '공식 사례'}</span><small>{similarCase.similarity ? `유사도 ${Math.round(similarCase.similarity * 100)}%` : '참고 사례'}</small></div><h3>{similarCase.title}</h3><p>{similarCase.description}</p><div className={styles.caseMeta}><span>{similarCase.institution ?? '공식 기관'}</span><span>{similarCase.published_at ?? ''}</span>{similarCase.source_url ? <a href={similarCase.source_url} target="_blank" rel="noreferrer">출처 보기 ›</a> : <span>출처 정보 없음</span>}</div></article> : <p className={styles.emptyText}>비슷한 공식 사례가 없어요. 아래 대응 방안을 확인해 주세요.</p>}
+            {externalLookupContent}
           </section>
 
           <section className={`${styles.panel} ${styles.routePanel}`}>

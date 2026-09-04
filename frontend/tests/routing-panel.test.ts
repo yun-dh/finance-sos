@@ -18,6 +18,10 @@ const pageSource = readFileSync(
   new URL('../app/page.tsx', import.meta.url),
   'utf8',
 )
+const dashboardSource = readFileSync(
+  new URL('../app/design-preview/ResultsDashboard.tsx', import.meta.url),
+  'utf8',
+)
 
 test('멀티 라우팅 결과는 긴급 조치와 기관 경로를 나눠 보여준다', () => {
   assert.match(panelSource, /FINANCIAL_PAYMENT_STOP/)
@@ -36,8 +40,10 @@ test('추천되지 않은 경로도 직접 선택하고 기관별 초안을 복�
 test('분석에서 선택한 경로가 등록 탭의 기관별 자료 화면으로 연결된다', () => {
   assert.match(pageSource, /registrationRouteId/)
   assert.match(pageSource, /<RouteRegistrationPanel/)
-  assert.match(pageSource, /onOpenRegistration=\{openRegistrationRoute\}/)
+  assert.match(pageSource, /onOpenReportDraft=\{routeId => routeId \? openRegistrationRoute\(routeId\) : openReportDraft\(\)\}/)
   assert.match(pageSource, /<RegistrationPanel/)
+  assert.match(dashboardSource, /onOpenReportDraft: \(routeId\?\: RouteId\) => void/)
+  assert.match(dashboardSource, /onClick=\{\(\) => onOpenReportDraft\(activeDraft\.route_id\)\}/)
   assert.match(registrationPanelSource, /route\.label/)
   assert.match(registrationPanelSource, /OCR·CaseFacts에서 확인된 값은 자동으로 채웠습니다/)
   assert.match(registrationPanelSource, /ECRM[\s\S]*ecrmContent/)

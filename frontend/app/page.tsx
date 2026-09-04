@@ -7,7 +7,6 @@ import OCRReviewPanel from '../components/OCRReviewPanel'
 import { useOCRReview } from '../lib/use-ocr-review'
 import RegistrationPanel from '../components/RegistrationPanel'
 import RouteRegistrationPanel from '../components/RouteRegistrationPanel'
-import RoutingPanel from '../components/RoutingPanel'
 import ResultsDashboard from './design-preview/ResultsDashboard'
 import { requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type RouteId, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
 import {
@@ -22,7 +21,6 @@ import {
   getExternalLookupViewState,
   getRemainingAnalysisDelay,
   getAnalysisResultState,
-  getSimilarCaseDisplayState,
   type ExternalLookupTargets,
 } from '../lib/analysis-flow'
 import { getFallbackQuestionBranches } from '../lib/question-flow'
@@ -1388,11 +1386,13 @@ function ExternalLookupResults({
   requested,
   analysisFailed,
   order,
+  embedded = false,
 }: {
   lookup?: AnalysisResult['external_lookup']
   requested: boolean
   analysisFailed: boolean
   order?: number
+  embedded?: boolean
 }) {
   const viewState = getExternalLookupViewState({ requested, analysisFailed, lookup })
   if (viewState === 'hidden') return null
@@ -1426,9 +1426,11 @@ function ExternalLookupResults({
   }
 
   return (
-    <section style={{ marginBottom: 48, order }}>
-      <h3 style={sectionTitle}>외부 안전성 조회</h3>
-      <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
+    <section style={embedded
+      ? { margin: '24px 24px 24px', paddingTop: 24, borderTop: '1px solid #E2E8F0' }
+      : { marginBottom: 48, order }}>
+      <h3 style={{ ...sectionTitle, ...(embedded ? { fontSize: 18, marginBottom: 10 } : {}) }}>외부 안전성 조회</h3>
+      <p style={{ margin: embedded ? '-2px 0 14px' : '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
         외부 서비스의 최신 공개 정보와 위험 목록을 확인한 결과예요. 발견되지 않았다는 결과가 안전을 보장하지는 않아요.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1645,15 +1647,6 @@ function ResultsScreen({
     })
   }
 
-  const toggleRoute = (routeId: RouteId) => {
-    setSelectedRouteIds(current => {
-      const next = new Set(current)
-      if (next.has(routeId)) next.delete(routeId)
-      else next.add(routeId)
-      return next
-    })
-  }
-
   const openRegistrationRoute = (routeId: RouteId) => {
     setSelectedRouteIds(current => new Set(current).add(routeId))
     setRegistrationRouteId(routeId)
@@ -1727,21 +1720,6 @@ function ResultsScreen({
   const colors = summaryColorMap[level]
 
   const signals = analysis?.signals.map(signal => signal.title) ?? []
-
-  const similarCases = analysis?.similar_cases.map(item => ({
-    caseId: item.case_id,
-    title: item.title,
-    desc: item.description,
-    flow: item.flow ?? [],
-    matchedFeatures: item.matched_features ?? [],
-    sourceType: item.source_type,
-    sourceUrl: item.source_url,
-    institution: item.institution,
-    publishedAt: item.published_at,
-    origin: item.origin ?? 'internal_catalog',
-    verificationStatus: item.verification_status,
-  })) ?? []
-  const similarCaseDisplayState = getSimilarCaseDisplayState(similarCases.length)
 
   const serverActions = analysis?.actions ?? []
   const actionGroups = groupActionsByPriority(serverActions)
@@ -1848,6 +1826,14 @@ function ResultsScreen({
           answerNotes={answerNotes}
           additionalInfo={additionalInfo}
           onOpenReportDraft={routeId => routeId ? openRegistrationRoute(routeId) : openReportDraft()}
+          externalLookupContent={(
+            <ExternalLookupResults
+              lookup={analysis.external_lookup}
+              requested={externalLookupRequested}
+              analysisFailed={analysisError}
+              embedded
+            />
+          )}
         />
       )}
       <div style={{ maxWidth: 720, margin: '0 auto', paddingTop: 64, paddingBottom: 100 }}>
@@ -1954,144 +1940,6 @@ function ResultsScreen({
           </details>
         )}
 
-        <ExternalLookupResults
-          lookup={analysis?.external_lookup}
-          requested={externalLookupRequested}
-          analysisFailed={analysisError}
-          order={RESULT_SECTION_ORDER.externalLookup}
-        />
-
-        {/* Section 2: Similar scam patterns and cases */}
-        <section style={{ order: RESULT_SECTION_ORDER.similarCases, marginBottom: 48 }}>
-          <h3 style={sectionTitle}>비슷한 사기 수법과 사례</h3>
-          <p style={{ margin: '-6px 0 16px', fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
-            입력하신 내용과 공식 자료에서 공통으로 발견된 특징을 비교해 보여드려요.
-          </p>
-          {similarCaseDisplayState === 'empty' ? (
-            <div style={{ padding: '20px 22px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, color: '#475569', lineHeight: 1.65 }}>
-              <strong style={{ display: 'block', color: '#334155', marginBottom: 6 }}>유사한 피해 사례를 찾지 못했어요</strong>
-              입력한 정보와 충분히 가까운 공식 사례가 없어요. 그래도 피해가 의심되면 아래 대응 방안을 확인해주세요.
-            </div>
-          ) : (
-            <div style={{
-              display: 'flex',
-              flexDirection: 'row',
-              flexWrap: 'nowrap',
-              gap: 16,
-              overflowX: 'auto',
-              paddingBottom: 8,
-            }}>
-              {similarCases.map((c, index) => (
-              <div key={`${c.caseId ?? c.sourceUrl ?? c.title}-${index}`} style={{
-                flex: '0 0 300px',
-                minHeight: 300,
-                padding: '20px 22px',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E2E8F0',
-                borderRadius: 12,
-              }}>
-                {c.origin === 'external_official_search' && (
-                  <p style={{ margin: '0 0 10px', fontSize: 12, color: '#64748B', lineHeight: 1.45 }}>
-                    내부 사례에서 충분히 유사한 결과를 찾지 못해 공식기관 웹사이트에서 추가로 찾은 참고 사례예요.
-                  </p>
-                )}
-                <div style={{
-                  display: 'inline-block',
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: '#1B4FD8',
-                  backgroundColor: '#EEF3FF',
-                  borderRadius: 100,
-                  padding: '3px 10px',
-                  marginBottom: 10,
-                }}>
-                  {c.title}
-                </div>
-                {(c.sourceType || c.institution || c.publishedAt) && (
-                  <p style={{ margin: '-2px 0 10px', fontSize: 12, color: '#94A3B8', lineHeight: 1.4 }}>
-                    {[c.sourceType, c.institution, c.publishedAt].filter(Boolean).join(' · ')}
-                  </p>
-                )}
-                <p style={{ margin: 0, fontSize: 16, color: '#334155', lineHeight: 1.65 }}>{c.desc}</p>
-                {c.matchedFeatures.length > 0 && (
-                  <div style={{ marginTop: 16 }}>
-                    <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: '#64748B' }}>
-                      유사한 이유
-                    </p>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {c.matchedFeatures.map(feature => (
-                        <span key={`${c.caseId ?? c.title}-${feature}`} style={{
-                          padding: '4px 8px',
-                          borderRadius: 6,
-                          backgroundColor: '#F1F5F9',
-                          color: '#475569',
-                          fontSize: 12,
-                          fontWeight: 600,
-                        }}>
-                          {feature}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {c.flow.length > 0 && (
-                  <div style={{ marginTop: 16 }}>
-                    <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: '#64748B' }}>
-                      사건 흐름
-                    </p>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {c.flow.map((step, stepIndex) => (
-                        <div key={`${c.caseId ?? c.title}-step-${stepIndex}`} style={{
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          gap: 8,
-                          fontSize: 13,
-                          color: '#475569',
-                          lineHeight: 1.4,
-                        }}>
-                          <span style={{
-                            width: 18,
-                            height: 18,
-                            borderRadius: '50%',
-                            flexShrink: 0,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: '#EEF3FF',
-                            color: '#1B4FD8',
-                            fontSize: 11,
-                            fontWeight: 800,
-                          }}>
-                            {stepIndex + 1}
-                          </span>
-                          <span>{step}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {c.sourceUrl && (
-                  <a
-                    href={c.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      display: 'inline-block',
-                      marginTop: 12,
-                      fontSize: 13,
-                      color: '#1B4FD8',
-                      textDecoration: 'underline',
-                    }}
-                  >
-                    {c.institution ? `${c.institution} 출처 보기` : '공식 출처 보기'}
-                  </a>
-                )}
-              </div>
-              ))}
-            </div>
-          )}
-        </section>
-
         {/* Response details for primary and follow-up actions */}
         <section style={{ order: RESULT_SECTION_ORDER.response, marginBottom: 48 }}>
           <h3 style={sectionTitle}>대응 방안</h3>
@@ -2186,18 +2034,6 @@ function ResultsScreen({
             </div>
           )}
         </section>
-
-        {analysis?.routing_analysis && (
-          <div style={{ order: RESULT_SECTION_ORDER.routing }}>
-            <RoutingPanel
-              routing={analysis.routing_analysis}
-              drafts={analysis.route_drafts ?? []}
-              selectedRouteIds={selectedRouteIds}
-              onToggleRoute={toggleRoute}
-              onOpenRegistration={openRegistrationRoute}
-            />
-          </div>
-        )}
 
         {/* Disclaimer */}
         <div style={{
@@ -2333,9 +2169,6 @@ const sectionTitle: CSSProperties = {
 const RESULT_SECTION_ORDER = {
   summary: 1,
   response: 2,
-  routing: 2.5,
-  externalLookup: 3,
-  similarCases: 4,
   signals: 5,
   disclaimer: 7,
   home: 8,

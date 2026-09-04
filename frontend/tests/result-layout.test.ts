@@ -3,21 +3,16 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
 
-test('결과 화면은 행동과 대응 안내를 외부 조회·사례보다 먼저 배치한다', () => {
-  const source = readFileSync(resolve(process.cwd(), 'app/page.tsx'), 'utf8')
-  const orderEntries = [
-    'summary: 1',
-    'response: 2',
-    'externalLookup: 3',
-    'similarCases: 4',
-  ]
-  const positions = orderEntries.map(entry => source.indexOf(entry))
+test('구형 신고 안내·유사 수법 블록을 제거하고 외부 조회를 한눈에 보기 사례 아래로 이동한다', () => {
+  const pageSource = readFileSync(resolve(process.cwd(), 'app/page.tsx'), 'utf8')
+  const dashboardSource = readFileSync(resolve(process.cwd(), 'app/design-preview/ResultsDashboard.tsx'), 'utf8')
 
-  assert.ok(positions.every(position => position >= 0))
-  assert.deepEqual([...positions].sort((a, b) => a - b), positions)
-  assert.match(source, /order: RESULT_SECTION_ORDER\.response/)
-  assert.match(source, /order=\{RESULT_SECTION_ORDER\.externalLookup\}/)
-  assert.match(source, /order: RESULT_SECTION_ORDER\.similarCases/)
+  assert.doesNotMatch(pageSource, /비슷한 사기 수법과 사례/)
+  assert.doesNotMatch(pageSource, /<RoutingPanel/)
+  assert.match(pageSource, /externalLookupContent=/)
+  assert.match(pageSource, /embedded/)
+  assert.match(dashboardSource, /03 · OFFICIAL CASES/)
+  assert.match(dashboardSource, /\{externalLookupContent\}/)
 })
 
 test('신고 초안 작성 화면이 열리면 분석 결과 패널은 숨겨진다', () => {
