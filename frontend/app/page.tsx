@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { Fragment, useState, useEffect, useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import ImagePreviewGallery from '../components/ImagePreviewGallery'
 import OCRReviewPanel from '../components/OCRReviewPanel'
@@ -501,20 +501,6 @@ function HomeScreen({ onStart }: { onStart: () => void }) {
           </button>
         </div>
 
-        {/* Clarification */}
-        <div style={{
-          marginTop: 28,
-          padding: '16px 20px',
-          backgroundColor: '#F8FAFC',
-          borderRadius: 10,
-          border: '1px solid #E2E8F0',
-        }}>
-          <p style={{ margin: 0, fontSize: 15, color: '#64748B', lineHeight: 1.6 }}>
-            <strong style={{ color: '#0F1923' }}>사기인지 확신하지 않아도 괜찮아요.</strong><br />
-            의심되는 연락부터 이미 발생한 피해까지, 질문에 답하며 함께 확인합니다.
-          </p>
-        </div>
-
         {/* Footer note */}
         <p style={{
           marginTop: 48,
@@ -783,24 +769,6 @@ function UploadScreen({
 
         {step === 'materials' && (
           <>
-            {/* Privacy notice */}
-            <div style={{
-              display: 'flex',
-              gap: 10,
-              padding: '14px 18px',
-              backgroundColor: '#FFFBEB',
-              border: '1px solid #FDE68A',
-              borderRadius: 10,
-              marginBottom: 28,
-            }}>
-              <span style={{ fontSize: 18, flexShrink: 0 }}>⚠️</span>
-              <p style={{ margin: 0, fontSize: 14, color: '#78350F', lineHeight: 1.6 }}>
-                업로드 전에 <strong>주민등록번호, 계좌 비밀번호</strong> 등
-                민감한 개인정보가 포함되어 있는지 확인해 주세요.
-                가능하면 해당 부분을 가리거나 지운 후 올려주세요. 이미지에서 읽은 글자는 민감정보 패턴을 가린 뒤 OpenAI로 보내 읽기 좋게 정리합니다.
-              </p>
-            </div>
-
             <input
               ref={fileInputRef}
               type="file"
@@ -1079,20 +1047,6 @@ function QuestionScreen({
           </div>
         </div>
 
-        {selectedOptions.includes('free_description') && (
-          <textarea
-            value={description}
-            onChange={event => {
-              setDescription(event.target.value)
-              onAnswerNote(event.target.value)
-            }}
-            placeholder="선택지에 없는 상황을 짧게 적어주세요."
-            aria-label="상황 직접 설명"
-            rows={4}
-            style={{ width: '100%', marginTop: 16, padding: 16, border: '1px solid #CBD5E1', borderRadius: 12, fontSize: 16, resize: 'vertical', fontFamily: "'Noto Sans KR', sans-serif" }}
-          />
-        )}
-
         <h2 style={{
           fontSize: 34,
           fontWeight: 800,
@@ -1113,47 +1067,61 @@ function QuestionScreen({
           {question.options.map(option => {
             const selected = selectedOptions.includes(option.id)
             return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => {
-                  if (question.multi) {
-                    toggleOption(option.id)
-                  } else if (option.id === 'free_description') {
-                    setSelectedOptions([option.id])
-                  } else {
-                    onAnswer(option.id)
-                  }
-                }}
-                aria-pressed={selected}
-                style={{
-                  width: '100%',
-                  minHeight: 64,
-                  backgroundColor: selected ? '#EEF3FF' : '#FFFFFF',
-                  color: '#0F1923',
-                  border: `2px solid ${selected ? '#1B4FD8' : '#E2E8F0'}`,
-                  borderRadius: 12,
-                  padding: '0 24px',
-                  fontSize: 18,
-                  fontWeight: selected ? 700 : 500,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  fontFamily: "'Noto Sans KR', sans-serif",
-                  transition: 'border-color 0.15s, background-color 0.15s',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <span>{option.label}</span>
-                {selected ? (
-                  <span aria-hidden="true" style={{ color: '#1B4FD8', fontSize: 22 }}>✓</span>
-                ) : (
-                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                    <path d="M6 4l5 5-5 5" stroke="#CBD5E1" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
+              <Fragment key={option.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (question.multi) {
+                      toggleOption(option.id)
+                    } else if (option.id === 'free_description') {
+                      setSelectedOptions([option.id])
+                    } else {
+                      onAnswer(option.id)
+                    }
+                  }}
+                  aria-pressed={selected}
+                  style={{
+                    width: '100%',
+                    minHeight: 64,
+                    backgroundColor: selected ? '#EEF3FF' : '#FFFFFF',
+                    color: '#0F1923',
+                    border: `2px solid ${selected ? '#1B4FD8' : '#E2E8F0'}`,
+                    borderRadius: 12,
+                    padding: '0 24px',
+                    fontSize: 18,
+                    fontWeight: selected ? 700 : 500,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    fontFamily: "'Noto Sans KR', sans-serif",
+                    transition: 'border-color 0.15s, background-color 0.15s',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <span>{option.label}</span>
+                  {selected ? (
+                    <span aria-hidden="true" style={{ color: '#1B4FD8', fontSize: 22 }}>✓</span>
+                  ) : (
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                      <path d="M6 4l5 5-5 5" stroke="#CBD5E1" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  )}
+                </button>
+                {option.id === 'free_description' && selected && (
+                  <textarea
+                    value={description}
+                    onChange={event => {
+                      setDescription(event.target.value)
+                      onAnswerNote(event.target.value)
+                    }}
+                    placeholder="선택지에 없는 상황을 짧게 적어주세요."
+                    aria-label="상황 직접 설명"
+                    rows={4}
+                    style={{ width: '100%', padding: 16, border: '1px solid #CBD5E1', borderRadius: 12, fontSize: 16, resize: 'vertical', fontFamily: "'Noto Sans KR', sans-serif" }}
+                  />
                 )}
-              </button>
+              </Fragment>
             )
           })}
         </div>

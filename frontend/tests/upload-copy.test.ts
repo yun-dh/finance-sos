@@ -18,3 +18,10 @@ test('선택 채널은 업로드할 자료의 예시를 설명하는 데만 사�
   assert.match(pageSource, /selectedChannelLabels}에서 확인한 이체·거래·대화 내역/)
   assert.match(pageSource, /selectedChannelLabels}에서 받은 메시지·통화·앱 화면/)
 })
+
+test('홈 화면의 보조 설명과 OCR 개인정보 안내 카드를 표시하지 않는다', () => {
+  assert.doesNotMatch(pageSource, /사기인지 확신하지 않아도 괜찮아요/)
+  assert.doesNotMatch(pageSource, /의심되는 연락부터 이미 발생한 피해까지/)
+  assert.doesNotMatch(pageSource, /업로드 전에 <strong>주민등록번호, 계좌 비밀번호<\/strong>/)
+  assert.doesNotMatch(pageSource, /이미지에서 읽은 글자는 민감정보 패턴을 가린 뒤 OpenAI로 보내/)
+})

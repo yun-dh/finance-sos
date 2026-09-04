@@ -113,3 +113,19 @@ test('최종 분석 요청에도 선행 OCR 텍스트를 전달한다', async ()
   const capturedBody = requestBody as unknown as Record<string, unknown>
   assert.equal(capturedBody.ocr_text, intake.ocrText)
 })
+
+test('직접 설명 입력란은 선택지 버튼 바로 아래에 렌더링된다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { resolve } = await import('node:path')
+  const source = readFileSync(resolve(process.cwd(), 'app/page.tsx'), 'utf8')
+  const optionsStart = source.indexOf('{question.options.map(option => {')
+  const optionsEnd = source.indexOf('\n          })', optionsStart)
+  const optionsBlock = source.slice(optionsStart, optionsEnd)
+  const buttonEnd = optionsBlock.indexOf('</button>')
+  const descriptionInput = optionsBlock.indexOf('aria-label="상황 직접 설명"')
+
+  assert.ok(optionsStart >= 0)
+  assert.ok(buttonEnd >= 0)
+  assert.ok(descriptionInput > buttonEnd)
+  assert.equal(source.indexOf('selectedOptions.includes(\'free_description\') && (', 0), -1)
+})
