@@ -492,5 +492,97 @@ def masked_case_facts_context(case_facts: CaseFacts) -> str:
         lines.append("transaction: " + " | ".join(mask_sensitive_data(value) for value in values if value))
     for item in case_facts.evidence:
         if item.text:
-            lines.append(f"evidence[{item.evidence_id}]: {mask_sensitive_data(item.text)[:1200]}")
+            lines.append(f"evidence[{item.evidence_type}][{item.evidence_id}]: {mask_sensitive_data(item.text)[:1200]}")
     return "\n".join(lines)[:9000]
+
+
+def case_fact_outline(case_facts: CaseFacts, raw_text: str = "") -> str:
+    """Create a compact, local-only outline when AI refinement is unavailable.
+
+    This deliberately uses normalized facts instead of echoing every OCR line.
+    The browser can still compare the result with the original image, but
+    status-bar labels and other screen chrome do not become report content.
+    """
+
+    lines: list[str] = []
+    seen: set[str] = set()
+
+    def value_text(value: CaseFactValue | None) -> str:
+        if value is None:
+            return ""
+        return (value.raw_value or value.normalized_value).strip()
+
+    def add(label: str, values: Iterable[str]) -> None:
+        cleaned = []
+        for value in values:
+            normalized = re.sub(r"\s+", " ", value).strip(" ·")
+            if normalized and normalized.casefold() not in seen:
+                seen.add(normalized.casefold())
+                cleaned.append(normalized)
+        if cleaned:
+            lines.append(f"- {label}: {' · '.join(cleaned)}")
+
+    if case_facts.transactions:
+        for transaction in case_facts.transactions:
+            add("송금 시각", [value_text(transaction.occurred_at)])
+            add("송금 금액", [value_text(transaction.amount)])
+            add("송금 금융회사", [value_text(transaction.receiving_financial_company)])
+            add("상대 계좌번호", [value_text(transaction.account)])
+            add("수취인", [value_text(transaction.counterparty)])
+    for evidence in case_facts.evidence:
+        source_id = evidence.evidence_id
+        if evidence.evidence_type == "call_log":
+            phones = [value_text(item) for item in case_facts.phone_numbers if item.source_evidence_id == source_id]
+            dates = [value_text(item) for item in case_facts.incident_dates if item.source_evidence_id == source_id]
+            add("통화 기록", [" · ".join(value for value in (*phones[:4], *dates[:2]) if value)])
+        elif evidence.evidence_type == "message":
+            for message in (item for item in case_facts.messages if item.source_evidence_id == source_id):
+                message_values = [
+                    value_text(message.sender),
+                    value_text(message.phone_number),
+                    value_text(message.occurred_at),
+                ]
+                add("메시지", [" · ".join(value for value in message_values if value)])
+
+    if not case_facts.transactions and not any(item.evidence_type in {"call_log", "message"} for item in case_facts.evidence):
+        add("확인된 일시", [value_text(item) for item in case_facts.incident_dates[:4]])
+        add("확인된 전화번호", [value_text(item) for item in case_facts.phone_numbers[:6]])
+        add("상대방·발신자 후보", [value_text(item) for item in case_facts.counterparties[:6]])
+        add("확인된 계좌번호", [value_text(item) for item in case_facts.bank_accounts[:4]])
+        add("확인된 URL", [value_text(item) for item in case_facts.urls[:4]])
+    elif not case_facts.transactions:
+        add("확인된 전화번호", [value_text(item) for item in case_facts.phone_numbers[:6]])
+        add("확인된 URL", [value_text(item) for item in case_facts.urls[:4]])
+
+    add("침해 관련 정보", [value_text(item) for item in case_facts.security_indicators[:4]])
+    add("개인정보 관련 정보", [value_text(item) for item in case_facts.privacy_indicators[:4]])
+
+    if lines:
+        return "\n".join(lines[:10])
+
+    # A parser can miss a document type. Keep only lines containing a strong
+    # fact marker as a last local fallback; never show the whole OCR dump.
+    candidates = []
+    for raw_line in raw_text.splitlines():
+        line = re.sub(r"\s+", " ", raw_line).strip()
+        if not line or len(line) > 160:
+            continue
+        if line.casefold() in {"5g", "69", "1o", "i", "v", "k"} or "단계·내용 확인" in line:
+            continue
+        if re.search(r"\d{2,}|https?://", line, re.IGNORECASE):
+            candidates.append(line)
+    unique = list(dict.fromkeys(candidates))[:6]
+    if unique:
+        return "\n".join(f"- 확인 필요: {line}" for line in unique)
+
+    folded = raw_text.casefold()
+    prompts = []
+    if any(term in folded for term in ("전화번호", "발신번호", "통화", "부재중")):
+        prompts.append("- 확인 필요: 상대방 전화번호·수신 시각")
+    if any(term in folded for term in ("송금", "이체", "입금", "출금", "계좌")):
+        prompts.append("- 확인 필요: 송금 여부·계좌번호·시각·금액")
+    if any(term in folded for term in ("문자", "메시지", "카카오톡", "대화")):
+        prompts.append("- 확인 필요: 메시지 발신자·시각·내용")
+    if any(term in folded for term in ("개인정보", "유출", "침해")):
+        prompts.append("- 확인 필요: 유출 주체·노출 정보·발생 시각")
+    return "\n".join(prompts) or "- 이미지에서 확인된 핵심 정보가 없습니다. 원본을 확인하고 필요한 내용을 직접 입력해주세요."

@@ -27,13 +27,26 @@ from app.schemas import (
 )
 from app.services.analysis import analyze_case
 from app.services.bank_inference import infer_bank_candidates
-from app.services.case_facts import RawEvidence, build_case_facts, dedupe_transfer_candidates, evidence_id
+from app.services.case_facts import (
+    RawEvidence,
+    build_case_facts,
+    case_fact_outline,
+    dedupe_transfer_candidates,
+    evidence_id,
+    masked_case_facts_context,
+)
 from app.services.evidence_parser import ParsedTransferCandidate, parse_transfer_candidates
 from app.services.external_lookup import lookup_institution_contact, verify_business_name_with_naver
 from app.services.llm_report_draft import LunaReportDraftGenerator
 from app.services.ocr import InvalidImageError, OCRService, OCRUnavailableError, mask_sensitive_data
 from app.services.question_bank import select_next_question
-from app.services.ocr_refinement import LunaOCRRefiner, MAX_REVIEW_TEXT, prepare_review_text, restore_review_text
+from app.services.ocr_refinement import (
+    LunaOCRRefiner,
+    MAX_REVIEW_TEXT,
+    outline_needs_cleanup,
+    prepare_review_text,
+    restore_review_text,
+)
 
 
 app = FastAPI(
@@ -264,12 +277,19 @@ async def ocr(files: list[UploadFile] = File(...), refine: bool = Form(False)) -
         if len(raw_ocr_text) > MAX_REVIEW_TEXT:
             raise HTTPException(status_code=422, detail="읽은 내용이 20,000자를 넘어요. 이미지 수를 줄여 다시 올려주세요.")
         masked_text, private_values = prepare_review_text(raw_ocr_text)
-        result = await run_in_threadpool(ocr_refiner.refine, masked_text)
+        result = await run_in_threadpool(
+            ocr_refiner.refine,
+            masked_text,
+            fact_context=masked_case_facts_context(case_facts),
+        )
+        outline = result.outline
+        if result.status != "refined" or outline_needs_cleanup(outline):
+            outline = case_fact_outline(case_facts, raw_ocr_text)
         return OCRResponse(
             documents=documents,
             combined_text=raw_ocr_text,
             review_text=restore_review_text(result.text, private_values),
-            outline_text=restore_review_text(result.outline, private_values),
+            outline_text=restore_review_text(outline, private_values),
             refinement_status=result.status,
             refinement_message=result.message,
             transfer_candidates=transfer_candidates,

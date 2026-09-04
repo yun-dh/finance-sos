@@ -2,11 +2,60 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.schemas import AnalyzeRequest, TransferCandidate
-from app.services.case_facts import RawEvidence, build_case_facts, dedupe_transfer_candidates
-from app.services.routing import build_route_drafts
+from app.services.case_facts import RawEvidence, build_case_facts, case_fact_outline, dedupe_transfer_candidates
+from app.services.routing import _user_incident_label, build_route_drafts
 
 
 client = TestClient(app)
+
+
+def test_local_outline_keeps_transfer_facts_instead_of_screen_chrome() -> None:
+    candidate = TransferCandidate(
+        id="outline-transfer",
+        source_filename="transfer.png",
+        bank="NH농협은행",
+        account="3120196343921",
+        amount="140,000원",
+        occurred_at="2026-08-28T21:27",
+        counterparty="윤태원",
+        confidence=0.92,
+        evidence_lines=[],
+    )
+    facts = build_case_facts(
+        AnalyzeRequest(situation="victimized"),
+        documents=[RawEvidence("evidence-transfer", "transfer.png", "20:00\n5G\n상세 내역\n이체")],
+        transfer_candidates=[candidate],
+    )
+
+    outline = case_fact_outline(facts, "20:00\n5G\n카테고리 설정\n메모를 남겨보세요")
+
+    assert "송금 금액" in outline
+    assert "140,000원" in outline
+    assert "카테고리 설정" not in outline
+    assert "5G" not in outline
+
+
+def test_internal_incident_keys_are_translated_or_hidden() -> None:
+    assert _user_incident_label("confirmed_transfer_loss") == "확인된 송금 피해"
+    assert _user_incident_label("personal_information_exposure") == "개인정보 노출"
+    assert _user_incident_label("some_internal_key") == ""
+
+
+def test_route_draft_answers_use_user_labels() -> None:
+    facts = build_case_facts(AnalyzeRequest(situation="victimized"))
+    drafts = build_route_drafts(
+        AnalyzeRequest(
+            situation="victimized",
+            channels=["phone"],
+            answers={"exposed_info": ["contact_basic"], "financial_loss": "transfer"},
+        ),
+        facts,
+    )
+
+    privacy = next(item for item in drafts if item.route_id == "KISA_PRIVACY")
+    voice = next(item for item in drafts if item.route_id == "VOICE_PHISHING_1394")
+    assert privacy.fields["노출 정보"] == "이름·연락처·주소"
+    assert voice.fields["접촉 방식"] == "전화"
 
 
 def applicable_routes(body: dict) -> list[str]:

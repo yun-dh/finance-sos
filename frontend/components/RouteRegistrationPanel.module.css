@@ -94,6 +94,28 @@
   line-height: 1.55;
 }
 
+.guidanceDetails {
+  margin-top: 9px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.guidanceDetails summary,
+.disclaimerDetails summary {
+  width: fit-content;
+  color: #64748b;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.guidanceDetails summary:hover,
+.guidanceDetails summary:focus-visible,
+.disclaimerDetails summary:hover,
+.disclaimerDetails summary:focus-visible {
+  color: #1d4ed8;
+}
+
 .routeFields,
 .specialFields {
   display: grid;
@@ -163,14 +185,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 9px 14px;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 8px 12px;
   color: #fff !important;
   background: #1d4ed8;
   border: 1px solid #1d4ed8;
-  border-radius: 9px;
-  font-size: 14px;
-  font-weight: 900 !important;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800 !important;
+  line-height: 1.35;
   text-decoration: none;
 }
 
@@ -225,6 +249,17 @@
 .routeTab:hover { border-color: #93c5fd; }
 .routeTabCurrent { color: #fff; background: #1d4ed8; border-color: #1d4ed8; }
 .routeTabRetained { color: #1e3a8a; background: #eff6ff; border-color: #93c5fd; }
+
+.routeTabState {
+  display: inline-block;
+  margin-left: 5px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.routeTabCurrent .routeTabState { color: #dbeafe; }
+.routeTabRetained .routeTabState { color: #1d4ed8; }
 
 .recommendationBadge,
 .directBadge {
@@ -429,10 +464,41 @@
 
 .confirmedOutline strong { color: #166534; font-size: 15px; }
 .confirmedOutline p { margin: 4px 0 0; color: #475569; font-size: 12px; line-height: 1.55; }
-.confirmedOutline textarea {
+.outlineChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.outlineChip {
+  max-width: 100%;
+  padding: 5px 8px;
+  color: #166534;
+  background: #fff;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.outlineEditor {
+  margin-top: 1px;
+}
+
+.outlineEditor summary {
+  width: fit-content;
+  color: #166534;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.outlineEditor textarea {
   width: 100%;
   box-sizing: border-box;
   min-height: 88px;
+  margin-top: 8px;
   padding: 10px 12px;
   color: #334155;
   background: #fff;
@@ -443,6 +509,14 @@
   line-height: 1.55;
   resize: vertical;
 }
+
+.disclaimerDetails {
+  margin-top: 7px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.disclaimerDetails .copyDisclaimer { margin-top: 6px; }
 
 .evidenceGuidance {
   margin: 18px 0 8px;

@@ -44,7 +44,7 @@ class LunaOCRRefiner:
     def __init__(self, *, client: httpx.Client | None = None) -> None:
         self.client = client
 
-    def refine(self, text: str) -> OCRRefinement:
+    def refine(self, text: str, *, fact_context: str = "") -> OCRRefinement:
         original = mask_sensitive_data(text).strip()
 
         def fallback(status: str) -> OCRRefinement:
@@ -75,13 +75,25 @@ class LunaOCRRefiner:
                     "Never invent or infer missing words, identities, transactions, completed actions or facts. "
                     "Preserve all numbers, amounts, dates, URLs and [masking markers] exactly, including repetitions. "
                     "Keep uncertain passages unchanged. Do not add advice, fraud judgments, or headings not in the source. "
-                    "The outline is a short Korean bullet list for a user to review before analysis. "
-                    "Use only explicit facts from the source, keep each separate record on its own bullet, "
-                    "and include every important date, amount, phone number, account number, URL and named party "
-                    "that appears in the source. Prefer compact factual wording such as '- 송금 금액: 140,000원'. "
+                    "The outline is the primary, short Korean bullet list that the user will review before analysis. "
+                    "First identify the source type from its layout and words, then keep only facts useful for a report. "
+                    "For a call history, keep caller name when explicit, phone number, date/time, call direction and duration; "
+                    "drop status-bar text, carrier, battery, settings and unrelated screen labels. "
+                    "For a transfer receipt, keep transfer status, date/time, amount/currency, sending or receiving bank, "
+                    "account number, sender, recipient and memo; drop balances, menus, category labels and repeated UI text. "
+                    "For a message, keep sender/phone, date/time, message body, account number and URL. "
+                    "For security or privacy evidence, keep the incident date, affected party, exposed information, device/service, "
+                    "URL and the short incident description. For other sources, keep only explicit facts relevant to the suspected harm. "
+                    "Do not show the full OCR screen as a list, do not repeat identical facts, and never fill gaps with guesses. "
+                    "Keep separate records separate. Prefer compact wording such as '- 송금 금액: 140,000원'. "
                     "Do not call an action completed unless the source explicitly says it was completed."
                 )},
-                {"role": "user", "content": original},
+                {"role": "user", "content": (
+                    "아래 OCR 원문과 로컬 파서가 분류한 참고 정보로 작업하세요. 참고 정보가 원문과 다르면 원문을 우선하고, "
+                    "참고 정보에 없는 내용을 추측하지 마세요.\n\n"
+                    "[OCR 원문]\n" + original +
+                    ("\n\n[로컬 파서 참고 정보]\n" + fact_context if fact_context else "")
+                )},
             ],
             "text": {"format": {"type": "json_object"}},
         }
@@ -129,6 +141,27 @@ def _fallback_outline(text: str) -> str:
     """Keep the review usable when the model is unavailable or returns no outline."""
     lines = [re.sub(r"\s+", " ", line).strip() for line in text.splitlines() if line.strip()]
     return "\n".join(f"- {line}" for line in lines)
+
+
+def outline_needs_cleanup(outline: str) -> bool:
+    """Detect a model response that merely repeats an app screen dump."""
+    lines = [re.sub(r"^[-•*]\s*", "", line).strip() for line in outline.splitlines() if line.strip()]
+    if not lines:
+        return True
+    if len(lines) > 10 or len(lines) != len(set(lines)):
+        return True
+    screen_labels = (
+        "분석에 사용할 개괄식 초안",
+        "다음 단계에 사용할 내용",
+        "카테고리 설정",
+        "메모를 남겨보세요",
+        "최근 통화",
+        "음성 사서함",
+    )
+    if any(any(label in line for label in screen_labels) for line in lines):
+        return True
+    noise_lines = {"i", "v", "k", "1o", "69", "5g", "편집", "모두", "어제", "월요일"}
+    return sum(line.casefold() in noise_lines for line in lines) >= 2
 
 def prepare_review_text(text: str) -> tuple[str, dict[str, str]]:
     """Keep exact identifiers locally while sending unique placeholders to Luna."""

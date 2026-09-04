@@ -16,7 +16,7 @@ import {
 } from '../lib/api'
 import { extractPhoneCandidates } from '../lib/registration-summary'
 import { CURRENCY_OPTIONS, formatAmountInput, formatCurrencyAmount, type CurrencyCode, uniqueNonEmptyLines } from '../lib/formatting'
-import BankLogo from './BankLogo'
+import RouteEvidenceDisclosure, { officialActionLabel } from './RouteEvidenceDisclosure'
 import styles from './RouteRegistrationPanel.module.css'
 
 interface RouteRegistrationPanelProps {
@@ -305,7 +305,7 @@ function formatPhoneForDisplay(value: string): string {
 }
 
 function sourceLabel(source: BankCandidate['source']): string {
-  if (source === 'openai') return 'OpenAI 형식 추론'
+  if (source === 'openai') return 'AI 형식 후보'
   if (source === 'ocr') return 'OCR 확인값'
   return '계좌번호 형식 후보'
 }
@@ -337,22 +337,31 @@ function ConfirmedOutlineDraft({ value, onChange, onRegenerate }: {
   onChange: (value: string) => void
   onRegenerate: () => void
 }) {
+  const lines = uniqueNonEmptyLines(value.split('\n'))
   return (
     <section className={styles.confirmedOutline} aria-label="확인된 정보 개괄식 초안">
       <div className={styles.confirmedOutlineHeader}>
         <div>
           <strong>확인된 정보로 개괄식 초안 작성</strong>
-          <p>현재 선택하거나 직접 입력한 내용만 항목별로 정리합니다. 빈칸은 추측하지 않아요.</p>
+          <p>선택하거나 직접 입력한 내용만 요약합니다. 빈칸은 추측하지 않아요.</p>
         </div>
         <button type="button" className={styles.secondaryAction} onClick={onRegenerate}>확인된 정보로 다시 작성</button>
       </div>
-      <textarea
-        rows={Math.min(8, Math.max(3, value.split('\n').length))}
-        value={value}
-        onChange={event => onChange(event.target.value)}
-        placeholder="선택·입력한 정보가 이곳에 개괄식으로 표시됩니다."
-        aria-label="확인된 정보 개괄식 초안 내용"
-      />
+      {lines.length > 0 && (
+        <div className={styles.outlineChips} aria-label="개괄식 초안 요약">
+          {lines.map(line => <span key={line} className={styles.outlineChip}>{line.replace(/^[-•]\s*/, '')}</span>)}
+        </div>
+      )}
+      <details className={styles.outlineEditor}>
+        <summary>문장 초안 직접 수정</summary>
+        <textarea
+          rows={Math.min(7, Math.max(3, lines.length || 3))}
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          placeholder="선택·입력한 정보가 이곳에 개괄식으로 표시됩니다."
+          aria-label="확인된 정보 개괄식 초안 내용"
+        />
+      </details>
     </section>
   )
 }
@@ -388,8 +397,11 @@ function RouteDraftEditor({ route, draft }: { route: RouteRecommendation; draft?
         </div>
         <button type="button" onClick={() => void copyDraft()} className={styles.copyButton}>신고 자료 초안 복사</button>
       </div>
-      <p className={styles.routeDraftIntro}>{route.reasons[0] ?? '분석 결과와 무관하게 사용자가 직접 선택한 경로입니다. 필요한 내용을 확인해 작성할 수 있어요.'}</p>
-      <p className={styles.routeDraftSubnote}>OCR·CaseFacts에서 확인된 값은 자동으로 채웠습니다. 원본 자료와 대조하고 빈 항목만 추가로 작성해주세요.</p>
+      <p className={styles.routeDraftIntro}>필요한 항목만 확인하고 빈칸을 채운 뒤 초안을 복사하세요.</p>
+      <details className={styles.guidanceDetails}>
+        <summary>작성 방법 보기</summary>
+        <p className={styles.routeDraftSubnote}>OCR·CaseFacts에서 확인된 값은 자동으로 채웠습니다. 원본 자료와 대조하고 빈 항목만 추가로 작성해주세요.</p>
+      </details>
       {fields.length > 0 ? (
         <div className={styles.routeFields}>
           {fields.map(field => (
@@ -415,16 +427,18 @@ function RouteDraftEditor({ route, draft }: { route: RouteRecommendation; draft?
       )}
       <ConfirmedOutlineDraft value={outline.value} onChange={outline.update} onRegenerate={outline.regenerate} />
       <div className={styles.routeMeta}>
-        <span>판단 신뢰도 {Math.round(route.confidence * 100)}%</span>
         {route.contact && <span>{route.contact}</span>}
-        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.officialAction}>공식 신고·상담 화면 열기 ↗</a>}
-        <a href={route.source_url} target="_blank" rel="noreferrer">근거 확인 ↗</a>
+        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.officialAction}>{officialActionLabel(route.route_id)} ↗</a>}
+        <RouteEvidenceDisclosure route={route} />
       </div>
       <p role="status" aria-live="polite" className={styles.copyStatus}>
         {copyState === 'success' && '초안을 복사했습니다. 공식 기관 화면에서 사실관계를 확인한 뒤 제출하세요.'}
         {copyState === 'error' && '복사하지 못했습니다. 내용을 직접 선택해 복사해주세요.'}
       </p>
-      <p className={styles.copyDisclaimer}>이 화면은 자동 제출하지 않습니다. AI 추천은 법률 판단이 아니며, 사용자가 최종 확인해야 합니다.</p>
+      <details className={styles.disclaimerDetails}>
+        <summary>주의사항</summary>
+        <p className={styles.copyDisclaimer}>이 화면은 자동 제출하지 않습니다. AI 추천은 법률 판단이 아니며, 사용자가 최종 확인해야 합니다.</p>
+      </details>
     </section>
   )
 }
@@ -600,7 +614,7 @@ function TransferTree({ analysis, value, onChange, showInstitutionContact, showR
                 <div className={styles.choiceGrid} aria-label="계좌번호 형식 은행 후보">
                   {bankCandidates.map(candidate => (
                     <button key={candidate.bank} type="button" className={styles.choiceButton} aria-pressed={value.bank === candidate.bank} onClick={() => selectBank(candidate.bank)}>
-                      <span className={styles.bankChoiceLabel}><BankLogo bank={candidate.bank} /><span>{candidate.bank}</span></span>
+                      <span className={styles.bankChoiceLabel}>{candidate.bank}</span>
                       <small>{sourceLabel(candidate.source)} · {Math.round(candidate.confidence * 100)}%</small>
                     </button>
                   ))}
@@ -615,7 +629,6 @@ function TransferTree({ analysis, value, onChange, showInstitutionContact, showR
               )}
               {value.bank.trim() && (
                 <div className={styles.selectedBank} aria-label={`선택한 은행: ${value.bank}`}>
-                  <BankLogo bank={value.bank} />
                   <span>선택한 은행 <strong>{value.bank}</strong></span>
                 </div>
               )}
@@ -733,8 +746,8 @@ function FinancePaymentStopDraftEditor({ route, analysis }: { route: RouteRecomm
       </label>
       <ConfirmedOutlineDraft value={outline.value} onChange={outline.update} onRegenerate={outline.regenerate} />
       <div className={styles.routeActions}>
-        <span className={styles.fieldHint}>판단 신뢰도 {Math.round(route.confidence * 100)}%</span>
-        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.fieldHint}>공식 안내 열기 ↗</a>}
+        {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.officialAction}>{officialActionLabel(route.route_id)} ↗</a>}
+        <RouteEvidenceDisclosure route={route} />
       </div>
       <p role="status" aria-live="polite" className={styles.copyStatus}>
         {copyState === 'success' && '초안을 복사했습니다. 금융회사 공식 상담원에게 사실관계를 다시 확인받으세요.'}
@@ -916,10 +929,9 @@ function EvidencePicker({ label, hint, files, initialFiles, onChange, onFilesAdd
 function RouteReferenceActions({ route }: { route: RouteRecommendation }) {
   return (
     <div className={styles.routeActions}>
-      <span className={styles.fieldHint}>판단 신뢰도 {Math.round(route.confidence * 100)}%</span>
       {route.contact && <span className={styles.fieldHint}>{route.contact}</span>}
-      {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.officialAction}>공식 신고·상담 화면 열기 ↗</a>}
-      <a href={route.source_url} target="_blank" rel="noreferrer" className={styles.sourceAction}>근거 확인 ↗</a>
+      {route.official_url && <a href={route.official_url} target="_blank" rel="noreferrer" className={styles.officialAction}>{officialActionLabel(route.route_id)} ↗</a>}
+      <RouteEvidenceDisclosure route={route} />
     </div>
   )
 }
@@ -1193,7 +1205,7 @@ export default function RouteRegistrationPanel({
       <div className={styles.routeSummary}>
         <p className={styles.eyebrow}>분석 결과와 연결된 신고 자료</p>
         <h2 id="registration-routes-title">신고·상담 경로별로 준비하세요</h2>
-        <p className={styles.routeSummaryText}>분석 결과에서 선택한 경로는 자동으로 준비 목록에 포함됩니다. 경로를 바꾸면 해당 기관에 필요한 자료 초안이 표시됩니다. 현재 {selectedCount}개 경로가 선택되어 있어요.</p>
+        <p className={styles.routeSummaryText}>기관을 선택하면 필요한 입력 단계만 아래에 열립니다. 현재 {selectedCount}개 경로를 선택했어요.</p>
         <div role="tablist" aria-label="신고·상담 경로 선택" className={styles.routeTabs}>
           {routing.routes.map(route => {
             const selected = selectedRouteIds.has(route.route_id)
@@ -1210,11 +1222,16 @@ export default function RouteRegistrationPanel({
               >
                 {route.label}
                 <span className={route.applicable ? styles.recommendationBadge : styles.directBadge}>{route.applicable ? '추천' : '직접 선택'}</span>
+                {active && <span className={styles.routeTabState}>현재</span>}
+                {!active && selected && <span className={styles.routeTabState}>선택 유지</span>}
               </button>
             )
           })}
         </div>
-        <p className={styles.routeSummaryNote}>현재 보고 있는 경로를 다시 누르면 선택을 해제할 수 있습니다. 선택을 유지한 다른 경로는 연한 파랑색으로 표시됩니다.</p>
+        <details className={styles.guidanceDetails}>
+          <summary>경로 선택 방법 보기</summary>
+          <p className={styles.routeSummaryNote}>현재 경로를 다시 누르면 선택을 해제할 수 있습니다. 현재 선택은 진한 파랑, 선택 유지 항목은 연한 파랑, 추천 항목은 초록색 글씨로 표시됩니다.</p>
+        </details>
       </div>
 
       {activeRoute?.route_id === 'ECRM' ? ecrmContent : activeRoute?.route_id === 'FINANCIAL_PAYMENT_STOP' ? (

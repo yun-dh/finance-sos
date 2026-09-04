@@ -11,7 +11,7 @@ def service_with_response(monkeypatch, text, status=200):
         assert payload["model"] == "gpt-5.6-luna"
         assert payload["store"] is False
         assert "010-1234-5678" not in json.dumps(payload)
-        return httpx.Response(status, json={"output_text": json.dumps({"text": text})})
+        return httpx.Response(status, json={"output_text": json.dumps({"text": text, "outline": "- 송금 금액: 50,000원"})})
     return LunaOCRRefiner(client=httpx.Client(transport=httpx.MockTransport(handler)))
 
 
@@ -20,7 +20,7 @@ def test_refines_masked_ocr_without_changing_facts(monkeypatch):
     result = service.refine("송금 요청 금액 50,000원 연락처 010-1234-5678")
     assert result.status == "refined"
     assert result.text == "송금 요청\n금액 50,000원\n연락처 [전화번호]"
-    assert result.outline.startswith("- 송금 요청")
+    assert result.outline == "- 송금 금액: 50,000원"
 
 
 def test_missing_key_returns_original_with_explicit_status(monkeypatch):

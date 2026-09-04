@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
@@ -67,6 +68,62 @@ EXPOSURE_VALUES = {
     "contact_basic", "identity_document", "card_details", "account_number", "credentials", "verification_code",
 }
 
+INCIDENT_TYPE_LABELS = {
+    "confirmed_transfer_loss": "확인된 송금 피해",
+    "personal_information_exposure": "개인정보 노출",
+    "credential_exposure": "인증·로그인 정보 노출",
+    "identity_exposure": "신분증·명의정보 노출",
+    "financial_loss": "금전 피해",
+    "voice_phishing": "전기통신금융사기 의심",
+    "security_incident": "사이버 침해·악성코드 의심",
+    "caller_id_spoofing": "발신번호 거짓표시 의심",
+    "spam": "불법스팸 의심",
+}
+
+ANSWER_LABELS = {
+    "none": "없음",
+    "unknown": "잘 모르겠음",
+    "transfer": "계좌이체·송금",
+    "payment": "카드·간편결제·소액결제",
+    "cash_or_asset": "현금·상품권·가상자산 전달",
+    "cash_delivered": "현금 전달",
+    "voucher_sent": "상품권·쿠폰 전달",
+    "crypto_transferred": "가상자산 송금",
+    "contact_basic": "이름·연락처·주소",
+    "identity_document": "신분증·운전면허증·여권 사진",
+    "card_details": "카드번호·CVC",
+    "account_number": "계좌번호",
+    "credentials": "비밀번호·금융앱 로그인 정보",
+    "verification_code": "인증번호·OTP·보안카드",
+    "transfer_or_withdrawal": "송금·계좌이체·현금 인출",
+    "loan_repayment": "대출금 상환",
+    "upfront_fee": "공탁금·보증금·수수료·선입금",
+    "info_or_code": "개인정보·인증번호 입력",
+    "app_or_remote": "앱 설치·삭제·원격제어",
+    "secrecy_or_isolation": "통화 유지·주변에 알리지 않기",
+    "payment_sent": "거래 대금 송금",
+    "seller_off_platform": "플랫폼 밖 결제 요구",
+    "delivery_missing": "상품 미수령",
+    "seller_disappeared": "상대방과 연락 두절",
+}
+
+UNKNOWN_FIELD_LABELS = {
+    "incident_date": "발생 일시",
+    "amount": "피해 금액",
+    "counterparty": "상대방 정보",
+    "confirmed_user_action": "실제 피해 여부",
+}
+
+CHANNEL_LABELS = {
+    "message": "문자·메신저",
+    "phone": "전화",
+    "email": "이메일",
+    "web_qr": "링크·QR·사이트",
+    "app": "앱·원격제어",
+    "social_trade": "중고거래·쇼핑몰",
+    "other": "기타",
+}
+
 
 @dataclass(frozen=True)
 class RouteSource:
@@ -127,6 +184,26 @@ def _text(request: AnalyzeRequest, facts: CaseFacts) -> str:
 
 def _has_any(text: str, terms: Iterable[str]) -> bool:
     return any(term.casefold() in text for term in terms)
+
+
+def _user_incident_label(value: str) -> str:
+    normalized = value.strip()
+    if normalized in INCIDENT_TYPE_LABELS:
+        return INCIDENT_TYPE_LABELS[normalized]
+    # Internal model keys must never leak into the user-facing result. The
+    # rule-based baseline remains the source of truth when a label is unknown.
+    if re.fullmatch(r"[a-z0-9][a-z0-9_-]*", normalized.casefold()):
+        return ""
+    return normalized
+
+
+def _user_unknown_field(value: str) -> str:
+    normalized = value.strip()
+    if normalized in UNKNOWN_FIELD_LABELS:
+        return UNKNOWN_FIELD_LABELS[normalized]
+    if re.fullmatch(r"[a-z0-9][a-z0-9_-]*", normalized.casefold()):
+        return "추가 확인 정보"
+    return normalized
 
 
 def _actual_transfer(request: AnalyzeRequest, facts: CaseFacts) -> bool:
@@ -360,8 +437,11 @@ def build_rule_routing(
 
     applicable_routes = [item for item in routes if item.applicable]
     unknown_fields = list(dict.fromkeys(
-        facts.unknown_fields
-        + [field for route in applicable_routes for field in route.missing_fields]
+        _user_unknown_field(field)
+        for field in (
+            facts.unknown_fields
+            + [field for route in applicable_routes for field in route.missing_fields]
+        )
     ))
     summary = (
         f"현재 자료 기준으로 {len(applicable_routes)}개 신고·상담 경로가 함께 검토 대상입니다. "
@@ -385,7 +465,7 @@ def _draft_value(value: Any) -> str:
 
 def _answer_text(request: AnalyzeRequest, key: str) -> str:
     values = sorted(_answers(request, key))
-    return " · ".join(values)
+    return " · ".join(ANSWER_LABELS.get(value, value) for value in values)
 
 
 def _draft(route_id: RouteId, fields: list[tuple[str, str]]) -> RouteDraft:
@@ -461,7 +541,7 @@ def build_route_drafts(request: AnalyzeRequest, facts: CaseFacts) -> list[RouteD
             ("증거자료", common_evidence),
         ]),
         _draft("VOICE_PHISHING_1394", [
-            ("접촉 방식", ", ".join(request.channels)),
+            ("접촉 방식", " · ".join(CHANNEL_LABELS.get(channel, channel) for channel in request.channels)),
             ("의심 전화번호", phone),
             ("사칭기관", organization),
             ("송금 여부·시각·금액", " · ".join(value for value in ("있음" if _actual_transfer(request, facts) else "확인 필요", transfer_date, amount) if value)),
@@ -556,7 +636,13 @@ class RoutingAnalyzer:
                 route.evidence_refs = list(dict.fromkeys((*route.evidence_refs, *refs)))
                 missing = [field for field in item.get("missing_fields", []) if isinstance(field, str) and field.strip()]
                 route.missing_fields = list(dict.fromkeys((*route.missing_fields, *missing)))
-        incident_types = [item for item in parsed.get("incident_types", []) if isinstance(item, str) and 1 <= len(item) <= 80]
+        incident_types = [
+            label
+            for item in parsed.get("incident_types", [])
+            if isinstance(item, str) and 1 <= len(item.strip()) <= 80
+            for label in [_user_incident_label(item)]
+            if label
+        ]
         summary = parsed.get("summary") if isinstance(parsed.get("summary"), str) else baseline.summary
         if not 20 <= len(summary.strip()) <= 500:
             summary = baseline.summary
