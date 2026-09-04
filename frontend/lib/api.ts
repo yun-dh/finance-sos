@@ -82,6 +82,101 @@ export interface ExternalLookup {
   phones: ExternalPhoneResult[];
 }
 
+export type RouteId =
+  | "ECRM"
+  | "KISA_PRIVACY"
+  | "KISA_SECURITY"
+  | "KISA_CALLER_ID_SPOOFING"
+  | "KISA_SPAM"
+  | "VOICE_PHISHING_1394"
+  | "FINANCIAL_PAYMENT_STOP";
+
+export interface CaseFactValue {
+  source_evidence_id: string;
+  confidence: number;
+  raw_value: string;
+  normalized_value: string;
+}
+
+export interface CaseFacts {
+  evidence: Array<{
+    evidence_id: string;
+    filename: string;
+    evidence_type: string;
+    text: string;
+    confidence: number;
+  }>;
+  incident_dates: CaseFactValue[];
+  people: CaseFactValue[];
+  counterparties: CaseFactValue[];
+  phone_numbers: CaseFactValue[];
+  urls: CaseFactValue[];
+  bank_accounts: CaseFactValue[];
+  transactions: Array<{
+    source_evidence_id: string;
+    transaction_type: "transfer" | "payment" | "unknown";
+    occurred_at?: CaseFactValue | null;
+    amount?: CaseFactValue | null;
+    sending_financial_company?: CaseFactValue | null;
+    receiving_financial_company?: CaseFactValue | null;
+    counterparty?: CaseFactValue | null;
+    account?: CaseFactValue | null;
+    memo?: CaseFactValue | null;
+    status?: CaseFactValue | null;
+    confidence: number;
+  }>;
+  messages: Array<{
+    source_evidence_id: string;
+    sender?: CaseFactValue | null;
+    phone_number?: CaseFactValue | null;
+    occurred_at?: CaseFactValue | null;
+    content?: CaseFactValue | null;
+    urls: CaseFactValue[];
+    account_numbers: CaseFactValue[];
+    confidence: number;
+  }>;
+  consumer_transactions: Array<Record<string, unknown>>;
+  security_indicators: CaseFactValue[];
+  privacy_indicators: CaseFactValue[];
+  suspected_organizations: CaseFactValue[];
+  extracted_facts: CaseFactValue[];
+  unknown_fields: string[];
+  confidence: number;
+}
+
+export interface RouteRecommendation {
+  route_id: RouteId;
+  label: string;
+  applicable: boolean;
+  confidence: number;
+  urgency: "critical" | "high" | "normal" | "low";
+  reasons: string[];
+  evidence_refs: string[];
+  missing_fields: string[];
+  recommended_actions: string[];
+  official_url?: string | null;
+  source_url: string;
+  contact?: string | null;
+  subtype?: string | null;
+}
+
+export interface RoutingAnalysis {
+  incident_types: string[];
+  summary: string;
+  routes: RouteRecommendation[];
+  unknown_fields: string[];
+  overall_confidence: number;
+  analysis_mode: "ai" | "rules";
+}
+
+export interface RouteDraft {
+  route_id: RouteId;
+  title: string;
+  fields: Record<string, string>;
+  missing_fields: string[];
+  copy_text: string;
+}
+
 export interface AnalysisResult {
   risk_level: "urgent" | "caution" | "unclear";
   summary: string;
@@ -105,7 +200,81 @@ export interface AnalysisResult {
   disclaimer: string;
   ocr_text?: string;
   display_ocr_text?: string;
+  ocr_documents?: OCRDocument[];
+  transfer_candidates?: TransferCandidate[];
+  case_facts?: CaseFacts;
+  routing_analysis?: RoutingAnalysis;
+  route_drafts?: RouteDraft[];
   external_lookup?: ExternalLookup;
+}
+
+export interface OCRDocument {
+  filename: string;
+  text: string;
+  status: "success" | "error";
+  error?: string | null;
+}
+
+export interface TransferCandidate {
+  id: string;
+  source_filename: string;
+  bank?: string | null;
+  account?: string | null;
+  amount?: string | null;
+  occurred_at?: string | null;
+  counterparty?: string | null;
+  counterparty_kind?: "person" | "known_business" | "unverified_business" | null;
+  counterparty_verification: "not_checked" | "confirmed_official" | "unverified" | "unavailable";
+  evidence_lines: string[];
+  confidence: number;
+  bank_candidates?: BankCandidate[];
+  institution_contact?: InstitutionContact | null;
+}
+
+export interface BankCandidate {
+  bank: string;
+  confidence: number;
+  reason: string;
+  source: "openai" | "account_format" | "ocr";
+}
+
+export interface InstitutionPhone {
+  number: string;
+  href: string;
+  source_url?: string | null;
+}
+
+export interface InstitutionContact {
+  organization: string;
+  status: "official_registry" | "naver_api" | "unavailable";
+  phone_numbers: InstitutionPhone[];
+  provider: string;
+  notice: string;
+}
+
+export interface ReportDraftFacts {
+  phone: string;
+  email: string;
+  account: string;
+  bank: string;
+  amount: string;
+  occurred_at: string;
+  service_or_place: string;
+  counterparty_identity: string;
+  damage_details: string;
+  incident_narrative: string;
+  current_situation: string;
+  evidence_materials: string[];
+}
+
+export interface GeneratedReportDraft {
+  sections: {
+    damage_details: string;
+    incident_narrative: string;
+    current_situation: string;
+  };
+  generation_mode: "ai" | "fallback";
+  notice: string;
 }
 
 export interface AnalysisIntake {
@@ -139,6 +308,9 @@ export interface TriageResult {
 
 interface OCRResponse {
   combined_text: string;
+  case_facts?: CaseFacts;
+  documents?: OCRDocument[];
+  transfer_candidates?: TransferCandidate[];
 }
 
 export async function requestOCR(files: File[]): Promise<string | null> {
@@ -231,6 +403,66 @@ export async function requestAnalysis(
   } catch {
     // The UI can still be demonstrated with its deterministic local fallback
     // while the backend is not running.
+    return null;
+  }
+}
+
+export async function requestReportDraft(input: {
+  situation: SituationType;
+  channels: string[];
+  answers: Record<string, AnalysisAnswer>;
+  answerNotes?: Record<string, string>;
+  additionalInfo?: Record<string, string>;
+  facts: ReportDraftFacts;
+}): Promise<GeneratedReportDraft | null> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  try {
+    const response = await fetch(`${baseUrl}/api/report-draft`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        situation: input.situation,
+        channels: input.channels,
+        answers: input.answers,
+        answer_notes: input.answerNotes ?? {},
+        additional_info: input.additionalInfo ?? {},
+        facts: input.facts,
+      }),
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as GeneratedReportDraft;
+  } catch {
+    return null;
+  }
+}
+
+export async function requestBankCandidates(account: string): Promise<BankCandidate[]> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  try {
+    const response = await fetch(`${baseUrl}/api/bank-candidates`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account }),
+    });
+    if (!response.ok) return [];
+    const result = (await response.json()) as { candidates?: BankCandidate[] };
+    return result.candidates ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function requestInstitutionContact(organization: string): Promise<InstitutionContact | null> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  try {
+    const response = await fetch(`${baseUrl}/api/institution-contact`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ organization }),
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as InstitutionContact;
+  } catch {
     return null;
   }
 }

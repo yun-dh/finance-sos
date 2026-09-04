@@ -7,8 +7,10 @@ FastAPI 기반 분석 API 골격이다.
 ```bash
 cd backend
 python -m pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+python scripts/run_dev.py
 ```
+
+개발 서버 실행기는 프로세스 환경변수를 가장 먼저 사용하고, `backend/.env`, 저장소 루트 `.env` 순서로 빠진 값을 보충한다. 현재처럼 OpenAI 키와 NAVER 키가 두 파일에 나뉘어 있어도 두 provider가 함께 연결되며 키 값은 출력하지 않는다. 배포 환경에서는 파일 대신 플랫폼 환경변수를 사용한다.
 
 헬스 체크: `http://localhost:8000/health`
 
@@ -63,6 +65,31 @@ PYTHONPATH=. python scripts/validate_knowledge_catalog.py
 
 프런트의 질문 흐름에서는 업로드 직후 `/api/ocr`를 먼저 호출한다. 반환된 마스킹 텍스트는 브라우저 메모리에만 유지한 채 `/api/triage/next`의 profile 추출 입력으로 전달된다. 기관명·연락 명분·상대방의 요구처럼 OCR로 확인할 수 있는 내용은 다시 묻지 않지만, 송금·정보 전달·링크 클릭·앱 설치처럼 사용자가 실제로 한 행동은 OCR 문구만으로 확정하지 않고 반드시 직접 확인한다. OCR 요청이 실패하면 질문은 답변과 연락 경로만으로 계속 진행하며, 최종 분석에서는 기존 첨부파일 OCR 경로를 다시 사용한다.
 
+이체 화면은 계좌번호·은행·금액·일시·받는 사람을 같은 이미지의 인접 문맥 기준으로 묶어 검토 후보로 반환한다. 후보는 자동 확정하지 않으며, 사용자가 하나를 선택한 뒤에만 신고 폼에 반영된다. 여러 이미지 중 일부 OCR이 실패해도 성공한 이미지의 결과와 수동 입력 경로는 유지한다.
+
+## 피해 신고·구제 멀티 라우팅
+
+첨부 분석은 `OCR → app/services/case_facts.py → app/services/routing.py` 순서로 실행된다. `CaseFacts`는 증거 ID, 자료 유형, 날짜·전화번호·URL·계좌, 거래·메시지·소비자 거래, 보안·개인정보 지표, 출처별 confidence와 확인 필요 필드를 한 번만 정리하는 내부 기준 구조다. 동일한 이체 후보는 은행·계좌·금액·일시·상대방 조합으로 병합하고, 낮은 confidence 값은 기관별 초안에 `(확인 필요)`로 남긴다.
+
+`/api/analyze`와 `/api/analyze-with-attachments`는 기존 분석·행동 계획과 함께 `case_facts`, `routing_analysis`, `route_drafts`를 반환한다. 라우팅은 아래 고정 routeId를 여러 개 동시에 활성화할 수 있다.
+
+```text
+ECRM, KISA_PRIVACY, KISA_SECURITY, KISA_CALLER_ID_SPOOFING,
+KISA_SPAM, VOICE_PHISHING_1394, FINANCIAL_PAYMENT_STOP
+```
+
+OpenAI 키가 서버에 있을 때만 `RoutingAnalyzer`가 Responses API의 JSON Schema 출력을 보조한다. 모델은 마스킹·축약된 CaseFacts만 받고, 허용되지 않은 기관을 만들거나 규칙상 비활성 route를 켤 수 없다. 호출 실패·키 없음은 같은 규칙 분석으로 계속 동작한다. 키는 `backend/.env` 또는 서버 환경변수에만 둔다.
+
+기관별 자동 제출 API는 사용하지 않는다. UI는 사용자가 선택한 route의 자료 초안을 복사하고 공식 신고·상담 화면을 여는 단계까지만 지원한다. 금융회사 지급정지는 기관 카드가 아니라 `FINANCIAL_PAYMENT_STOP` 긴급 조치로 표시하며, 사용자가 은행을 선택한 뒤 검수된 공식 고객센터 번호를 확인하거나 모바일에서 전화할 수 있다.
+
+공식 출처와 확인일은 `data/official_routing_sources.json`에 모아 둔다. 현재 기준은 ECRM, KISA 118, 피싱안심SOS 1394 및 통신사기피해환급법 원문을 기준으로 확인했다. 일반 소비자 상품·환불 분쟁은 이 금융 피해 라우팅 범위에서 제외한다.
+
+## ECRM 신고 초안 API
+
+`POST /api/report-draft`는 질문 답변, 직접 입력한 설명, 사용자가 선택한 OCR 이체 후보를 `gpt-5.6-luna`로 항목별 정리한다. 모델에는 민감정보가 대체 표시된 사실 항목과 허용된 사실 ID만 전달하고, 최종 값은 서버가 원래 입력값으로 렌더링한다. 모델이 반환한 임의 ID나 허용되지 않은 섹션은 버리므로 입력에 없던 계좌·금액·날짜·이름이 초안에 들어갈 수 없다.
+
+`OPENAI_API_KEY`가 없거나 호출·응답 파싱이 실패하면 같은 사실 항목을 규칙 기반으로 정리해 반환한다. 두 경우 모두 프런트의 개괄식 입력란은 사용자가 계속 수정할 수 있다. 키는 `backend/.env` 또는 서버 환경변수에만 두고 프런트 환경변수에는 넣지 않는다.
+
 ## 외부 안전성 조회
 
 외부 조회 동의(`external_lookup_consent: true`)가 있는 분석 요청에서만 `app.services.external_lookup`이 작동한다. 조회 대상은 직접 입력한 추가 정보와 첨부 이미지의 OCR 원문에서 추출한 URL·전화번호다.
@@ -75,7 +102,7 @@ source .env
 set +a
 ```
 
-그 다음 같은 터미널에서 FastAPI를 실행한다. 배포 환경에서는 플랫폼의 서버 환경변수 설정에 같은 값을 등록한다.
+그 다음 `python scripts/run_dev.py`로 FastAPI를 실행한다. 저장소 루트 `.env`에 값이 이미 있다면 키를 복사하지 않아도 실행기가 불러온다. 배포 환경에서는 플랫폼의 서버 환경변수 설정에 같은 값을 등록한다.
 
 ```text
 WEB_RISK_API_KEY=Google Web Risk API key
@@ -85,10 +112,17 @@ NAVER_API_HUB_CLIENT_SECRET=NAVER API HUB client secret
 
 - URL은 Google Web Risk Lookup API에 `SOCIAL_ENGINEERING`, `MALWARE`, `UNWANTED_SOFTWARE` 유형으로 조회한다.
 - 전화번호는 NAVER API HUB 웹 검색에서 `사기 스팸 보이스피싱` 문맥의 공개 언급을 검색한다.
+- OCR 이체내역의 업체명 형태 예금주는 외부 조회 동의가 있을 때 NAVER API HUB에서 공식 홈페이지를 확인한다. 알려진 공식 도메인이 명확히 일치하는 업체만 후보에서 제외하며, 결과가 없거나 불명확하거나 조회가 실패한 이름은 사용자가 검토할 후보로 남긴다.
 - Web Risk의 `detected`는 위험 신호에 반영할 수 있지만, `not_detected`는 안전 판정이 아니다.
 - NAVER 검색 결과는 공개 검색 정황일 뿐 공식 피해 확정 정보가 아니다.
 - 키가 없거나 API가 실패하면 원문 오류를 노출하지 않고 `unavailable` 결과를 반환한다.
 - 결과에는 URL·전화번호를 마스킹한 값만 넣으며, 원문과 API 키를 저장하거나 로그로 출력하지 않는다.
+
+### 은행 후보·금융회사 연락처 API
+
+- `POST /api/bank-candidates`: 사용자가 입력한 계좌번호에서 검토용 은행 후보를 반환한다. OpenAI를 사용할 때도 전체 계좌번호 대신 자리수·구분 형식·앞 3자리만 전송하며, 계좌번호만으로 은행을 확정하지 않는다. 키가 없거나 호출에 실패하면 규칙 기반 후보를 반환한다.
+- `POST /api/institution-contact`: 로컬 검수 목록을 먼저 확인하고, 목록에 없을 때만 동의된 NAVER API HUB 검색을 사용해 기관 연락처 후보를 반환한다. 확인되지 않은 번호는 `unavailable`로 표시하고 공식 홈페이지 재확인을 안내한다.
+- `WEB_RISK_API_KEY`는 기존 URL 위험성 확인용 Google Web Risk API에, `NAVER_API_HUB_CLIENT_ID`·`NAVER_API_HUB_CLIENT_SECRET`은 공개 검색·기관 확인용 NAVER API HUB에 사용한다.
 
 두 provider 호출은 `backend/app/services/external_lookup.py`에만 둔다. 기존 OCR, `CaseRetriever`, `KnowledgeRetriever`와 별도 중복 retriever를 만들지 않는다.
 

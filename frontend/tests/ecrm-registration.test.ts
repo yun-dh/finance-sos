@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+
+const panelSource = readFileSync(
+  new URL('../components/RegistrationPanel.tsx', import.meta.url),
+  'utf8',
+)
+
+test('민간 더치트 안내를 제거하고 경찰민원24 신고이력 조회로 대체한다', () => {
+  assert.doesNotMatch(panelSource, /더치트|THECHEAT/)
+  assert.match(panelSource, /경찰민원24 사이버 사기 피해신고 이력조회/)
+  assert.match(panelSource, /cvlcptId=MW-806/)
+  assert.match(panelSource, /최근 3개월 동안 3회 이상 경찰에 신고/)
+  assert.match(panelSource, /조회 결과가 없더라도 안전하다는 뜻은 아닙니다/)
+})
+
+test('ECRM 초안 생성이 공식 사이트 이동보다 먼저 배치된다', () => {
+  const draftStart = panelSource.indexOf('aria-labelledby="draft-title"')
+  const officialSitesStart = panelSource.indexOf('aria-labelledby="official-sites-title"')
+
+  assert.ok(draftStart >= 0)
+  assert.ok(officialSitesStart >= 0)
+  assert.ok(draftStart < officialSitesStart)
+})
+
+test('ECRM 준비물·기타 첨부·방문 절차를 명확히 안내한다', () => {
+  assert.match(panelSource, /사용 가능한 신분증을 가지고 있어요/)
+  assert.match(panelSource, /주민등록증, 운전면허증, 외국인등록증, 여권, 주민등록등본/)
+  assert.match(panelSource, /공통·카카오페이·토스별 방법/)
+  assert.doesNotMatch(panelSource, /증거자료 준비 체크리스트/)
+  assert.match(panelSource, /1MB 이하의 PNG·JPG·JPEG·BMP/)
+  assert.match(panelSource, /증거자료는 최대 70개/)
+  assert.match(panelSource, /③ 기타 첨부\(게시물 등\)/)
+  assert.match(panelSource, /원칙적으로 경찰서에 직접 방문/)
+  assert.match(panelSource, /조건을 충족한 다중피해 사이버사기/)
+  assert.match(panelSource, /ECRM 첨부용 JPG 다운로드/)
+  assert.match(panelSource, /보관·출력용 PDF 다운로드/)
+  assert.match(panelSource, /PDF는 ECRM에 첨부하지 마세요/)
+  assert.match(panelSource, /import\('pdf-lib'\)/)
+})
+
+test('전화번호는 OCR 후보 불러오기와 직접 입력을 구분한다', () => {
+  assert.match(panelSource, /OCR에서 불러오기/)
+  assert.match(panelSource, /직접 입력하기/)
+  assert.match(panelSource, /상대방 번호를 직접 선택/)
+  assert.match(panelSource, /피해자 본인이 아닌 상대방 번호인지/)
+})
+
+test('보이스피싱과 일반사건을 경찰민원24 공식 경로로 연결한다', () => {
+  assert.match(panelSource, /cvlcptId=MW-096/)
+  assert.match(panelSource, /epeople\/crimDclr\.do/)
+  assert.match(panelSource, /경찰민원콜센터 182/)
+  assert.match(panelSource, /보이스피싱 신고 안내/)
+  assert.match(panelSource, /경찰민원24 일반범죄 신고/)
+})

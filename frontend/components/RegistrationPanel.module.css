@@ -81,6 +81,13 @@
   border: 1px solid #93b4f6;
 }
 
+.secondaryButton:disabled {
+  color: #94a3b8;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  cursor: not-allowed;
+}
+
 .primaryButton {
   color: #fff;
   background: #1b4fd8;
@@ -167,33 +174,84 @@
   color: #1b4fd8;
 }
 
-.preparationChecklist {
+.preparationMaterials {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
+  counter-reset: material;
   list-style: none;
 }
 
-.preparationChecklist li {
+.preparationMaterials li {
   position: relative;
-  padding: 13px 14px 13px 42px;
+  padding: 15px 15px 15px 48px;
   color: #475569;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 9px;
   font-size: 14px;
   line-height: 1.55;
+  counter-increment: material;
 }
 
-.preparationChecklist li::before {
-  content: '☐';
+.preparationMaterials li::before {
+  content: counter(material);
   position: absolute;
-  top: 12px;
-  left: 15px;
-  color: #1b4fd8;
-  font-size: 17px;
+  top: 13px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: #fff;
+  background: #1b4fd8;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.identityMaterial {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 12px;
+  padding: 17px 18px;
+  background: #eef3ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+}
+
+.identityMaterial strong {
+  color: #12348f;
+  font-size: 15px;
+}
+
+.identityMaterial p {
+  margin: 4px 0 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.identityMaterial label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  color: #1e3a8a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.identityMaterial input {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  accent-color: #1b4fd8;
 }
 
 .disclaimer {
@@ -258,6 +316,240 @@
   line-height: 1.7;
 }
 
+.transferReview {
+  margin-bottom: 22px;
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+}
+
+.transferReviewHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.transferReviewHeading h4 {
+  margin: 6px 0 0;
+  color: #1e293b;
+  font-size: 17px;
+}
+
+.transferReviewHeading > strong {
+  flex: 0 0 auto;
+  color: #1b4fd8;
+  font-size: 13px;
+}
+
+.autoBadge,
+.fieldSourceBadge,
+.aiSourceBadge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 8px;
+  color: #1b4fd8;
+  background: #eef3ff;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.fieldSourceBadge,
+.aiSourceBadge {
+  margin-left: 5px;
+  vertical-align: 1px;
+}
+
+.aiSourceBadge {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.transferReview > p {
+  margin: 10px 0 14px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.transferCandidateGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.transferCandidate {
+  min-width: 0;
+  padding: 15px;
+  background: #fff;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+}
+
+.transferCandidateSelected {
+  background: #eef3ff;
+  border-color: #1b4fd8;
+  box-shadow: 0 0 0 1px #1b4fd8;
+}
+
+.transferCandidateTitle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.transferCandidateTitle strong {
+  color: #1e293b;
+  font-size: 14px;
+}
+
+.transferCandidateTitle span {
+  min-width: 0;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.transferCandidate dl {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 6px 10px;
+  margin: 13px 0;
+}
+
+.transferCandidate dt,
+.transferCandidate dd {
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.transferCandidate dt {
+  color: #64748b;
+}
+
+.transferCandidate dd {
+  overflow-wrap: anywhere;
+  color: #0f1923;
+  font-weight: 700;
+}
+
+.transferCandidate > button {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 11px;
+  color: #1b4fd8;
+  background: #fff;
+  border: 1px solid #93b4f6;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.transferCandidate > button[aria-pressed='true'] {
+  color: #fff;
+  background: #1b4fd8;
+  border-color: #1b4fd8;
+}
+
+.transferCandidate .businessReviewNote {
+  margin: -2px 0 12px;
+  padding: 9px 10px;
+  color: #92400e;
+  background: #fffbeb;
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.transferReview .noTransferCandidate,
+.partialOcrWarning {
+  margin: 0;
+  padding: 12px 13px;
+  color: #475569;
+  background: #fff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+}
+
+.partialOcrWarning {
+  margin-top: 12px;
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fde68a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.uploadRules,
+.attachmentRoute {
+  margin-top: 18px;
+  padding: 16px 18px;
+  background: #eef3ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+}
+
+.uploadRules h4 {
+  margin: 0 0 8px;
+  color: #12348f;
+  font-size: 15px;
+}
+
+.uploadRules ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.uploadRules li {
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: #1b4fd8;
+  font-size: 13px;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+.attachmentRoute {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+
+.attachmentRoute strong {
+  color: #12348f;
+  font-size: 14px;
+}
+
+.attachmentRoute span {
+  color: #1b4fd8;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.attachmentRoute small {
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 .formGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -310,6 +602,144 @@
 
 .formGrid input::placeholder {
   color: #94a3b8;
+}
+
+.draftGenerator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 14px;
+  padding: 16px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+}
+
+.draftGenerator strong {
+  color: #166534;
+  font-size: 14px;
+}
+
+.draftGenerator p {
+  margin: 4px 0 0;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.draftGenerator > button {
+  align-self: center;
+}
+
+.draftGenerator .draftGenerationStatus {
+  min-height: 18px;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #166534;
+}
+
+.phoneField {
+  min-width: 0;
+  margin: 0;
+  padding: 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+
+.phoneField legend {
+  padding: 0 5px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.phoneModeOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.formGrid .phoneModeOptions label {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 12px;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.formGrid .phoneModeOptions input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: #1b4fd8;
+}
+
+.phoneCandidateArea {
+  margin-top: 12px;
+  padding: 13px 14px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.phoneCandidateArea p {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+}
+
+.phoneCandidateArea small {
+  display: block;
+  margin-top: 8px;
+  color: #b45309;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.phoneCandidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.phoneCandidates button {
+  min-height: 38px;
+  padding: 7px 12px;
+  color: #1b4fd8;
+  background: #fff;
+  border: 1px solid #93b4f6;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.phoneCandidates button[aria-pressed='true'] {
+  color: #fff;
+  background: #1b4fd8;
+  border-color: #1b4fd8;
+}
+
+.formGrid .manualPhoneInput {
+  margin-top: 12px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .fullWidth {
@@ -397,6 +827,25 @@
   margin-bottom: 15px;
 }
 
+.serviceCardWide {
+  grid-column: 1 / -1;
+}
+
+.externalLinkGroup,
+.downloadActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.externalLinkGroup {
+  margin-top: auto;
+}
+
+.externalLinkGroup .externalLink {
+  margin-top: 0;
+}
+
 .externalLink {
   display: inline-flex;
   align-items: center;
@@ -449,6 +898,17 @@
   gap: 10px;
   color: #334155;
   font-size: 14px;
+  line-height: 1.55;
+}
+
+.downloadActions button {
+  width: 100%;
+}
+
+.formatNote {
+  margin: 9px 0 0;
+  color: #64748b;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -608,7 +1068,10 @@
   .formGrid,
   .serviceGrid,
   .contactGrid,
-  .preparationChecklist,
+  .preparationMaterials,
+  .externalLinkGroup,
+  .downloadActions,
+  .transferCandidateGrid,
   .evidenceChoices > div {
     grid-template-columns: 1fr;
   }
@@ -622,8 +1085,22 @@
   }
 
   .sectionHeading .secondaryButton,
-  .preview .primaryButton {
+  .preview .primaryButton,
+  .preview .secondaryButton {
     width: 100%;
+  }
+
+  .draftGenerator {
+    grid-template-columns: 1fr;
+  }
+
+  .draftGenerator > button {
+    width: 100%;
+  }
+
+  .identityMaterial {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .maskingNotice {

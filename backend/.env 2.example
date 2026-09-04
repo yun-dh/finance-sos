@@ -1,4 +1,0 @@
-# FastAPI 서버에서만 사용합니다. 이 값들을 frontend/.env.local에 넣지 마세요.
-WEB_RISK_API_KEY=
-NAVER_API_HUB_CLIENT_ID=
-NAVER_API_HUB_CLIENT_SECRET=

@@ -2,11 +2,13 @@ import logging
 
 from app.schemas import AnalyzeRequest, AnalyzeResponse, ExternalLookup, RiskLevel, SimilarCase, Signal
 from app.services.action_plan import build_action_plan, derive_response_facts
+from app.services.case_facts import RawEvidence, build_case_facts
 from app.services.external_lookup import lookup_external_targets
 from app.services.llm_case_profile import LunaProfileEnricher, merge_profiles
 from app.services.official_case_search import OfficialCaseSearch
 from app.services.llm_situation_summary import LunaSituationSummarizer
 from app.services.retrieval import CaseRetriever
+from app.services.routing import RoutingAnalyzer, build_route_drafts
 
 
 DISCLAIMER = (
@@ -67,6 +69,7 @@ case_retriever = CaseRetriever()
 profile_enricher = LunaProfileEnricher()
 official_case_search = OfficialCaseSearch()
 situation_summarizer = LunaSituationSummarizer()
+routing_analyzer = RoutingAnalyzer()
 
 
 def answer_values(request: AnalyzeRequest, key: str) -> list[str]:
@@ -173,6 +176,8 @@ def finalize_analysis_response(
     request: AnalyzeRequest,
     *,
     raw_ocr_text: str = "",
+    evidence_documents: tuple[RawEvidence, ...] = (),
+    transfer_candidates: tuple[object, ...] = (),
 ) -> AnalyzeResponse:
     external_lookup = lookup_external_targets(
         request,
@@ -184,6 +189,13 @@ def finalize_analysis_response(
         external_lookup,
     )
     actions = build_action_plan(request, external_lookup)
+    case_facts = build_case_facts(
+        request,
+        documents=evidence_documents,
+        transfer_candidates=transfer_candidates,
+    )
+    routing_analysis = routing_analyzer.analyze(request, case_facts, external_lookup)
+    route_drafts = build_route_drafts(request, case_facts)
     try:
         situation_summary = situation_summarizer.summarize(request)
     except Exception:
@@ -200,6 +212,9 @@ def finalize_analysis_response(
             "summary": summary,
             "signals": signals,
             "actions": actions,
+            "case_facts": case_facts,
+            "routing_analysis": routing_analysis,
+            "route_drafts": route_drafts,
             "situation_summary": situation_summary,
             "external_lookup": external_lookup,
         }
@@ -278,6 +293,8 @@ def analyze_case(
     request: AnalyzeRequest,
     *,
     raw_ocr_text: str = "",
+    evidence_documents: tuple[RawEvidence, ...] = (),
+    transfer_candidates: tuple[object, ...] = (),
 ) -> AnalyzeResponse:
     extracted_signals = ocr_signals(request)
 
@@ -338,7 +355,13 @@ def analyze_case(
                 disclaimer=DISCLAIMER,
                 ocr_text=request.ocr_text,
             )
-            return finalize_analysis_response(response, request, raw_ocr_text=raw_ocr_text)
+            return finalize_analysis_response(
+                response,
+                request,
+                raw_ocr_text=raw_ocr_text,
+                evidence_documents=evidence_documents,
+                transfer_candidates=transfer_candidates,
+            )
 
         response = AnalyzeResponse(
             risk_level="caution",
@@ -354,7 +377,13 @@ def analyze_case(
             disclaimer=DISCLAIMER,
             ocr_text=request.ocr_text,
         )
-        return finalize_analysis_response(response, request, raw_ocr_text=raw_ocr_text)
+        return finalize_analysis_response(
+            response,
+            request,
+            raw_ocr_text=raw_ocr_text,
+            evidence_documents=evidence_documents,
+            transfer_candidates=transfer_candidates,
+        )
 
     suspicious_signals = extracted_signals.copy()
 
@@ -468,4 +497,10 @@ def analyze_case(
         disclaimer=DISCLAIMER,
         ocr_text=request.ocr_text,
     )
-    return finalize_analysis_response(response, request, raw_ocr_text=raw_ocr_text)
+    return finalize_analysis_response(
+        response,
+        request,
+        raw_ocr_text=raw_ocr_text,
+        evidence_documents=evidence_documents,
+        transfer_candidates=transfer_candidates,
+    )

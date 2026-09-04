@@ -18,12 +18,14 @@ export interface SensitiveDetection {
 
 export interface DamageReportInput {
   phone: string
+  email: string
   account: string
   bank: string
   amount: string
   occurredAt: string
   serviceOrPlace: string
   counterpartyIdentity: string
+  damageDetails: string
   incidentNarrative: string
   currentSituation: string
   evidenceMaterials: string[]
@@ -35,7 +37,6 @@ export interface DamageReportDraft {
 }
 
 export const EVIDENCE_OPTIONS = [
-  '신분증',
   '이체확인증·결제내역서·입출금 거래내역',
   '문자·메신저 대화내역',
   '통화내역',
@@ -44,8 +45,6 @@ export const EVIDENCE_OPTIONS = [
   '설치 앱·기기 이상 화면 기록',
   '기타 직접 확인한 증거자료',
 ] as const
-
-const REQUIRED_PLACEHOLDER = '[직접 작성 필요]'
 
 const ANSWER_LABELS: Record<string, Record<string, string>> = {
   financial_loss: {
@@ -146,8 +145,8 @@ function hasAnyAnswer(answers: RegistrationAnswers, key: string, expected: strin
 
 export function createRegistrationSummary(answers: RegistrationAnswers): RegistrationSummary {
   const evidenceChecklist = [
-    '신분증',
-    '상대방과 주고받은 문자·메신저 대화 및 게시물 캡처',
+    '상대방과 주고받은 문자·메신저 대화 전체와 통화내역',
+    '거래 게시물·상대방 프로필·관련 URL 캡처',
     '상대방의 연락처·계좌번호·프로필을 직접 확인한 기록',
     '피해 경위를 시간순으로 정리한 메모',
   ]
@@ -193,6 +192,28 @@ export function countMaskedSensitiveData(ocrText = ''): SensitiveDetection[] {
   }).filter(item => item.count > 0)
 }
 
+function formatKoreanPhoneNumber(digits: string): string {
+  if (digits.startsWith('02')) {
+    return digits.length === 9
+      ? `${digits.slice(0, 2)}-${digits.slice(2, 5)}-${digits.slice(5)}`
+      : `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6)}`
+  }
+
+  return digits.length === 10
+    ? `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`
+    : `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
+}
+
+export function extractPhoneCandidates(ocrText = ''): string[] {
+  const matches = ocrText.match(
+    /(?<!\d)0(?:10|11|16|17|18|19|2|[3-6][1-5]|70)[\s.-]?\d{3,4}[\s.-]?\d{4}(?!\d)/g,
+  ) ?? []
+
+  return [...new Set(matches.map(match => match.replace(/\D/g, '')))]
+    .filter(digits => digits.length === 9 || digits.length === 10 || digits.length === 11)
+    .map(formatKoreanPhoneNumber)
+}
+
 function singleLine(value: string): string {
   return value.trim().replace(/[\r\n]+/g, ' ')
 }
@@ -204,14 +225,6 @@ function paragraph(value: string): string {
     .map(line => line.trim())
     .filter(Boolean)
     .join('\n  ')
-}
-
-function directValue(value: string): string {
-  return singleLine(value) || REQUIRED_PLACEHOLDER
-}
-
-function paragraphValue(value: string): string {
-  return paragraph(value) || REQUIRED_PLACEHOLDER
 }
 
 function confirmedLabels(
@@ -226,13 +239,34 @@ function confirmedLabels(
     .filter((value): value is string => Boolean(value))
 }
 
-function joinOrRequired(values: string[]): string {
-  return values.length > 0 ? values.join(' · ') : REQUIRED_PLACEHOLDER
+function optionalLine(label: string, value: string): string | null {
+  const normalized = singleLine(value)
+  return normalized ? `- ${label}: ${normalized}` : null
+}
+
+function optionalParagraphLine(label: string, value: string): string | null {
+  const normalized = paragraph(value)
+  return normalized ? `- ${label}: ${normalized}` : null
+}
+
+function optionalValuesLine(label: string, values: string[]): string | null {
+  return values.length > 0 ? `- ${label}: ${values.join(' · ')}` : null
+}
+
+function outlineLines(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map(line => line.trim().replace(/^[-•]\s*/, ''))
+    .filter(Boolean)
+    .map(line => `- ${line}`)
+}
+
+function isOutlineText(value: string): boolean {
+  return value.split(/\r?\n/).some(line => /^\s*[-•]?\s*[^:\n]{1,40}:\s*\S/.test(line))
 }
 
 function userActionsFor(answers: RegistrationAnswers): string[] {
   const actions = [
-    ...confirmedLabels(answers, 'financial_loss'),
     ...confirmedLabels(answers, 'exposed_info'),
     ...confirmedLabels(answers, 'digital_action'),
     ...confirmedLabels(answers, 'app_action'),
@@ -243,7 +277,6 @@ function userActionsFor(answers: RegistrationAnswers): string[] {
 
 function impactsFor(answers: RegistrationAnswers): string[] {
   return [
-    ...confirmedLabels(answers, 'financial_loss', ['none', 'unknown']),
     ...confirmedLabels(answers, 'exposed_info', ['none', 'unknown']),
     ...confirmedLabels(answers, 'trade_status', ['no_payment', 'unknown', 'seller_off_platform']),
   ]
@@ -259,8 +292,8 @@ export function createDamageReportDraft(
     ['피해 금액', input.amount],
     ['연락·거래 서비스 또는 장소', input.serviceOrPlace],
     ['상대방 이름·닉네임·아이디', input.counterpartyIdentity],
+    ['구체적인 피해 내역', input.damageDetails],
     ['피해 발생·진행 경위', input.incidentNarrative],
-    ['피해 후 현재 상황', input.currentSituation],
   ]
   requiredDirectFields.forEach(([label, value]) => {
     if (!value.trim()) missingFields.push(label)
@@ -272,47 +305,64 @@ export function createDamageReportDraft(
   const userActions = userActionsFor(answers)
   const impacts = impactsFor(answers)
   const additionalDemand = confirmedLabels(answers, 'additional_demand', ['unknown'])
+  const damageDetailsIsOutline = isOutlineText(input.damageDetails)
+  const incidentNarrativeIsOutline = isOutlineText(input.incidentNarrative)
+  const draftLines: string[] = []
+  const addSection = (title: string, sectionLines: Array<string | null>) => {
+    draftLines.push(title)
+    draftLines.push(...sectionLines.filter((line): line is string => Boolean(line)))
+    draftLines.push('')
+  }
+
+  addSection('1. 상대방(피신고인으로 추정되는 사람) 정보', [
+    optionalLine('상대방 이름·닉네임·아이디', input.counterpartyIdentity),
+    optionalLine('전화번호', input.phone),
+    optionalLine('이메일', input.email),
+    optionalLine('은행명', input.bank),
+    optionalLine('계좌번호', input.account),
+  ])
+  addSection('2. 피해 일시', [
+    optionalLine('피해가 발생한 날짜와 시각', input.occurredAt),
+  ])
+  addSection('3. 피해 장소', [
+    optionalLine('연락 또는 거래가 이루어진 서비스·사이트·앱·장소', input.serviceOrPlace),
+  ])
+  addSection('4. 피해 내역', [
+    ...(damageDetailsIsOutline
+      ? outlineLines(input.damageDetails)
+      : [
+          optionalLine('유형', damageTypes.join(' · ')),
+          optionalLine('피해 금액', input.amount),
+          optionalParagraphLine('손실 내용', input.damageDetails),
+          optionalValuesLine('전달·노출 정보', impacts),
+        ]),
+  ])
+  addSection('5. 범죄 피해 과정', [
+    ...(incidentNarrativeIsOutline
+      ? outlineLines(input.incidentNarrative)
+      : [
+          optionalValuesLine('상대방 요구', requestedActions),
+          optionalValuesLine('내가 한 행동·노출 정보', userActions),
+          optionalValuesLine('추가 연락·추가 송금 요구', additionalDemand),
+          optionalParagraphLine('피해 발생·진행 경위', input.incidentNarrative),
+          optionalParagraphLine('현재 상황', input.currentSituation),
+        ]),
+    ...(incidentNarrativeIsOutline ? [optionalParagraphLine('현재 상황', input.currentSituation)] : []),
+  ])
+  if (input.evidenceMaterials.length > 0) {
+    addSection('6. 보유하거나 제출할 증거자료', input.evidenceMaterials.map(item => `- ${singleLine(item)}`))
+  }
 
   return {
     missingFields,
     text: [
-      '사이버사기 피해 신고 내용 초안',
+      'ECRM 사이버사기 피해 진술 참고 초안',
       '',
-      '이 문서는 신고 사이트에 제출하기 전 내용을 정리하기 위한 초안입니다.',
-      '사실과 다른 내용이 없는지 확인하고 [직접 작성 필요] 부분을 직접 보완해주세요.',
-      '이 파일을 생성하거나 다운로드한 것만으로 신고가 접수되지는 않습니다.',
+      '이 문서는 ECRM 신고 내용을 작성하고 「증거자료 첨부 > 기타 첨부(게시물 등)」에 올리기 위한 참고 초안입니다.',
+      '사실과 다른 내용이 없는지 확인하고 필요한 항목은 ECRM에서 직접 보완해주세요.',
+      '이 파일을 생성·다운로드하거나 첨부한 것만으로 신고가 접수되지는 않으며, ECRM 입력 항목도 직접 작성해야 합니다.',
       '',
-      '1. 피해 개요',
-      `- 피해 일시: ${directValue(input.occurredAt)}`,
-      `- 피해 금액: ${directValue(input.amount)}`,
-      `- 피해 유형: ${joinOrRequired(damageTypes)}`,
-      `- 연락 또는 거래가 이루어진 서비스·장소: ${directValue(input.serviceOrPlace)}`,
-      '',
-      '2. 상대방 정보',
-      `- 상대방 이름·닉네임·아이디: ${directValue(input.counterpartyIdentity)}`,
-      `- 전화번호: ${directValue(input.phone)}`,
-      `- 은행명: ${directValue(input.bank)}`,
-      `- 계좌번호: ${directValue(input.account)}`,
-      '',
-      '3. 피해 발생 경위',
-      `- 언제: ${directValue(input.occurredAt)}`,
-      `- 어디서 또는 어떤 서비스를 통해: ${directValue(input.serviceOrPlace)}`,
-      `- 상대방이 어떤 말이나 행동으로 접근했는지: ${paragraphValue(input.incidentNarrative)}`,
-      `- 상대방이 요구한 내용: ${joinOrRequired(requestedActions)}`,
-      `- 사용자가 한 행동: ${joinOrRequired(userActions)}`,
-      `- 발생한 피해: ${joinOrRequired(impacts)}`,
-      '',
-      '4. 피해 후 상황',
-      `- 추가 연락·추가 송금 요구 여부: ${joinOrRequired(additionalDemand)}`,
-      `- 연락 두절·미배송·계정 이상 등 현재 상태: ${paragraphValue(input.currentSituation)}`,
-      '',
-      '5. 보유하거나 제출할 증거자료',
-      ...(input.evidenceMaterials.length > 0
-        ? input.evidenceMaterials.map(item => `- ${singleLine(item)}`)
-        : [`- ${REQUIRED_PLACEHOLDER}`]),
-      '',
-      '6. 요청 내용',
-      '- 위 사실관계의 확인과 수사 및 필요한 피해구제 절차에 대한 안내를 요청합니다.',
+      ...draftLines,
     ].join('\n'),
   }
 }

@@ -6,7 +6,9 @@ import ImagePreviewGallery from '../components/ImagePreviewGallery'
 import OCRReviewPanel from '../components/OCRReviewPanel'
 import { useOCRReview } from '../lib/use-ocr-review'
 import RegistrationPanel from '../components/RegistrationPanel'
-import { requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
+import RouteRegistrationPanel from '../components/RouteRegistrationPanel'
+import RoutingPanel from '../components/RoutingPanel'
+import { requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type RouteId, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
 import {
   ANALYSIS_FAILURE_GUIDANCE,
   getContactHref,
@@ -530,23 +532,25 @@ function HomeScreen({ onStart }: { onStart: () => void }) {
 
 // ─── Upload Screen ─────────────────────────────────────────────────────────────
 function UploadScreen({
+  situation,
   initialData,
   onContinue,
   onBack,
   onHome,
 }: {
+  situation: SituationType
   initialData: IntakeData
   onContinue: (data: IntakeData) => void
   onBack: () => void
   onHome: () => void
 }) {
   const hasInitialChannels = initialData.channels.length > 0
-  const [step, setStep] = useState<IntakeStep>(getInitialUploadStep('suspicious', initialData.channels))
+  const [step, setStep] = useState<IntakeStep>(getInitialUploadStep(situation, initialData.channels))
   const [selectedFiles, setSelectedFiles] = useState<File[]>(initialData.files)
   const [fileError, setFileError] = useState('')
   const ocrReview = useOCRReview(selectedFiles, initialData)
   const [selectedChannels, setSelectedChannels] = useState<IntakeChannel[]>(
-    hasInitialChannels ? initialData.channels : getInitialChannels() as IntakeChannel[],
+    hasInitialChannels ? initialData.channels : getInitialChannels(situation) as IntakeChannel[],
   )
   const [showExtra, setShowExtra] = useState(false)
   const [extraUrl, setExtraUrl] = useState(initialData.additionalInfo.url ?? '')
@@ -564,17 +568,23 @@ function UploadScreen({
   const selectedChannelItems = CONTACT_CHANNELS.filter(item => selectedChannels.includes(item.id))
   const selectedChannelLabels = selectedChannelItems.map(item => item.label).join(', ')
   const uploadPrompt = step === 'channels'
-    ? '어떤 경로로 연락하거나 거래했나요?'
-    : `${selectedChannelLabels} 관련 화면을 올려주세요.`
+    ? situation === 'victimized' ? '어떤 방식으로 피해를 입었나요?' : '어떤 방식으로 받았나요?'
+    : situation === 'victimized'
+      ? '피해와 관련된 자료가 있다면 올려주세요.'
+      : '확인하고 싶은 자료가 있다면 올려주세요.'
 
   const uploadSub = step === 'channels'
     ? '해당하는 항목을 모두 선택해주세요. 여러 개를 골라도 괜찮아요.'
-    : '문자·대화 화면, 이체·거래 내역 등 관련 자료를 올려주세요. 자료가 없다면 건너뛰어도 괜찮아요.'
+    : situation === 'victimized'
+      ? `${selectedChannelLabels}에서 확인한 이체·거래·대화 내역 등 보유한 자료를 올려주세요. 자료가 없다면 건너뛰어도 괜찮아요.`
+      : `${selectedChannelLabels}에서 받은 메시지·통화·앱 화면 등 확인하고 싶은 자료를 올려주세요. 자료가 없다면 건너뛰어도 괜찮아요.`
 
-  const needsUrl = selectedChannels.some(item => ['message', 'email', 'web_qr', 'social_trade'].includes(item))
-  const needsPhone = selectedChannels.includes('phone')
+  const needsUrl = situation === 'victimized'
+    || selectedChannels.some(item => ['message', 'email', 'web_qr', 'social_trade'].includes(item))
+  const needsPhone = situation === 'victimized'
+    || selectedChannels.includes('phone')
     || selectedChannels.includes('message')
-  const needsApp = selectedChannels.includes('app')
+  const needsApp = situation === 'victimized' || selectedChannels.includes('app')
 
   const extraFields = [
     ...(needsUrl ? [
@@ -714,7 +724,9 @@ function UploadScreen({
                 id="contact-channel-heading"
                 style={{ fontSize: 17, fontWeight: 700, color: '#334155', margin: '0 0 12px' }}
               >
-                해당하는 연락·거래 경로를 모두 선택해주세요
+                {situation === 'victimized'
+                  ? '피해가 발생한 경로를 모두 선택해주세요'
+                  : '연락을 받은 경로를 모두 선택해주세요'}
               </h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
                 {CONTACT_CHANNELS.map(item => {
@@ -1206,8 +1218,8 @@ function ExternalLookupConsentScreen({
   if (targets.hasAttachment) {
     lookupRows.push({
       label: '업로드 자료',
-      provider: 'OCR로 확인한 링크·전화번호',
-      description: '자료에서 발견된 값만 외부 조회 대상으로 사용합니다.',
+      provider: 'OCR로 확인한 링크·전화번호·업체명',
+      description: '자료에서 발견된 값만 외부 조회 대상으로 사용하며, 업체명은 NAVER 검색 API로 공식 업체인지 확인합니다.',
     })
   }
   lookupRows.push({
@@ -1614,6 +1626,10 @@ function ExternalLookupResults({
 function ResultsScreen({
   situation,
   answers,
+  answerNotes,
+  channels,
+  additionalInfo,
+  initialEvidenceFiles,
   analysis,
   analysisError,
   externalLookupRequested,
@@ -1622,6 +1638,10 @@ function ResultsScreen({
 }: {
   situation: SituationType
   answers: Answers
+  answerNotes: AnswerNotes
+  channels: IntakeChannel[]
+  additionalInfo: Record<string, string>
+  initialEvidenceFiles: File[]
   analysis: AnalysisResult | null
   analysisError: boolean
   externalLookupRequested: boolean
@@ -1632,6 +1652,8 @@ function ResultsScreen({
   const [expandedActionIds, setExpandedActionIds] = useState<Set<string>>(new Set())
   const analysisPanelRef = useRef<HTMLDivElement>(null)
   const registrationPanelRef = useRef<HTMLDivElement>(null)
+  const [selectedRouteIds, setSelectedRouteIds] = useState<Set<RouteId>>(new Set())
+  const [registrationRouteId, setRegistrationRouteId] = useState<RouteId | null>(null)
   const resultState = getAnalysisResultState(analysisError)
 
   useEffect(() => {
@@ -1642,6 +1664,13 @@ function ResultsScreen({
 
   const openReportDraft = () => setActiveView('registration')
 
+  useEffect(() => {
+    const routes = analysis?.routing_analysis?.routes ?? []
+    const applicableRouteIds = routes.filter(route => route.applicable).map(route => route.route_id)
+    setSelectedRouteIds(new Set(applicableRouteIds))
+    setRegistrationRouteId(applicableRouteIds[0] ?? routes[0]?.route_id ?? null)
+  }, [analysis?.routing_analysis])
+
   const toggleAction = (actionId: string) => {
     setExpandedActionIds(current => {
       const next = new Set(current)
@@ -1649,6 +1678,36 @@ function ResultsScreen({
       else next.add(actionId)
       return next
     })
+  }
+
+  const toggleRoute = (routeId: RouteId) => {
+    setSelectedRouteIds(current => {
+      const next = new Set(current)
+      if (next.has(routeId)) next.delete(routeId)
+      else next.add(routeId)
+      return next
+    })
+  }
+
+  const openRegistrationRoute = (routeId: RouteId) => {
+    setSelectedRouteIds(current => new Set(current).add(routeId))
+    setRegistrationRouteId(routeId)
+    setActiveView('registration')
+  }
+
+  const selectRegistrationRoute = (routeId: RouteId) => {
+    const isCurrentSelection = registrationRouteId === routeId && selectedRouteIds.has(routeId)
+    if (isCurrentSelection) {
+      setSelectedRouteIds(current => {
+        const next = new Set(current)
+        next.delete(routeId)
+        return next
+      })
+      setRegistrationRouteId(null)
+      return
+    }
+    setSelectedRouteIds(current => new Set(current).add(routeId))
+    setRegistrationRouteId(routeId)
   }
 
   if (resultState === 'error') {
@@ -2152,6 +2211,18 @@ function ResultsScreen({
           )}
         </section>
 
+        {analysis?.routing_analysis && (
+          <div style={{ order: RESULT_SECTION_ORDER.routing }}>
+            <RoutingPanel
+              routing={analysis.routing_analysis}
+              drafts={analysis.route_drafts ?? []}
+              selectedRouteIds={selectedRouteIds}
+              onToggleRoute={toggleRoute}
+              onOpenRegistration={openRegistrationRoute}
+            />
+          </div>
+        )}
+
         {/* Disclaimer */}
         <div style={{
           order: RESULT_SECTION_ORDER.disclaimer,
@@ -2237,9 +2308,40 @@ function ResultsScreen({
           >
             ← 분석 결과로 돌아가기
           </button>
-          <RegistrationPanel answers={answers} analysis={analysis} />
+            {analysis?.routing_analysis ? (
+              <RouteRegistrationPanel
+                analysis={analysis}
+                routing={analysis.routing_analysis}
+                drafts={analysis.route_drafts ?? []}
+                selectedRouteIds={selectedRouteIds}
+                activeRouteId={registrationRouteId}
+                onSelectRoute={selectRegistrationRoute}
+                initialEvidenceFiles={initialEvidenceFiles}
+                ecrmContent={(
+                  <RegistrationPanel
+                    active={activeView === 'registration' && registrationRouteId === 'ECRM'}
+                    situation={situation}
+                    channels={channels}
+                    answers={answers}
+                    answerNotes={answerNotes}
+                    additionalInfo={additionalInfo}
+                    analysis={analysis}
+                  />
+                )}
+              />
+            ) : (
+              <RegistrationPanel
+                active={activeView === 'registration'}
+                situation={situation}
+                channels={channels}
+                answers={answers}
+                answerNotes={answerNotes}
+                additionalInfo={additionalInfo}
+                analysis={analysis}
+              />
+            )}
+          </div>
         </div>
-      </div>
     </PageShell>
   )
 }
@@ -2255,6 +2357,7 @@ const sectionTitle: CSSProperties = {
 const RESULT_SECTION_ORDER = {
   summary: 1,
   response: 2,
+  routing: 2.5,
   externalLookup: 3,
   similarCases: 4,
   signals: 5,
@@ -2500,6 +2603,7 @@ export default function App() {
   if (screen === 'home') return <HomeScreen onStart={handleStart} />
   if (screen === 'upload') return (
     <UploadScreen
+      situation={situation}
       initialData={intakeData}
       onContinue={handleUploadContinue}
       onBack={handleBack}
@@ -2562,6 +2666,10 @@ export default function App() {
     <ResultsScreen
       situation={situation}
       answers={answers}
+      answerNotes={answerNotes}
+      channels={intakeData.channels}
+      additionalInfo={intakeData.additionalInfo}
+      initialEvidenceFiles={intakeData.files}
       analysis={analysis}
       analysisError={analysisError}
       externalLookupRequested={

@@ -217,6 +217,7 @@ def test_specialized_guidance_uses_exact_appendix_a_slots() -> None:
             "chunks": {
                 "report_sequence": "police_evidence",
                 "representative_report_limit": "police_evidence",
+                "alternate_police_report_route": "police_evidence",
             },
         },
         "ecrm_qna.json": {

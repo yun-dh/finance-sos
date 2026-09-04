@@ -1,5 +1,6 @@
 import io
 import json
+from functools import partial
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,14 +11,26 @@ from starlette.concurrency import run_in_threadpool
 from app.schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
+    BankCandidatesRequest,
+    BankCandidatesResponse,
+    DamageReportDraftRequest,
+    DamageReportDraftResponse,
+    InstitutionContact,
+    InstitutionContactRequest,
     OCRDocument,
     OCRResponse,
+    TransferCandidate,
     TriageNextRequest,
     TriageNextResponse,
     TriageQuestion,
     TriageQuestionOption,
 )
 from app.services.analysis import analyze_case
+from app.services.bank_inference import infer_bank_candidates
+from app.services.case_facts import RawEvidence, build_case_facts, dedupe_transfer_candidates, evidence_id
+from app.services.evidence_parser import ParsedTransferCandidate, parse_transfer_candidates
+from app.services.external_lookup import lookup_institution_contact, verify_business_name_with_naver
+from app.services.llm_report_draft import LunaReportDraftGenerator
 from app.services.ocr import InvalidImageError, OCRService, OCRUnavailableError, mask_sensitive_data
 from app.services.question_bank import select_next_question
 from app.services.ocr_refinement import LunaOCRRefiner, MAX_REVIEW_TEXT, prepare_review_text, restore_review_text
@@ -47,6 +60,7 @@ MAX_IMAGE_BYTES = 10 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png"}
 ocr_service = OCRService()
 ocr_refiner = LunaOCRRefiner()
+report_draft_generator = LunaReportDraftGenerator()
 
 
 @app.get("/health")
@@ -59,6 +73,21 @@ def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
     raw_text = request.ocr_text
     request = request.model_copy(update={"ocr_text": mask_sensitive_data(raw_text)})
     return analyze_case(request, raw_ocr_text=raw_text)
+
+
+@app.post("/api/report-draft", response_model=DamageReportDraftResponse)
+def create_report_draft(request: DamageReportDraftRequest) -> DamageReportDraftResponse:
+    return report_draft_generator.generate(request)
+
+
+@app.post("/api/bank-candidates", response_model=BankCandidatesResponse)
+def bank_candidates(request: BankCandidatesRequest) -> BankCandidatesResponse:
+    return BankCandidatesResponse(candidates=infer_bank_candidates(request.account))
+
+
+@app.post("/api/institution-contact", response_model=InstitutionContact)
+def institution_contact(request: InstitutionContactRequest) -> InstitutionContact:
+    return lookup_institution_contact(request.organization)
 
 
 @app.post("/api/triage/next", response_model=TriageNextResponse)
@@ -91,7 +120,10 @@ def triage_next(request: TriageNextRequest) -> TriageNextResponse:
 
 async def _extract_uploaded_documents(
     files: list[UploadFile],
-) -> tuple[list[OCRDocument], str]:
+    *,
+    verify_business_names: bool = False,
+    tolerate_all_failures: bool = False,
+) -> tuple[list[OCRDocument], str, list[TransferCandidate], list[RawEvidence]]:
     if not files:
         raise HTTPException(status_code=400, detail="분석할 이미지를 하나 이상 올려주세요.")
     if len(files) > MAX_OCR_FILES:
@@ -99,40 +131,134 @@ async def _extract_uploaded_documents(
 
     documents: list[OCRDocument] = []
     raw_texts: list[str] = []
+    raw_documents: list[RawEvidence] = []
+    transfer_candidates: list[TransferCandidate] = []
+    failures: list[tuple[int, str]] = []
     for file in files:
+        filename = file.filename or "uploaded-image"
         if file.content_type not in ALLOWED_IMAGE_TYPES:
-            raise HTTPException(status_code=415, detail="JPG 또는 PNG 이미지만 올릴 수 있어요.")
+            message = "JPG 또는 PNG 이미지만 올릴 수 있어요."
+            failures.append((415, message))
+            documents.append(OCRDocument(filename=filename, status="error", error=message))
+            continue
 
         content = await file.read(MAX_IMAGE_BYTES + 1)
         if len(content) > MAX_IMAGE_BYTES:
-            raise HTTPException(status_code=413, detail="이미지 한 장은 10MB 이하만 올릴 수 있어요.")
+            message = "이미지 한 장은 10MB 이하만 올릴 수 있어요."
+            failures.append((413, message))
+            documents.append(OCRDocument(filename=filename, status="error", error=message))
+            continue
 
         try:
             with Image.open(io.BytesIO(content)) as image:
                 image.verify()
                 if image.format not in {"JPEG", "PNG"}:
-                    raise HTTPException(status_code=415, detail="JPG 또는 PNG 이미지만 올릴 수 있어요.")
+                    raise InvalidImageError("JPG 또는 PNG 이미지만 올릴 수 있어요.")
             text = await run_in_threadpool(ocr_service.extract_text, content)
-        except (UnidentifiedImageError, OSError, InvalidImageError) as exc:
-            raise HTTPException(status_code=422, detail="이미지를 읽을 수 없어요. 선명한 JPG 또는 PNG를 올려주세요.") from exc
+        except (UnidentifiedImageError, OSError, InvalidImageError):
+            message = "이미지를 읽을 수 없어요. 선명한 JPG 또는 PNG를 올려주세요."
+            failures.append((422, message))
+            documents.append(OCRDocument(filename=filename, status="error", error=message))
+            continue
         except OCRUnavailableError as exc:
-            raise HTTPException(status_code=503, detail=str(exc)) from exc
+            message = str(exc)
+            failures.append((503, message))
+            documents.append(OCRDocument(filename=filename, status="error", error=message))
+            continue
 
         raw_texts.append(text)
+        raw_documents.append(
+            RawEvidence(
+                evidence_id=evidence_id(filename, text),
+                filename=filename,
+                text=text,
+            )
+        )
+        parsed_candidates = parse_transfer_candidates(
+            text,
+            filename,
+        )
+        reviewed_candidates = await run_in_threadpool(
+            partial(
+                _reviewable_transfer_candidates,
+                parsed_candidates,
+                verify_business_names=verify_business_names,
+                lookup_institution_contacts=verify_business_names,
+            )
+        )
+        transfer_candidates.extend(reviewed_candidates)
         documents.append(
             OCRDocument(
-                filename=file.filename or "uploaded-image",
+                filename=filename,
                 text=mask_sensitive_data(text),
             )
         )
 
-    return documents, "\n\n".join(raw_texts)
+    if not raw_texts and failures and not tolerate_all_failures:
+        status_code, detail = failures[0]
+        raise HTTPException(status_code=status_code, detail=detail)
+    deduplicated = dedupe_transfer_candidates(transfer_candidates)
+    return documents, "\n\n".join(raw_texts), [item for item in deduplicated if isinstance(item, TransferCandidate)], raw_documents
+
+
+def _reviewable_transfer_candidates(
+    candidates: list[ParsedTransferCandidate],
+    *,
+    verify_business_names: bool,
+    lookup_institution_contacts: bool = False,
+) -> list[TransferCandidate]:
+    reviewable: list[TransferCandidate] = []
+    for candidate in candidates:
+        verification_status = "not_checked"
+        if candidate.counterparty_kind in {"known_business", "unverified_business"}:
+            if verify_business_names:
+                verification_status = verify_business_name_with_naver(
+                    candidate.counterparty or ""
+                ).status
+                if verification_status == "confirmed_official":
+                    continue
+            elif candidate.counterparty_kind == "known_business":
+                # The early OCR endpoint runs before external-search consent.
+                # Locally known brands stay hidden until a consented server-side
+                # verification can be attempted during final analysis.
+                continue
+
+        reviewable.append(
+            TransferCandidate(
+                id=candidate.id,
+                source_filename=candidate.source_filename,
+                bank=candidate.bank,
+                account=candidate.account,
+                amount=candidate.amount,
+                occurred_at=candidate.occurred_at,
+                counterparty=candidate.counterparty,
+                counterparty_kind=candidate.counterparty_kind,
+                counterparty_verification=verification_status,
+                evidence_lines=list(candidate.evidence_lines),
+                confidence=candidate.confidence,
+                bank_candidates=infer_bank_candidates(candidate.account or "", parsed_bank=candidate.bank),
+                institution_contact=(
+                    lookup_institution_contact(
+                        candidate.bank,
+                        allow_external=lookup_institution_contacts,
+                    )
+                    if candidate.bank
+                    else None
+                ),
+            )
+        )
+    return reviewable
 
 
 @app.post("/api/ocr", response_model=OCRResponse)
 async def ocr(files: list[UploadFile] = File(...), refine: bool = Form(False)) -> OCRResponse:
-    documents, raw_ocr_text = await _extract_uploaded_documents(files)
+    documents, raw_ocr_text, transfer_candidates, raw_documents = await _extract_uploaded_documents(files)
     combined_text = "\n\n".join(document.text for document in documents)
+    case_facts = build_case_facts(
+        AnalyzeRequest(situation="victimized", has_attachment=True),
+        documents=raw_documents,
+        transfer_candidates=transfer_candidates,
+    )
     if refine:
         if len(raw_ocr_text) > MAX_REVIEW_TEXT:
             raise HTTPException(status_code=422, detail="읽은 내용이 20,000자를 넘어요. 이미지 수를 줄여 다시 올려주세요.")
@@ -144,8 +270,16 @@ async def ocr(files: list[UploadFile] = File(...), refine: bool = Form(False)) -
             review_text=restore_review_text(result.text, private_values),
             refinement_status=result.status,
             refinement_message=result.message,
+            transfer_candidates=transfer_candidates,
+            case_facts=case_facts,
         )
-    return OCRResponse(documents=documents, combined_text=combined_text, review_text=combined_text)
+    return OCRResponse(
+        documents=documents,
+        combined_text=combined_text,
+        review_text=combined_text,
+        transfer_candidates=transfer_candidates,
+        case_facts=case_facts,
+    )
 
 
 @app.post("/api/analyze-with-attachments", response_model=AnalyzeResponse)
@@ -158,7 +292,11 @@ async def analyze_with_attachments(
     except (json.JSONDecodeError, TypeError, ValueError) as exc:
         raise HTTPException(status_code=422, detail="분석 요청 형식이 올바르지 않아요.") from exc
 
-    documents, raw_ocr_text = await _extract_uploaded_documents(files)
+    documents, raw_ocr_text, transfer_candidates, raw_documents = await _extract_uploaded_documents(
+        files,
+        verify_business_names=request.external_lookup_consent,
+        tolerate_all_failures=True,
+    )
     request = request.model_copy(
         update={
             "has_attachment": True,
@@ -166,5 +304,16 @@ async def analyze_with_attachments(
             "ocr_text": "\n\n".join(document.text for document in documents),
         }
     )
-    response = analyze_case(request, raw_ocr_text=raw_ocr_text)
-    return response.model_copy(update={"display_ocr_text": raw_ocr_text})
+    response = analyze_case(
+        request,
+        raw_ocr_text=raw_ocr_text,
+        evidence_documents=tuple(raw_documents),
+        transfer_candidates=tuple(transfer_candidates),
+    )
+    return response.model_copy(
+        update={
+            "display_ocr_text": raw_ocr_text,
+            "ocr_documents": documents,
+            "transfer_candidates": transfer_candidates,
+        }
+    )

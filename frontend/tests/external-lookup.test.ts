@@ -32,6 +32,13 @@ test('결과 화면이 외부 조회 결과와 provider 출처를 표시한다',
   assert.match(pageSource, /NAVER 검색 API/)
 })
 
+test('금융회사 연락처와 은행 후보 API가 프런트 API 레이어에 등록되어 있다', () => {
+  const apiSource = readFileSync(new URL('../lib/api.ts', import.meta.url), 'utf8')
+  assert.match(apiSource, /\/api\/bank-candidates/)
+  assert.match(apiSource, /\/api\/institution-contact/)
+  assert.match(apiSource, /InstitutionContact/)
+})
+
 test('외부 조회를 시도했다면 빈 결과와 요청 실패 상태도 숨기지 않는다', () => {
   const getViewState = (
     analysisFlow as unknown as {
