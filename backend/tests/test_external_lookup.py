@@ -470,3 +470,97 @@ def test_external_lookup_returns_unavailable_when_provider_fails(monkeypatch) ->
 
     assert result.urls[0].status == "unavailable"
     assert "secret provider detail" not in result.model_dump_json()
+
+
+def test_phone_search_keeps_one_result_per_canonical_source_domain(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    client = FakeClient(
+        [
+            FakeResponse(200, {"total": 0, "items": []}),
+            FakeResponse(
+                200,
+                {
+                    "total": 3,
+                    "items": [
+                        {
+                            "title": "07077391535 스팸 신고",
+                            "link": "https://www.thecall.co.kr/number/07077391535",
+                            "description": "스팸 의심 전화번호 정보",
+                        },
+                        {
+                            "title": "07077391535 번호 정보",
+                            "link": "https://thecall.co.kr/bbs/board.php?bo_table=phone",
+                            "description": "같은 출처의 다른 게시물",
+                        },
+                        {
+                            "title": "07077391535 번호 조회",
+                            "link": "https://junkcall.org/kr/?q=07077391535",
+                            "description": "다른 공개 번호 정보",
+                        },
+                    ],
+                },
+            ),
+        ]
+    )
+
+    result = lookup_external_targets(
+        AnalyzeRequest(
+            situation="suspicious",
+            additional_info={"phone": "070-7739-1535"},
+            external_lookup_consent=True,
+        ),
+        client=client,
+    )
+
+    assert result.phones[0].status == "mentions_found"
+    assert [item.source_domain for item in result.phones[0].items] == [
+        "thecall.co.kr",
+        "junkcall.org",
+    ]
+    assert [item.link for item in result.phones[0].items] == [
+        "https://www.thecall.co.kr/number/07077391535",
+        "https://junkcall.org/kr/?q=07077391535",
+    ]
+
+
+def test_phone_search_summarizes_thecall_signal_without_boilerplate(monkeypatch) -> None:
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_ID", "naver-id")
+    monkeypatch.setenv("NAVER_API_HUB_CLIENT_SECRET", "naver-secret")
+    client = FakeClient(
+        [
+            FakeResponse(200, {"total": 0, "items": []}),
+            FakeResponse(
+                200,
+                {
+                    "total": 1,
+                    "items": [
+                        {
+                            "title": "07077391535 / 07077391535 번호 정보 인터넷전화 조회 3,505",
+                            "link": "https://www.thecall.co.kr/number/07077391535",
+                            "description": (
+                                "2019.09.24 13:30 한눈보기 삭제요청 "
+                                "수신할 필요 없는 스팸 의심 전화번호라면, 댓글과 투표로 정보를 남겨주세요. "
+                                "마케팅 스팸문자 발송"
+                            ),
+                        }
+                    ],
+                },
+            ),
+        ]
+    )
+
+    result = lookup_external_targets(
+        AnalyzeRequest(
+            situation="suspicious",
+            additional_info={"phone": "070-7739-1535"},
+            external_lookup_consent=True,
+        ),
+        client=client,
+    )
+
+    item = result.phones[0].items[0]
+    assert item.title == "스팸 의심 번호"
+    assert item.description == "마케팅 스팸문자 발송"
+    assert "조회" not in item.description
+    assert "댓글과 투표" not in item.description

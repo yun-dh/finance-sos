@@ -42,6 +42,7 @@ WEB_RISK_ENDPOINT = "https://webrisk.googleapis.com/v1/uris:search"
 NAVER_ENDPOINT = "https://naverapihub.apigw.ntruss.com/search/v1/webkr"
 WEB_RISK_PROVIDER = "Google Web Risk"
 NAVER_PROVIDER = "NAVER API HUB"
+THECALL_SOURCE_DOMAIN = "thecall.co.kr"
 WEB_RISK_THREAT_TYPES = (
     "SOCIAL_ENGINEERING",
     "MALWARE",
@@ -307,6 +308,49 @@ def _clean_phone_search_title(title: str, phone: str) -> str:
     return cleaned or "전화번호 공개 검색 결과"
 
 
+def _canonical_source_domain(value: str) -> str:
+    """Normalize a result host for source-level deduplication."""
+    return value.strip().lower().rstrip(".").removeprefix("www.")
+
+
+THECALL_SIGNAL_LABELS = (
+    ("보이스피싱", "보이스피싱 의심 번호"),
+    ("스미싱", "스미싱 의심 번호"),
+    ("사기", "사기 의심 번호"),
+    ("스팸", "스팸 의심 번호"),
+    ("광고", "광고성 번호"),
+)
+THECALL_TEMPLATE_PATTERN = re.compile(
+    r"수신할\s*필요\s*없는\s*스팸\s*의심\s*전화번호라면.*?(?:남겨주세요|$)"
+)
+THECALL_METADATA_PATTERN = re.compile(
+    r"(?:\d{4}\.\d{1,2}\.\d{1,2}\s+\d{1,2}:\d{2})"
+    r"|(?:\b\d[\d,]*\s*조회\b)"
+    r"|(?:인터넷전화|한눈보기|원글보기|삭제요청)"
+    r"|(?:번호\s*(?:정보|상세\s*정보))"
+)
+
+
+def _summarize_thecall_result(title: str, description: str, phone: str) -> tuple[str, str]:
+    """Keep only a useful public signal from TheCall's noisy snippets."""
+    text = _mask_phone_mentions(f"{title}\n{description}", phone)
+    text = re.sub(r"\b(?:\d{3}-\*+-\d{4}|\d{4}-\*+)\b", " ", text)
+    text = THECALL_TEMPLATE_PATTERN.sub(" | ", text)
+    text = THECALL_METADATA_PATTERN.sub(" | ", text)
+    segments = [
+        re.sub(r"\s+", " ", segment).strip(" /-|·;,.")
+        for segment in re.split(r"[|\n.!?]+", text)
+    ]
+    segments = [segment for segment in segments if segment]
+
+    for keyword, label in THECALL_SIGNAL_LABELS:
+        for segment in segments:
+            if keyword in segment:
+                return label, segment
+
+    return "더콜 번호 정보", "더콜에서 해당 번호와 관련된 공개 정보를 확인했어요."
+
+
 def _contains_phone_mention(text: str, phone: str) -> bool:
     separator = r"[\s().-]*"
     pattern = separator.join(re.escape(digit) for digit in phone)
@@ -566,6 +610,7 @@ def _search_phone_items(
 
     payload = response.json()  # type: ignore[attr-defined]
     items: list[ExternalPhoneItem] = []
+    seen_source_domains: set[str] = set()
     for item in payload.get("items") or []:
         link = str(item.get("link", ""))
         parsed_link = urlsplit(link)
@@ -575,12 +620,24 @@ def _search_phone_items(
         description = _clean_search_text(item.get("description"))
         if not _contains_phone_mention(f"{title}\n{description}", phone):
             continue
+        source_domain = _canonical_source_domain(parsed_link.hostname)
+        if not source_domain or source_domain in seen_source_domains:
+            continue
+        seen_source_domains.add(source_domain)
+        cleaned_title = _clean_phone_search_title(title, phone)
+        cleaned_description = _mask_phone_mentions(description, phone)
+        if source_domain == THECALL_SOURCE_DOMAIN:
+            cleaned_title, cleaned_description = _summarize_thecall_result(
+                title,
+                description,
+                phone,
+            )
         items.append(
             ExternalPhoneItem(
-                title=_clean_phone_search_title(title, phone),
+                title=cleaned_title,
                 link=link,
-                description=_mask_phone_mentions(description, phone),
-                source_domain=parsed_link.hostname.lower(),
+                description=cleaned_description,
+                source_domain=source_domain,
             )
         )
     return items
