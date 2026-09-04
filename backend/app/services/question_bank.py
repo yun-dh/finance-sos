@@ -19,6 +19,7 @@ class QuestionOptionDefinition:
     id: str
     label: str
     profile_updates: dict[str, tuple[str, ...]]
+    visible: bool = True
 
 
 @dataclass(frozen=True)
@@ -112,6 +113,7 @@ def _load_question_definitions(path: str | Path) -> tuple[QuestionDefinition, ..
                     id=option_id,
                     label=label,
                     profile_updates=_parse_profile_updates(raw_option.get("profile_updates", {})),
+                    visible=bool(raw_option.get("visible", True)),
                 )
             )
 

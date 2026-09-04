@@ -101,6 +101,7 @@ def triage_next(request: TriageNextRequest) -> TriageNextResponse:
             options=[
                 TriageQuestionOption(id=option.id, label=option.label)
                 for option in selection.question.options
+                if option.visible
             ],
             multi=selection.question.multi,
             helper=selection.question.helper,

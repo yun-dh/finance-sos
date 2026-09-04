@@ -40,12 +40,28 @@
         {
           "id": "cash_or_asset",
           "label": "현금·상품권·가상자산을 전달했어요",
+          "visible": false,
           "profile_updates": {
             "victim_actions": ["cash_delivered"],
             "compromise_states": ["financial_loss"],
             "payment_methods": ["cash"],
             "target_assets": ["money"]
           }
+        },
+        {
+          "id": "cash_delivered",
+          "label": "현금을 전달했어요",
+          "profile_updates": {"victim_actions": ["cash_delivered"], "compromise_states": ["financial_loss"], "payment_methods": ["cash"], "target_assets": ["money"]}
+        },
+        {
+          "id": "voucher_sent",
+          "label": "상품권·쿠폰을 전달했어요",
+          "profile_updates": {"victim_actions": ["voucher_sent"], "compromise_states": ["financial_loss"], "payment_methods": ["gift_card"], "target_assets": ["money"]}
+        },
+        {
+          "id": "crypto_transferred",
+          "label": "가상자산을 보냈어요",
+          "profile_updates": {"victim_actions": ["crypto_transferred"], "compromise_states": ["financial_loss"], "payment_methods": ["crypto"], "target_assets": ["money"]}
         },
         {"id": "unknown", "label": "잘 모르겠어요", "profile_updates": {}}
       ]
@@ -137,6 +153,7 @@
         {
           "id": "transfer_or_withdrawal",
           "label": "송금·계좌이체·현금 인출",
+          "visible": false,
           "profile_updates": {
             "requested_actions": ["transfer_money", "cash_delivery"],
             "target_assets": ["money", "bank_account"]
@@ -163,6 +180,7 @@
         {
           "id": "info_or_code",
           "label": "개인정보·인증번호 입력",
+          "visible": false,
           "profile_updates": {
             "requested_actions": ["identity_document", "verification_code"],
             "target_assets": ["identity", "credentials"]
@@ -171,11 +189,18 @@
         {
           "id": "app_or_remote",
           "label": "앱 설치·삭제·원격제어",
+          "visible": false,
           "profile_updates": {
             "requested_actions": ["install_app", "allow_permission", "remote_control"],
             "target_assets": ["mobile_device"]
           }
         },
+        {"id": "transfer_request", "label": "송금·계좌이체를 하라고 했어요", "profile_updates": {"requested_actions": ["transfer_money"], "target_assets": ["money", "bank_account"]}},
+        {"id": "cash_request", "label": "현금 인출·전달을 하라고 했어요", "profile_updates": {"requested_actions": ["cash_delivery"], "target_assets": ["money"]}},
+        {"id": "personal_info_request", "label": "개인정보를 입력하라고 했어요", "profile_updates": {"requested_actions": ["identity_document"], "target_assets": ["identity"]}},
+        {"id": "verification_code_request", "label": "인증번호·OTP를 입력하라고 했어요", "profile_updates": {"requested_actions": ["verification_code"], "target_assets": ["credentials"]}},
+        {"id": "app_install_request", "label": "앱 설치를 하라고 했어요", "profile_updates": {"requested_actions": ["install_app"], "target_assets": ["mobile_device"]}},
+        {"id": "remote_control_request", "label": "원격제어·화면공유를 하라고 했어요", "profile_updates": {"requested_actions": ["remote_control"], "target_assets": ["mobile_device"]}},
         {
           "id": "secrecy_or_isolation",
           "label": "통화를 유지하거나 주변에 알리지 않기",
@@ -259,6 +284,7 @@
         {
           "id": "financial_institution",
           "label": "은행·카드사·금융기관",
+          "visible": false,
           "profile_updates": {
             "impersonated_entity": ["financial_institution"],
             "fraud_family": ["institution_impersonation"],
@@ -268,6 +294,7 @@
         {
           "id": "law_enforcement",
           "label": "경찰·검찰·금융감독원·법원",
+          "visible": false,
           "profile_updates": {
             "impersonated_entity": ["law_enforcement", "public_agency"],
             "fraud_family": ["institution_impersonation"],
@@ -277,6 +304,7 @@
         {
           "id": "delivery_or_public",
           "label": "택배회사·우체국·공공기관",
+          "visible": false,
           "profile_updates": {
             "impersonated_entity": ["delivery_company", "public_agency"],
             "fraud_family": ["delivery_scam"],
@@ -295,6 +323,7 @@
         {
           "id": "loan_or_investment",
           "label": "대출·투자 상담원",
+          "visible": false,
           "profile_updates": {
             "impersonated_entity": ["loan_provider", "investment_company"],
             "fraud_family": ["loan_fraud", "investment_fraud"],
@@ -304,11 +333,17 @@
         {
           "id": "trade_seller",
           "label": "중고거래·쇼핑몰 판매자",
+          "visible": false,
           "profile_updates": {
             "impersonated_entity": ["seller"],
             "fraud_family": ["online_trade_fraud"]
           }
         },
+        {"id": "law_enforcement_contact", "label": "경찰·검찰 등 수사기관", "profile_updates": {"impersonated_entity": ["law_enforcement"], "fraud_family": ["institution_impersonation"], "attack_techniques": ["impersonation"]}},
+        {"id": "financial_institution_contact", "label": "은행·카드사 등 금융기관", "profile_updates": {"impersonated_entity": ["financial_institution"], "fraud_family": ["institution_impersonation"], "attack_techniques": ["impersonation"]}},
+        {"id": "public_agency_contact", "label": "공공기관·택배회사", "profile_updates": {"impersonated_entity": ["public_agency"], "fraud_family": ["institution_impersonation"], "attack_techniques": ["impersonation"]}},
+        {"id": "family_contact", "label": "가족·친구·지인", "profile_updates": {"impersonated_entity": ["family_or_friend"], "fraud_family": ["family_impersonation"], "attack_techniques": ["impersonation"]}},
+        {"id": "trade_seller_contact", "label": "중고거래·쇼핑몰 판매자", "profile_updates": {"impersonated_entity": ["seller"], "fraud_family": ["online_trade_fraud"]}},
         {"id": "unknown", "label": "잘 모르겠어요", "profile_updates": {}}
       ]
     },
