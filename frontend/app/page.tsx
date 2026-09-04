@@ -8,6 +8,7 @@ import { useOCRReview } from '../lib/use-ocr-review'
 import RegistrationPanel from '../components/RegistrationPanel'
 import RouteRegistrationPanel from '../components/RouteRegistrationPanel'
 import RoutingPanel from '../components/RoutingPanel'
+import ResultsDashboard from './design-preview/ResultsDashboard'
 import { requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type RouteId, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
 import {
   ANALYSIS_FAILURE_GUIDANCE,
@@ -1838,6 +1839,12 @@ function ResultsScreen({
 
   return (
     <PageShell onHome={onHome}>
+      {analysis && (
+        <ResultsDashboard
+          analysis={analysis}
+          onOpenReportDraft={routeId => routeId ? openRegistrationRoute(routeId) : openReportDraft()}
+        />
+      )}
       <div style={{ maxWidth: 720, margin: '0 auto', paddingTop: 64, paddingBottom: 100 }}>
 
         <div
