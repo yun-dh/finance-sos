@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { requestReportDraft, type AnalysisAnswer, type AnalysisResult, type ReportDraftFacts, type RouteDraft, type RouteId, type SituationType } from '../../lib/api'
+import { HIDDEN_REGISTRATION_ROUTE_IDS, requestReportDraft, type AnalysisAnswer, type AnalysisResult, type ReportDraftFacts, type RouteDraft, type RouteId, type SituationType } from '../../lib/api'
+import { groupActionsByPriority } from '../../lib/action-plan'
 import { createEcrmDraftImages, ECRM_IMAGE_MAX_BYTES, localDateStamp, triggerDownload } from '../../lib/ecrm-draft-files'
+import { getReportPreparationOptions, recommendEcrmReportCrimeType, recommendPrimaryRouteId, recommendReportPreparationType } from '../../lib/report-preparation'
 import styles from './design-preview.module.css'
 
 type Tab = 'summary' | 'report'
@@ -34,48 +36,88 @@ const routeLabels: Record<string, string> = {
   FINANCIAL_PAYMENT_STOP: '거래 금융회사 지급정지',
 }
 
-interface RoutePreparationGuidance {
-  required: string[]
-  recommended: string[]
-  note: string
-}
+function ReportPreparationCard({
+  routeId,
+  routeLabel,
+  officialUrl,
+  analysis,
+  answers,
+  channels,
+  additionalInfo,
+  summaryText,
+}: {
+  routeId: RouteId
+  routeLabel: string
+  officialUrl?: string | null
+  analysis: AnalysisResult
+  answers: Record<string, AnalysisAnswer>
+  channels: string[]
+  additionalInfo: Record<string, string>
+  summaryText: string
+}) {
+  const options = getReportPreparationOptions(routeId)
+  const recommendedType = recommendReportPreparationType(routeId, analysis, answers, channels, additionalInfo)
+  const [selectedTypeId, setSelectedTypeId] = useState(recommendedType.id)
+  const [checkedQuestions, setCheckedQuestions] = useState<Set<string>>(new Set())
+  const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
+  const guide = options.find(option => option.id === selectedTypeId) ?? recommendedType
+  const isEcrm = routeId === 'ECRM'
+  const typeHeading = isEcrm ? '추천 ECRM 범죄유형을 확인하세요' : `추천 ${routeLabel} 신고 유형을 확인하세요`
+  const typeLabel = isEcrm ? '범죄유형' : '신고 유형'
+  const recommendationLabel = analysis.routing_analysis?.analysis_mode === 'ai' ? 'AI·규칙 추천' : '입력 기반 추천'
+  const ecrmCrimeRecommendation = isEcrm ? recommendEcrmReportCrimeType(analysis, answers, channels, additionalInfo) : null
+  const ecrmCandidates = ecrmCrimeRecommendation?.matchedDetailTypes ?? []
 
-const ROUTE_PREPARATION: Record<RouteId, RoutePreparationGuidance> = {
-  ECRM: {
-    required: ['본인 확인용 신분증', '피해 일시·금액·장소', '상대방 정보와 피해 경위'],
-    recommended: ['이체확인증·계좌번호·대화·통화 기록', '초안 내용을 만든 ECRM 첨부용 JPG'],
-    note: 'ECRM에서 요구하는 입력란을 직접 작성하고, 추가 자료는 증거자료의 기타 첨부에 올립니다.',
-  },
-  KISA_PRIVACY: {
-    required: ['침해·유출 일시', '유출 주체 또는 상대방', '노출된 개인정보 종류', '침해 사실을 확인할 수 있는 캡처'],
-    recommended: ['유출 경로 URL·서비스명', '이체 내역 또는 관련 대화 원본'],
-    note: '개인정보가 언제, 어디에서, 어떤 주체에 의해 노출됐는지 확인할 수 있게 준비합니다.',
-  },
-  KISA_SECURITY: {
-    required: ['침해 발생 시각', '침해 대상 기기·시스템·서비스', '악성 URL·앱 또는 침해 화면'],
-    recommended: ['로그·경보·오류 화면', '비밀번호 변경·차단 등 현재 조치 내역'],
-    note: '침해사고의 시점과 대상, 확인된 증상을 기술 자료와 함께 제출할 수 있게 정리합니다.',
-  },
-  KISA_CALLER_ID_SPOOFING: {
-    required: ['상대방에게 표시된 발신번호', '수신 일시', '통화기록 또는 문자 화면 캡처'],
-    recommended: ['통화 녹음 원본', '상대방이 주장한 기관·요구 내용'],
-    note: '발신번호가 거짓으로 표시됐다고 판단한 근거와 수신 당시 화면을 우선 확인합니다.',
-  },
-  KISA_SPAM: {
-    required: ['발신번호 또는 발신자', '수신 일시', '문자·메일 등 스팸 내용 원본'],
-    recommended: ['메시지 전체 화면 캡처', '메시지에 포함된 URL·첨부파일 정보'],
-    note: '발신자·수신 시각·메시지 내용이 한 화면 또는 원본 자료에서 확인되도록 준비합니다.',
-  },
-  VOICE_PHISHING_1394: {
-    required: ['통화·문자 내용과 발신번호', '피해 일시·금액', '계좌·이체 내역 또는 전달한 정보'],
-    recommended: ['통화 녹음·문자 캡처', '상대방이 사칭한 기관과 요구 사항'],
-    note: '1394 상담원이 사실관계를 확인할 수 있도록 통화 흐름과 실제로 한 행동을 시간순으로 정리합니다.',
-  },
-  FINANCIAL_PAYMENT_STOP: {
-    required: ['송금·결제 일시와 금액', '피해 계좌·금융회사', '거래 내역 또는 결제 승인 자료'],
-    recommended: ['상대방 연락처·계좌번호', '추가 이체를 막기 위해 확인한 현재 조치'],
-    note: '지급정지 가능 여부는 거래 금융회사에 즉시 문의하고, 본인 확인 절차와 추가 안내를 따릅니다.',
-  },
+  useEffect(() => {
+    setSelectedTypeId(recommendedType.id)
+    setCheckedQuestions(new Set())
+    setCopyState('idle')
+  }, [routeId, recommendedType.id])
+
+  const toggleQuestion = (question: string) => {
+    setCheckedQuestions(current => {
+      const next = new Set(current)
+      if (next.has(question)) next.delete(question)
+      else next.add(question)
+      return next
+    })
+  }
+
+  const copySummary = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable')
+      await navigator.clipboard.writeText([`${routeLabel} ${typeLabel}: ${guide.label}`, '', summaryText].filter(Boolean).join('\n'))
+      setCopyState('success')
+    } catch {
+      setCopyState('error')
+    }
+  }
+
+  return (
+    <section className={styles.reportPrepCard} aria-labelledby="report-preparation-title">
+      <div className={styles.reportPrepHeader}>
+        <div><span className={styles.stepLabel}>1. {typeLabel} 최종 확인</span><h4 id="report-preparation-title">{typeHeading}</h4><p>입력한 내용 기준 추천이에요. 공식 신고 화면에서 최종 분류를 한 번 더 확인해주세요.</p></div>
+        <span className={styles.aiBadge}>{recommendationLabel}</span>
+      </div>
+      <div className={styles.reportPrepOptions} role="radiogroup" aria-label={`${routeLabel} ${typeLabel} 선택`}>
+        {options.map(option => <button key={option.id} type="button" role="radio" aria-checked={selectedTypeId === option.id} className={selectedTypeId === option.id ? styles.reportPrepOptionActive : styles.reportPrepOption} onClick={() => { setSelectedTypeId(option.id); setCheckedQuestions(new Set()); setCopyState('idle') }}>{option.label}</button>)}
+      </div>
+      <p className={styles.reportPrepRecommendation}><strong>현재 선택: {guide.label}</strong> · {guide.description}</p>
+      {isEcrm && ecrmCandidates.length > 0 && <div className={styles.ecrmTypeHint} aria-live="polite"><div><span>공식 ECRM 세부유형 후보</span><strong>{ecrmCandidates.slice(0, 3).join(' · ')}{ecrmCandidates.length > 3 ? ` 외 ${ecrmCandidates.length - 3}개` : ''}</strong></div><p>{ecrmCrimeRecommendation?.reason}</p></div>}
+      <div className={styles.reportPrepQuestionBlock}>
+        <div className={styles.reportPrepBlockHeading}><div><span className={styles.stepLabel}>2. 신고 전 사실 확인</span><h4>이 유형에서 확인할 핵심 질문</h4></div><span>{checkedQuestions.size} / {guide.questions.length} 확인</span></div>
+        <div className={styles.reportPrepQuestionList}>{guide.questions.map(question => <label key={question} className={checkedQuestions.has(question) ? styles.reportPrepQuestionChecked : ''}><input type="checkbox" checked={checkedQuestions.has(question)} onChange={() => toggleQuestion(question)} /><span>{question}</span></label>)}</div>
+      </div>
+      <div className={styles.reportPrepMaterialColumns}>
+        <div><h4>3. 이 유형에서 꼭 준비할 자료</h4><ul>{guide.required.map(item => <li key={item}>{item}</li>)}</ul></div>
+        <div><h4>있으면 좋은 자료</h4><ul>{guide.recommended.map(item => <li key={item}>{item}</li>)}</ul></div>
+      </div>
+      {routeId.startsWith('KISA_') && <p className={styles.kisaEvidenceNote}>증거자료는 이 화면에서 전송하지 않아요. 사진·녹음 등 원본 파일은 공식 KISA 신고 화면에서 직접 첨부해주세요.</p>}
+      <div className={styles.reportPrepActions}><button type="button" className={styles.copyButton} onClick={() => void copySummary()}>상황 요약 복사</button>{officialUrl && <a className={styles.primaryButton} href={officialUrl} target="_blank" rel="noreferrer">공식 신고 화면 열기 ↗</a>}</div>
+      <p role="status" aria-live="polite" className={styles.copyStatus}>{copyState === 'success' && '선택한 유형과 상황 요약을 복사했습니다.'}{copyState === 'error' && '복사하지 못했어요. 초안 내용을 직접 선택해 복사해주세요.'}</p>
+      <p className={styles.reportPrepNote}>유형은 신고를 돕기 위한 추천입니다. 최종 분류와 입력 항목은 공식 신고 화면의 안내를 따라주세요.</p>
+    </section>
+  )
 }
 
 function draftLabel(draft: RouteDraft): string {
@@ -118,14 +160,16 @@ function toReportDraftFacts(fields: Record<string, string>): ReportDraftFacts {
 }
 
 export default function ResultsDashboard({ analysis, situation, channels, answers, answerNotes, additionalInfo, onOpenReportDraft, externalLookupContent }: ResultsDashboardProps) {
-  const drafts = analysis.route_drafts ?? []
+  const drafts = (analysis.route_drafts ?? []).filter(draft => !HIDDEN_REGISTRATION_ROUTE_IDS.has(draft.route_id))
   const [tab, setTab] = useState<Tab>('summary')
   const [copyState, setCopyState] = useState<'idle' | 'success' | 'error'>('idle')
   const [aiState, setAiState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [ecrmDownloadState, setEcrmDownloadState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [ecrmDownloadPageCount, setEcrmDownloadPageCount] = useState(0)
   const [ecrmPreviewConfirmed, setEcrmPreviewConfirmed] = useState(false)
-  const [activeDraftId, setActiveDraftId] = useState<RouteId | null>(analysis.route_drafts?.[0]?.route_id ?? null)
+  const recommendedRouteId = recommendPrimaryRouteId(analysis, situation, answers, channels, additionalInfo, drafts)
+  const recommendedDraft = drafts.find(draft => draft.route_id === recommendedRouteId) ?? drafts[0]
+  const [activeDraftId, setActiveDraftId] = useState<RouteId | null>(recommendedDraft?.route_id ?? null)
   const [draftFieldsByRoute, setDraftFieldsByRoute] = useState<Record<string, Record<string, string>>>(() =>
     Object.fromEntries(drafts.map(draft => [draft.route_id, { ...draft.fields }])) as Record<string, Record<string, string>>,
   )
@@ -133,13 +177,17 @@ export default function ResultsDashboard({ analysis, situation, channels, answer
   const activeDraftFields = activeDraft ? draftFieldsByRoute[activeDraft.route_id] ?? activeDraft.fields : {}
   const activeRoute = activeDraft ? analysis.routing_analysis?.routes.find(route => route.route_id === activeDraft.route_id) : undefined
   const activeDraftCopyText = activeDraft ? createEditableCopyText(activeDraft, activeDraftFields) : ''
-  const preparationGuidance = activeDraft ? ROUTE_PREPARATION[activeDraft.route_id] : undefined
   const signals = analysis.signals.slice(0, 4)
+  const responseOrder = groupActionsByPriority(analysis.actions ?? [])
+  const followUpActions = responseOrder.followUp.slice(0, 2)
+  const checkActions = responseOrder.check.slice(0, 2)
+  const hasResponseOrder = Boolean(responseOrder.primary || followUpActions.length > 0 || checkActions.length > 0)
   const similarCase = analysis.similar_cases[0]
   const level = analysis.risk_level
 
   useEffect(() => {
-    setActiveDraftId(drafts[0]?.route_id ?? null)
+    const nextRecommendedRouteId = recommendPrimaryRouteId(analysis, situation, answers, channels, additionalInfo, drafts)
+    setActiveDraftId(drafts.find(draft => draft.route_id === nextRecommendedRouteId)?.route_id ?? drafts[0]?.route_id ?? null)
     setDraftFieldsByRoute(Object.fromEntries(drafts.map(draft => [draft.route_id, { ...draft.fields }])) as Record<string, Record<string, string>>)
     setCopyState('idle')
     setAiState('idle')
@@ -157,6 +205,7 @@ export default function ResultsDashboard({ analysis, situation, channels, answer
     setCopyState('idle')
     setAiState('idle')
   }
+
 
   const requestAiDraft = async () => {
     if (!activeDraft) return
@@ -239,9 +288,35 @@ export default function ResultsDashboard({ analysis, situation, channels, answer
       {tab === 'summary' && (
         <div className={styles.dashboardGrid}>
           <section className={`${styles.panel} ${styles.signalPanel}`}>
-            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>01 · WHY THIS RESULT</span><h2>확인된 위험 신호</h2></div><span className={styles.signalCount}>{signals.length}개</span></div>
-            <div className={styles.signalCloud}>{signals.length > 0 ? signals.map((signal, index) => <span className={index < 2 ? styles.warmSignal : ''} key={signal.title}>{signal.title}</span>) : <span>추가 확인 필요</span>}</div>
-            <div className={styles.signalNote}><span className={styles.infoIcon}>i</span><p>이 신호만으로 사기 여부를 확정하지 않아요. 입력한 행동과 공식 자료를 함께 비교한 참고 결과입니다.</p></div>
+            <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>01 · RESPONSE ORDER</span><h2>지금은 이 순서로 확인하세요</h2></div><span className={styles.signalCount}>{hasResponseOrder ? `${(responseOrder.primary ? 1 : 0) + followUpActions.length + checkActions.length}단계` : '확인 필요'}</span></div>
+            {hasResponseOrder && <div className={styles.responseOrder} aria-label="위험 신호 확인 후 대응 순서">
+              <p className={styles.responseOrderIntro}>위험 신호를 확인했다면 아래 순서대로 추가 피해를 막아주세요.</p>
+              <ol className={styles.responseOrderList}>
+                {responseOrder.primary && <li className={`${styles.responseOrderItem} ${styles.responseOrderPrimary}`}>
+                  <span className={styles.responseOrderNumber}>01</span>
+                  <div className={styles.responseOrderItemCopy}><span className={styles.responseOrderLabel}>가장 먼저</span><strong>{responseOrder.primary.title}</strong><p>{responseOrder.primary.description}</p></div>
+                </li>}
+                {followUpActions.map((action, index) => <li className={styles.responseOrderItem} key={`follow-up-${action.action_id}`}>
+                  <span className={styles.responseOrderNumber}>{String((responseOrder.primary ? 2 : 1) + index).padStart(2, '0')}</span>
+                  <div className={styles.responseOrderItemCopy}><span className={styles.responseOrderLabel}>바로 이어서</span><strong>{action.title}</strong><p>{action.description}</p></div>
+                </li>)}
+                {checkActions.map((action, index) => <li className={styles.responseOrderItem} key={`check-${action.action_id}`}>
+                  <span className={styles.responseOrderNumber}>{String((responseOrder.primary ? 1 : 0) + followUpActions.length + index + 1).padStart(2, '0')}</span>
+                  <div className={styles.responseOrderItemCopy}><span className={styles.responseOrderLabel}>확인·준비</span><strong>{action.title}</strong><p>{action.description}</p></div>
+                </li>)}
+              </ol>
+            </div>}
+            {!hasResponseOrder && <p className={styles.responseOrderEmpty}>현재 확인된 대응 항목이 없어요. 아래 위험 신호와 공식 사례를 함께 확인해주세요.</p>}
+            <div className={styles.signalSection}>
+              <div className={styles.signalSectionHeading}><div><span className={styles.sectionKicker}>02 · WHY THIS RESULT</span><h3>확인된 위험 신호</h3></div><span className={styles.signalCount}>{signals.length}개</span></div>
+              <div className={styles.signalList} aria-label="확인된 위험 신호 목록">
+                {signals.length > 0 ? signals.map((signal, index) => <article className={styles.signalItem} key={`${signal.title}-${index}`}>
+                  <span className={`${styles.signalMarker} ${index < 2 ? styles.signalMarkerWarm : ''}`}>{String(index + 1).padStart(2, '0')}</span>
+                  <div className={styles.signalItemBody}><strong>{signal.title}</strong>{signal.description && <p>{signal.description}</p>}</div>
+                </article>) : <div className={styles.signalEmpty}>입력한 내용에서 추가로 확인된 위험 신호가 없어요.</div>}
+              </div>
+              <div className={styles.signalNote}><span className={styles.infoIcon}>i</span><p>이 신호만으로 사기 여부를 확정하지 않아요. 입력한 행동과 공식 자료를 함께 비교한 참고 결과입니다.</p></div>
+            </div>
           </section>
 
           <section className={`${styles.panel} ${styles.casePanel}`}>
@@ -252,16 +327,17 @@ export default function ResultsDashboard({ analysis, situation, channels, answer
 
           <section className={`${styles.panel} ${styles.routePanel}`}>
             <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>03 · YOUR SITUATION</span><h2>입력 내용 요약</h2></div><button className={styles.editButton} type="button" onClick={() => onOpenReportDraft()}>초안 확인</button></div>
-            <div className={styles.summaryRows}><div><span>사건 분류</span><strong>{analysis.routing_analysis?.incident_types?.join(' · ') || '분석 결과에 포함된 상황'}</strong></div><div><span>신고 자료</span><strong>{drafts.length > 0 ? `${drafts.length}개 경로 준비됨` : '추가 확인 필요'}</strong></div><div><span>분석 방식</span><strong>{analysis.routing_analysis?.analysis_mode === 'ai' ? 'AI + 규칙 분석' : '규칙 기반 안내'}</strong></div></div>
+            <div className={styles.summaryRows}><div><span>사건 분류</span><strong>{analysis.routing_analysis?.incident_types?.join(' · ') || '분석 결과에 포함된 상황'}</strong></div><div><span>추천 신고 경로</span><strong>{recommendedDraft ? draftLabel(recommendedDraft) : '추가 확인 필요'}</strong></div><div><span>분석 방식</span><strong>{analysis.routing_analysis?.analysis_mode === 'ai' ? 'AI + 규칙 분석' : '규칙 기반 안내'}</strong></div></div>
           </section>
         </div>
       )}
 
       {tab === 'report' && <section className={`${styles.panel} ${styles.fullPanel} ${styles.reportPanel}`}>
-        <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>REPORT ASSISTANT · LIVE DATA</span><h2>분석 결과와 연결된 신고 초안</h2></div><span className={styles.sourceBadge}>{drafts.length}개 경로</span></div>
+        <div className={styles.panelHeading}><div><span className={styles.sectionKicker}>REPORT ASSISTANT · LIVE DATA</span><h2>분석 결과와 연결된 신고 초안</h2></div><span className={styles.sourceBadge}>{drafts.length}개 관련 경로</span></div>
         {drafts.length === 0 ? <div className={styles.emptyState}><strong>신고 초안 데이터가 없어요.</strong><span>분석을 다시 실행하거나 기존 상세 결과에서 기관별 초안을 확인해 주세요.</span><button className={styles.primaryButton} type="button" onClick={() => onOpenReportDraft()}>기존 신고 초안 열기 →</button></div> : <>
-          <div className={styles.draftTabs} role="tablist" aria-label="신고 초안 경로 선택">{drafts.map(draft => <button key={draft.route_id} role="tab" aria-selected={activeDraft?.route_id === draft.route_id} className={activeDraft?.route_id === draft.route_id ? styles.draftTabActive : styles.draftTab} onClick={() => { setActiveDraftId(draft.route_id); setCopyState('idle'); setAiState('idle'); setEcrmDownloadState('idle'); setEcrmDownloadPageCount(0); setEcrmPreviewConfirmed(false) }} type="button">{draftLabel(draft)}</button>)}</div>
-          {activeDraft && <div className={styles.liveDraft}><div className={styles.liveDraftHeader}><div><span className={styles.routeLabel}>선택한 경로 신고 자료 · 직접 수정 가능</span><h3>{draftLabel(activeDraft)} <span className={styles.aiBadge}>AI 보조</span></h3></div><div className={styles.draftActions}><button className={styles.aiButton} type="button" onClick={() => void requestAiDraft()} disabled={aiState === 'loading'}>{aiState === 'loading' ? 'AI 정리 중…' : 'AI로 초안 정리'}</button><button className={styles.copyButton} type="button" onClick={() => void copyDraft(activeDraft)}>수정 내용 복사</button><button className={styles.editDraftButton} type="button" onClick={() => onOpenReportDraft(activeDraft.route_id)}>초안 편집 →</button>{activeRoute?.official_url && <a className={styles.primaryButton} href={activeRoute.official_url} target="_blank" rel="noreferrer">상세 작성 · 기관 신고 ↗</a>}</div></div><p className={styles.draftIntro}>분석 결과로 생성된 항목입니다. 각 항목을 직접 수정하거나 AI로 문장을 정리한 뒤, 공식 기관 화면에 제출하기 전에 사실관계를 다시 확인하세요.</p>{preparationGuidance && <details className={styles.requirementCard} open><summary><span>이 기관 신고에 필요한 자료</span><b>{preparationGuidance.required.length}개 핵심 확인</b></summary><p>{preparationGuidance.note}</p><div className={styles.requirementColumns}><div><h4>기본 확인</h4><ul>{preparationGuidance.required.map(item => <li key={item}>{item}</li>)}</ul></div><div><h4>있으면 좋은 자료</h4><ul>{preparationGuidance.recommended.map(item => <li key={item}>{item}</li>)}</ul></div></div></details>}<div className={styles.editableDraftFields}>{Object.entries(activeDraftFields).map(([label, value]) => <label key={label}><span>{label}</span><textarea value={value} onChange={event => updateDraftField(label, event.target.value)} rows={value.length > 90 ? 4 : 2} /></label>)}</div>{activeDraft.missing_fields.length > 0 && <p className={styles.missingFields}>추가 확인 필요: {activeDraft.missing_fields.join(' · ')}</p>}{activeDraft.route_id === 'ECRM' && <details className={styles.ecrmAttachmentCard}><summary><span><strong>ECRM 증거자료 JPG 만들기</strong><small>수정한 초안을 1MB 이하 JPG로 변환해 기타 첨부에 올릴 수 있어요.</small></span><b>{Math.round(ECRM_IMAGE_MAX_BYTES / 1024 / 1024)}MB 이하</b></summary><div className={styles.ecrmAttachmentBody}><ol><li>미리보기에서 사실관계와 누락 항목을 확인합니다.</li><li>확인한 뒤 JPG를 내려받습니다.</li><li>ECRM &gt; 증거자료 &gt; ③ 기타 첨부에 올립니다.</li></ol><pre>{activeDraftCopyText}</pre><label className={styles.reviewCheck}><input type="checkbox" checked={ecrmPreviewConfirmed} onChange={event => setEcrmPreviewConfirmed(event.target.checked)} /><span>미리보기의 사실관계와 누락 항목을 확인했으며 이 내용으로 JPG를 생성합니다.</span></label><button className={styles.primaryButton} type="button" disabled={!ecrmPreviewConfirmed || ecrmDownloadState === 'loading'} onClick={() => void downloadEcrmDraft()}>ECRM 첨부용 JPG 다운로드</button><p role="status" aria-live="polite" className={styles.copyStatus}>{ecrmDownloadState === 'success' && `ECRM 첨부용 JPG ${ecrmDownloadPageCount}개를 생성했습니다. 기타 첨부에 올려주세요.`}{ecrmDownloadState === 'error' && 'JPG를 만들지 못했어요. 내용을 줄이거나 브라우저 다운로드 설정을 확인해 주세요.'}</p></div></details>}<label className={styles.reviewCheck}><input type="checkbox" /><span>공식 기관에 제출하기 전 수정한 사실관계와 첨부자료를 다시 확인하겠습니다.</span></label><p role="status" aria-live="polite" className={styles.copyStatus}>{aiState === 'success' && 'AI가 확인된 사실 항목만 다시 정리했습니다. 원본과 대조해 주세요.'}{aiState === 'error' && 'AI 초안을 불러오지 못했어요. 입력란은 계속 직접 수정할 수 있습니다.'}{copyState === 'success' && '수정한 초안을 복사했습니다. 공식 기관 화면에서 사실관계를 확인한 뒤 제출하세요.'}{copyState === 'error' && '복사하지 못했어요. 화면의 내용을 직접 선택해 복사해 주세요.'}</p></div>}
+          {recommendedDraft && <div className={styles.routeRecommendation}><div><span className={styles.routeLabel}>입력 내용 기준 추천 경로</span><strong>{draftLabel(recommendedDraft)}</strong><p>사건 유형에 맞는 경로를 먼저 안내합니다. 필요할 때 다른 기관 경로를 확인할 수 있어요.</p></div><span className={styles.recommendationPill}>우선 안내</span></div>}
+          {drafts.length > 1 && <details className={styles.otherRoutesDetails}><summary>다른 기관 경로 보기 · {drafts.length - 1}개</summary><div className={styles.otherRoutesList} role="tablist" aria-label="다른 기관 경로 선택">{drafts.map(draft => <button key={draft.route_id} role="tab" aria-selected={activeDraft?.route_id === draft.route_id} className={activeDraft?.route_id === draft.route_id ? styles.otherRouteActive : styles.otherRoute} onClick={() => { setActiveDraftId(draft.route_id); setCopyState('idle'); setAiState('idle'); setEcrmDownloadState('idle'); setEcrmDownloadPageCount(0); setEcrmPreviewConfirmed(false) }} type="button">{draftLabel(draft)}{draft.route_id === recommendedDraft?.route_id && <small>추천</small>}</button>)}</div></details>}
+          {activeDraft && <div className={styles.liveDraft}><div className={styles.liveDraftHeader}><div><span className={styles.routeLabel}>선택한 경로 신고 자료 · 직접 수정 가능</span><h3>{draftLabel(activeDraft)} <span className={styles.aiBadge}>AI 보조</span></h3></div><div className={styles.draftActions}><button className={styles.aiButton} type="button" onClick={() => void requestAiDraft()} disabled={aiState === 'loading'}>{aiState === 'loading' ? 'AI 정리 중…' : 'AI로 초안 정리'}</button><button className={styles.copyButton} type="button" onClick={() => void copyDraft(activeDraft)}>수정 내용 복사</button><button className={styles.editDraftButton} type="button" onClick={() => onOpenReportDraft(activeDraft.route_id)}>초안 편집 →</button></div></div><p className={styles.draftIntro}>분석 결과로 생성된 항목입니다. 아래에서 유형과 질문을 확인한 뒤, 공식 기관 화면에 제출하기 전에 사실관계를 다시 확인하세요.</p><ReportPreparationCard routeId={activeDraft.route_id} routeLabel={draftLabel(activeDraft)} officialUrl={activeRoute?.official_url} analysis={analysis} answers={answers} channels={channels} additionalInfo={additionalInfo} summaryText={activeDraftCopyText} /><div className={styles.editableDraftFields}>{Object.entries(activeDraftFields).map(([label, value]) => activeDraft.route_id.startsWith('KISA_') && label === '증거자료' ? null : <label key={label}><span>{label}</span><textarea value={value} onChange={event => updateDraftField(label, event.target.value)} rows={value.length > 90 ? 4 : 2} /></label>)}</div>{activeDraft.missing_fields.length > 0 && <p className={styles.missingFields}>추가 확인 필요: {activeDraft.missing_fields.join(' · ')}</p>}{activeDraft.route_id === 'ECRM' && <details className={styles.ecrmAttachmentCard}><summary><span><strong>ECRM 증거자료 JPG 만들기</strong><small>수정한 초안을 1MB 이하 JPG로 변환해 기타 첨부에 올릴 수 있어요.</small></span><b>{Math.round(ECRM_IMAGE_MAX_BYTES / 1024 / 1024)}MB 이하</b></summary><div className={styles.ecrmAttachmentBody}><ol><li>미리보기에서 사실관계와 누락 항목을 확인합니다.</li><li>확인한 뒤 JPG를 내려받습니다.</li><li>ECRM &gt; 증거자료 &gt; ③ 기타 첨부에 올립니다.</li></ol><pre>{activeDraftCopyText}</pre><label className={styles.reviewCheck}><input type="checkbox" checked={ecrmPreviewConfirmed} onChange={event => setEcrmPreviewConfirmed(event.target.checked)} /><span>미리보기의 사실관계와 누락 항목을 확인했으며 이 내용으로 JPG를 생성합니다.</span></label><button className={styles.primaryButton} type="button" disabled={!ecrmPreviewConfirmed || ecrmDownloadState === 'loading'} onClick={() => void downloadEcrmDraft()}>ECRM 첨부용 JPG 다운로드</button><p role="status" aria-live="polite" className={styles.copyStatus}>{ecrmDownloadState === 'success' && `ECRM 첨부용 JPG ${ecrmDownloadPageCount}개를 생성했습니다. 기타 첨부에 올려주세요.`}{ecrmDownloadState === 'error' && 'JPG를 만들지 못했어요. 내용을 줄이거나 브라우저 다운로드 설정을 확인해 주세요.'}</p></div></details>}<label className={styles.reviewCheck}><input type="checkbox" /><span>공식 기관에 제출하기 전 수정한 사실관계와 첨부자료를 다시 확인하겠습니다.</span></label><p role="status" aria-live="polite" className={styles.copyStatus}>{aiState === 'success' && 'AI가 확인된 사실 항목만 다시 정리했습니다. 원본과 대조해 주세요.'}{aiState === 'error' && 'AI 초안을 불러오지 못했어요. 입력란은 계속 직접 수정할 수 있습니다.'}{copyState === 'success' && '수정한 초안을 복사했습니다. 공식 기관 화면에서 사실관계를 확인한 뒤 제출하세요.'}{copyState === 'error' && '복사하지 못했어요. 화면의 내용을 직접 선택해 복사해 주세요.'}</p></div>}
         </>}
       </section>}
     </section>

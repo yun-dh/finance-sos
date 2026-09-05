@@ -8,7 +8,7 @@ import { useOCRReview } from '../lib/use-ocr-review'
 import RegistrationPanel from '../components/RegistrationPanel'
 import RouteRegistrationPanel from '../components/RouteRegistrationPanel'
 import ResultsDashboard from './design-preview/ResultsDashboard'
-import { requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type RouteId, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
+import { HIDDEN_REGISTRATION_ROUTE_IDS, requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type RouteId, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
 import {
   ANALYSIS_FAILURE_GUIDANCE,
   getContactHref,
@@ -1596,7 +1596,6 @@ function ResultsScreen({
   answerNotes,
   channels,
   additionalInfo,
-  initialEvidenceFiles,
   analysis,
   analysisError,
   externalLookupRequested,
@@ -1608,7 +1607,6 @@ function ResultsScreen({
   answerNotes: AnswerNotes
   channels: IntakeChannel[]
   additionalInfo: Record<string, string>
-  initialEvidenceFiles: File[]
   analysis: AnalysisResult | null
   analysisError: boolean
   externalLookupRequested: boolean
@@ -1633,9 +1631,10 @@ function ResultsScreen({
 
   useEffect(() => {
     const routes = analysis?.routing_analysis?.routes ?? []
-    const applicableRouteIds = routes.filter(route => route.applicable).map(route => route.route_id)
+    const visibleRoutes = routes.filter(route => !HIDDEN_REGISTRATION_ROUTE_IDS.has(route.route_id))
+    const applicableRouteIds = visibleRoutes.filter(route => route.applicable).map(route => route.route_id)
     setSelectedRouteIds(new Set(applicableRouteIds))
-    setRegistrationRouteId(applicableRouteIds[0] ?? routes[0]?.route_id ?? null)
+    setRegistrationRouteId(applicableRouteIds[0] ?? visibleRoutes[0]?.route_id ?? null)
   }, [analysis?.routing_analysis])
 
   const toggleAction = (actionId: string) => {
@@ -2128,7 +2127,6 @@ function ResultsScreen({
                 selectedRouteIds={selectedRouteIds}
                 activeRouteId={registrationRouteId}
                 onSelectRoute={selectRegistrationRoute}
-                initialEvidenceFiles={initialEvidenceFiles}
                 ecrmContent={(
                   <RegistrationPanel
                     active={activeView === 'registration' && registrationRouteId === 'ECRM'}
@@ -2478,7 +2476,6 @@ export default function App() {
       answerNotes={answerNotes}
       channels={intakeData.channels}
       additionalInfo={intakeData.additionalInfo}
-      initialEvidenceFiles={intakeData.files}
       analysis={analysis}
       analysisError={analysisError}
       externalLookupRequested={

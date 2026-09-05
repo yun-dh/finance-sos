@@ -14,6 +14,10 @@ const resultsDashboardSource = readFileSync(
   new URL('../app/design-preview/ResultsDashboard.tsx', import.meta.url),
   'utf8',
 )
+const preparationGuideSource = readFileSync(
+  new URL('../lib/report-preparation.ts', import.meta.url),
+  'utf8',
+)
 
 test('민간 더치트 안내를 제거하고 경찰민원24 신고이력 조회로 대체한다', () => {
   assert.doesNotMatch(panelSource, /더치트|THECHEAT/)
@@ -49,12 +53,34 @@ test('ECRM 준비물·기타 첨부·방문 절차를 명확히 안내한다', (
 })
 
 test('새 신고 도우미는 기관별 준비자료와 ECRM JPG 생성을 제공한다', () => {
-  assert.match(resultsDashboardSource, /ROUTE_PREPARATION/)
-  assert.match(resultsDashboardSource, /이 기관 신고에 필요한 자료/)
+  assert.match(resultsDashboardSource, /ReportPreparationCard/)
+  assert.doesNotMatch(resultsDashboardSource, /EvidencePicker/)
+  assert.match(resultsDashboardSource, /KISA 신고 화면에서 직접 첨부/)
+  assert.match(resultsDashboardSource, /이 유형에서 꼭 준비할 자료/)
+  assert.match(preparationGuideSource, /KISA_PRIVACY/)
+  assert.match(preparationGuideSource, /KISA_SECURITY/)
+  assert.match(preparationGuideSource, /VOICE_PHISHING_1394/)
+  assert.match(preparationGuideSource, /required:/)
   assert.match(resultsDashboardSource, /ECRM 증거자료 JPG 만들기/)
   assert.match(resultsDashboardSource, /createEcrmDraftImages/)
   assert.match(resultsDashboardSource, /③ 기타 첨부/)
-  assert.match(resultsDashboardSource, /상세 작성 · 기관 신고 ↗/)
+  assert.match(resultsDashboardSource, /공식 신고 화면 열기 ↗/)
+})
+
+test('기관별 신고 도우미는 유형·질문·준비물·복사·공식 링크를 순서대로 제공한다', () => {
+  const flowOrder = [
+    resultsDashboardSource.indexOf('1. {typeLabel} 최종 확인'),
+    resultsDashboardSource.indexOf('2. 신고 전 사실 확인'),
+    resultsDashboardSource.indexOf('3. 이 유형에서 꼭 준비할 자료'),
+    resultsDashboardSource.indexOf('상황 요약 복사'),
+    resultsDashboardSource.indexOf('공식 신고 화면 열기 ↗'),
+  ]
+
+  assert.match(resultsDashboardSource, /ReportPreparationCard/)
+  assert.match(resultsDashboardSource, /추천 ECRM 범죄유형을 확인하세요/)
+  assert.match(resultsDashboardSource, /이 유형에서 확인할 핵심 질문/)
+  assert.match(resultsDashboardSource, /이 유형에서 꼭 준비할 자료/)
+  assert.ok(flowOrder.every((value, index) => value >= 0 && (index === 0 || value > flowOrder[index - 1])))
 })
 
 test('전화번호는 OCR 후보 불러오기와 직접 입력을 구분한다', () => {

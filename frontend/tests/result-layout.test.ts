@@ -22,8 +22,22 @@ test('대응 방안 탭과 요약 행동 패널을 제거하고 남은 탭만 �
   assert.doesNotMatch(source, /tab === 'actions'/)
   assert.doesNotMatch(source, /RESPONSE PLAN/)
   assert.doesNotMatch(source, /actionPanel/)
+  assert.doesNotMatch(source, /styles\.draftTabs/)
+  assert.match(source, /routeRecommendation/)
+  assert.match(source, /otherRoutesDetails/)
+  assert.match(source, /ReportPreparationCard/)
+  assert.match(source, /공식 ECRM 세부유형 후보/)
   assert.match(source, /한눈에 보기/)
   assert.match(source, /신고 도우미/)
+})
+
+test('요약 화면은 대응 순서를 먼저 보여주고 위험 신호 설명을 이어서 보여준다', () => {
+  const source = readFileSync(resolve(process.cwd(), 'app/design-preview/ResultsDashboard.tsx'), 'utf8')
+
+  assert.ok(source.indexOf('01 · RESPONSE ORDER') < source.indexOf('02 · WHY THIS RESULT'))
+  assert.match(source, /signalSection/)
+  assert.match(source, /가장 먼저/)
+  assert.match(source, /확인·준비/)
 })
 
 test('신고 초안 작성 화면이 열리면 분석 결과 패널은 숨겨진다', () => {

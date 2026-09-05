@@ -23,11 +23,15 @@ const dashboardSource = readFileSync(
   'utf8',
 )
 
-test('멀티 라우팅 결과는 긴급 조치와 기관 경로를 나눠 보여준다', () => {
-  assert.match(panelSource, /FINANCIAL_PAYMENT_STOP/)
+test('지급정지 경로는 신고 탭에서 숨기고 긴급 조치는 유지한다', () => {
+  assert.match(panelSource, /HIDDEN_REGISTRATION_ROUTE_IDS/)
+  assert.doesNotMatch(panelSource, /IMMEDIATE_ROUTE_IDS = new Set<RouteId>\(\['FINANCIAL_PAYMENT_STOP'/)
   assert.match(panelSource, /VOICE_PHISHING_1394/)
   assert.match(panelSource, /지금 바로 해야 할 조치/)
   assert.match(panelSource, /신고·상담 가능한 기관/)
+  assert.match(registrationPanelSource, /HIDDEN_REGISTRATION_ROUTE_IDS/)
+  assert.match(registrationPanelSource, /visibleRoutes/)
+  assert.doesNotMatch(registrationPanelSource, /activeRoute\?\.route_id === 'FINANCIAL_PAYMENT_STOP'/)
 })
 
 test('추천되지 않은 경로도 직접 선택하고 기관별 초안을 복사할 수 있다', () => {
@@ -58,28 +62,24 @@ test('경로 등록 탭은 현재 선택 해제와 유지 선택 색상 상태�
   assert.match(registrationPanelSource, /recommendationBadge/)
 })
 
-test('금융회사와 1394 경로가 계단식 사용자 선택 화면을 제공한다', () => {
-  assert.match(registrationPanelSource, /FinancePaymentStopDraftEditor/)
+test('1394 경로가 계단식 사용자 선택 화면을 제공한다', () => {
   assert.match(registrationPanelSource, /VoicePhishing1394DraftEditor/)
-  assert.match(registrationPanelSource, /송금 여부를 먼저 확인해주세요/)
-  assert.match(registrationPanelSource, /계좌번호 형식으로 후보 다시 확인/)
   assert.match(registrationPanelSource, /연락처 확인·전화하기/)
-  assert.match(registrationPanelSource, /수취인 이름을 선택해주세요/)
   assert.match(registrationPanelSource, /어떤 방식으로 접촉했나요/)
   assert.match(registrationPanelSource, /의심 전화번호를 선택해주세요/)
   assert.doesNotMatch(registrationPanelSource, /BankLogo/)
-  assert.match(registrationPanelSource, /송금 금액 통화/)
 })
 
-test('KISA 신고 화면은 선택형 날짜·하위 항목·이미지 미리보기 입력을 제공한다', () => {
+test('KISA 신고 화면은 선택형 항목과 공식 화면 직접 첨부 안내를 제공한다', () => {
   assert.match(registrationPanelSource, /KisaPrivacyDraftEditor/)
   assert.match(registrationPanelSource, /KisaSecurityDraftEditor/)
   assert.match(registrationPanelSource, /KisaCallerIdDraftEditor/)
   assert.match(registrationPanelSource, /KisaSpamDraftEditor/)
   assert.match(registrationPanelSource, /type="datetime-local"/)
-  assert.match(registrationPanelSource, /기존 OCR 사진 다시 사용/)
+  assert.doesNotMatch(registrationPanelSource, /<EvidencePicker/)
+  assert.match(registrationPanelSource, /KISA 신고 화면에서 직접 첨부해주세요/)
   assert.match(registrationPanelSource, /ConfirmedOutlineDraft/)
   assert.match(registrationPanelSource, /RouteEvidenceDisclosure/)
   assert.match(panelSource, /RouteEvidenceDisclosure/)
-  assert.match(registrationStylesSource, /object-fit: contain/)
+  assert.match(registrationStylesSource, /evidenceGuidance/)
 })

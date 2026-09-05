@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import type { RouteDraft, RouteId, RouteRecommendation, RoutingAnalysis } from '../lib/api'
+import { HIDDEN_REGISTRATION_ROUTE_IDS, type RouteDraft, type RouteId, type RouteRecommendation, type RoutingAnalysis } from '../lib/api'
 import RouteEvidenceDisclosure, { officialActionLabel } from './RouteEvidenceDisclosure'
 
 interface RoutingPanelProps {
@@ -26,7 +26,7 @@ const URGENCY_COLORS: Record<RouteRecommendation['urgency'], { background: strin
   low: { background: '#F8FAFC', border: '#E2E8F0', text: '#64748B' },
 }
 
-const IMMEDIATE_ROUTE_IDS = new Set<RouteId>(['FINANCIAL_PAYMENT_STOP', 'VOICE_PHISHING_1394'])
+const IMMEDIATE_ROUTE_IDS = new Set<RouteId>(['VOICE_PHISHING_1394'])
 
 const INCIDENT_TYPE_LABELS: Record<string, string> = {
   confirmed_transfer_loss: '확인된 송금 피해',
@@ -161,8 +161,9 @@ function RouteCard({ route, draft, selected, onToggle, onOpenRegistration }: {
 
 export default function RoutingPanel({ routing, drafts, selectedRouteIds, onToggleRoute, onOpenRegistration }: RoutingPanelProps) {
   const draftByRoute = new Map(drafts.map(draft => [draft.route_id, draft]))
-  const immediateRoutes = routing.routes.filter(route => IMMEDIATE_ROUTE_IDS.has(route.route_id) && route.applicable)
-  const reportRoutes = routing.routes.filter(route => !IMMEDIATE_ROUTE_IDS.has(route.route_id))
+  const visibleRoutes = routing.routes.filter(route => !HIDDEN_REGISTRATION_ROUTE_IDS.has(route.route_id))
+  const immediateRoutes = visibleRoutes.filter(route => IMMEDIATE_ROUTE_IDS.has(route.route_id) && route.applicable)
+  const reportRoutes = visibleRoutes.filter(route => !IMMEDIATE_ROUTE_IDS.has(route.route_id))
 
   return (
     <section style={{ marginBottom: 40, padding: '22px 24px', background: '#FFFFFF', border: '1px solid #BFDBFE', borderRadius: 14 }} aria-labelledby="routing-title">

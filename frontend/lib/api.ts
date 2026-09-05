@@ -91,6 +91,9 @@ export type RouteId =
   | "VOICE_PHISHING_1394"
   | "FINANCIAL_PAYMENT_STOP";
 
+// 지급정지는 즉시 대응 행동으로는 유지하지만, 신고 도우미의 별도 탭으로는 노출하지 않습니다.
+export const HIDDEN_REGISTRATION_ROUTE_IDS: ReadonlySet<RouteId> = new Set(["FINANCIAL_PAYMENT_STOP"]);
+
 export interface CaseFactValue {
   source_evidence_id: string;
   confidence: number;
