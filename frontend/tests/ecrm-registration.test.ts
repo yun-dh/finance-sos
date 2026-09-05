@@ -6,6 +6,10 @@ const panelSource = readFileSync(
   new URL('../components/RegistrationPanel.tsx', import.meta.url),
   'utf8',
 )
+const pageSource = readFileSync(
+  new URL('../app/page.tsx', import.meta.url),
+  'utf8',
+)
 
 test('민간 더치트 안내를 제거하고 경찰민원24 신고이력 조회로 대체한다', () => {
   assert.doesNotMatch(panelSource, /더치트|THECHEAT/)
@@ -34,10 +38,27 @@ test('ECRM 준비물은 체크 없이 간단한 목록과 접힌 첨부 조건�
   assert.match(panelSource, /원칙적으로 경찰서에 직접 방문/)
 })
 
-test('공식 ECRM 분류를 추천하되 불확실하면 유형을 강제하지 않는다', () => {
-  assert.match(panelSource, /recommendEcrmCrimeType/)
+test('공식 ECRM 분류는 Luna 추천을 사용하고 직접 선택 목록은 노출하지 않는다', () => {
+  assert.match(pageSource, /requestEcrmCrimeType/)
+  assert.doesNotMatch(panelSource, /recommendEcrmCrimeType/)
   assert.match(panelSource, /추천 범죄유형/)
-  assert.match(panelSource, /유형을 확정하기 어려워요/)
+  assert.match(panelSource, /crimeTypeRecommendation\.reason/)
+  assert.doesNotMatch(panelSource, /ECRM 세부유형 선택/)
+  assert.doesNotMatch(panelSource, /<select/)
+})
+
+test('ECRM 유형 요청이 실패해도 결과 화면에는 이용 불가 안내를 전달한다', () => {
+  assert.match(pageSource, /ECRM_RECOMMENDATION_UNAVAILABLE/)
+  assert.match(pageSource, /crimeTypeResult \?\? ECRM_RECOMMENDATION_UNAVAILABLE/)
+  assert.match(panelSource, /추천할 수 없어요/)
+})
+
+test('분석 결과는 ECRM 유형 추천까지 끝난 뒤에 표시한다', () => {
+  assert.match(pageSource, /Promise\.all\(\[/)
+  assert.match(pageSource, /requestEcrmCrimeType\(/)
+  assert.match(pageSource, /setEcrmCrimeTypeRecommendation\(crimeTypeResult/)
+  assert.match(panelSource, /crimeTypeRecommendation: EcrmCrimeTypeRecommendation/)
+  assert.doesNotMatch(panelSource, /유형을 확인하고 있어요/)
 })
 
 test('인적사항 안내에 신고자와 상대방 정보를 구분해 안내한다', () => {
@@ -73,6 +94,18 @@ test('ECRM 내용입력은 실제 공식 화면에서 직접 작성하도록 연
 test('피해 사실을 중간 폼에서 중복 입력하지 않고 내용입력 질문에서만 작성한다', () => {
   assert.match(panelSource, /<section hidden className={styles\.section} aria-labelledby="facts-title">/)
   assert.doesNotMatch(panelSource, /id="masking-title"/)
+})
+
+test('ECRM 카드도 KISA 카드처럼 섹션 사이에 간격을 둔다', () => {
+  const cssSource = readFileSync(
+    new URL('../components/RegistrationPanel.module.css', import.meta.url),
+    'utf8',
+  )
+  assert.match(cssSource, /\.panel > div:not\(\[hidden\]\) > \.section/)
+  assert.match(cssSource, /margin-bottom: 24px/)
+  assert.match(cssSource, /identity-title/)
+  assert.match(cssSource, /margin-bottom: 0;/)
+  assert.match(cssSource, /\.identityPreparation h4[\s\S]*font-size: 15px/)
 })
 
 

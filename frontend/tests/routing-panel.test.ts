@@ -65,7 +65,7 @@ test('신고 초안 화면은 추천 경로에만 추천 배지를 표시한다'
 })
 
 test('신고 초안 화면은 피해구제에 활용할 수 있는 두 경로만 유지 마운트한다', () => {
-  assert.match(registrationPanelSource, /경로를 바꿔도 입력한 내용은 유지됩니다/)
+  assert.doesNotMatch(registrationPanelSource, /확인할 신고 경로를 선택하세요/)
   assert.match(registrationPanelSource, /ONLINE_SUBMISSION_ROUTE_IDS/)
   assert.match(registrationPanelSource, /hidden=\{!summaryOpen && activeRoute\?\.route_id !== 'ECRM'\}/)
   assert.match(registrationPanelSource, /hidden=\{summaryOpen \|\| activeRoute\?\.route_id !== 'KISA_PRIVACY'\}/)
@@ -95,12 +95,13 @@ test('보조 대응 카드도 공식 경로 전체를 먼저 보여주고 상세
   assert.match(pageSource, /\{renderActionDetails\(action, false\)\}/)
 })
 
-test('경로 등록 탭은 현재 선택 해제와 유지 선택 색상 상태를 구분한다', () => {
-  assert.match(pageSource, /isCurrentSelection/)
-  assert.match(pageSource, /setRegistrationRouteId\(null\)/)
+test('경로 등록 탭은 한 번에 하나의 현재 경로만 표시한다', () => {
+  assert.match(pageSource, /setSelectedRouteIds\(new Set\(\[routeId\]\)\)/)
+  assert.doesNotMatch(pageSource, /isCurrentSelection/)
+  assert.doesNotMatch(pageSource, /setRegistrationRouteId\(null\)/)
   assert.match(registrationPanelSource, /routeTabCurrent/)
-  assert.match(registrationPanelSource, /routeTabRetained/)
-  assert.match(registrationPanelSource, /현재 보고 있는 경로를 다시 누르면 선택을 해제할 수 있습니다/)
+  assert.doesNotMatch(registrationPanelSource, /routeTabRetained/)
+  assert.doesNotMatch(registrationPanelSource, /현재 보고 있는 경로를 다시 누르면 선택을 해제할 수 있습니다/)
   assert.match(registrationPanelSource, /recommendationBadge/)
 })
 

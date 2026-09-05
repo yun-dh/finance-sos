@@ -209,6 +209,20 @@ export interface AnalysisResult {
   external_lookup?: ExternalLookup;
 }
 
+export interface EcrmCrimeTypeCatalogEntry {
+  category: string;
+  detail_type: string;
+  description: string;
+}
+
+export interface EcrmCrimeTypeRecommendation {
+  status: "ai" | "no_match" | "unavailable";
+  detail_type: string | null;
+  category: string | null;
+  reason: string;
+  evidence: string[];
+}
+
 export interface OCRDocument {
   filename: string;
   text: string;
@@ -432,6 +446,37 @@ export async function requestReportDraft(input: {
     });
     if (!response.ok) return null;
     return (await response.json()) as GeneratedReportDraft;
+  } catch {
+    return null;
+  }
+}
+
+export async function requestEcrmCrimeType(input: {
+  situation: SituationType;
+  channels: string[];
+  answers: Record<string, AnalysisAnswer>;
+  answerNotes?: Record<string, string>;
+  additionalInfo?: Record<string, string>;
+  ocrText?: string;
+  catalog: EcrmCrimeTypeCatalogEntry[];
+}): Promise<EcrmCrimeTypeRecommendation | null> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+  try {
+    const response = await fetch(`${baseUrl}/api/ecrm-crime-type`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        situation: input.situation,
+        channels: input.channels,
+        answers: input.answers,
+        answer_notes: input.answerNotes ?? {},
+        additional_info: input.additionalInfo ?? {},
+        ocr_text: input.ocrText ?? "",
+        catalog: input.catalog,
+      }),
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as EcrmCrimeTypeRecommendation;
   } catch {
     return null;
   }

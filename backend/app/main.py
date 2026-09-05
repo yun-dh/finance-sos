@@ -15,6 +15,8 @@ from app.schemas import (
     BankCandidatesResponse,
     DamageReportDraftRequest,
     DamageReportDraftResponse,
+    EcrmCrimeTypeRequest,
+    EcrmCrimeTypeResponse,
     InstitutionContact,
     InstitutionContactRequest,
     OCRDocument,
@@ -31,6 +33,7 @@ from app.services.case_facts import RawEvidence, build_case_facts, dedupe_transf
 from app.services.evidence_parser import ParsedTransferCandidate, parse_transfer_candidates
 from app.services.external_lookup import lookup_institution_contact, verify_business_name_with_naver
 from app.services.llm_report_draft import LunaReportDraftGenerator
+from app.services.llm_ecrm_crime_type import LunaEcrmCrimeTypeClassifier
 from app.services.ecrm_answers import EcrmAnswerRequest, generate_ecrm_answers
 from app.services.document_conversion import DocumentConversionUnavailableError, convert_docx_to_pdf
 from app.services.ocr import InvalidImageError, OCRService, OCRUnavailableError, mask_sensitive_data
@@ -64,6 +67,7 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png"}
 ocr_service = OCRService()
 ocr_refiner = LunaOCRRefiner()
 report_draft_generator = LunaReportDraftGenerator()
+ecrm_crime_type_classifier = LunaEcrmCrimeTypeClassifier()
 
 
 @app.get("/health")
@@ -100,6 +104,11 @@ def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
 @app.post("/api/report-draft", response_model=DamageReportDraftResponse)
 def create_report_draft(request: DamageReportDraftRequest) -> DamageReportDraftResponse:
     return report_draft_generator.generate(request)
+
+
+@app.post("/api/ecrm-crime-type", response_model=EcrmCrimeTypeResponse)
+def recommend_ecrm_crime_type(request: EcrmCrimeTypeRequest) -> EcrmCrimeTypeResponse:
+    return ecrm_crime_type_classifier.classify(request)
 
 
 @app.post("/api/ecrm-answers")

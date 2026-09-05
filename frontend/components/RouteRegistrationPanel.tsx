@@ -1065,7 +1065,6 @@ export default function RouteRegistrationPanel({
   const routeFor = (routeId: RouteId) => submissionRoutes.find(route => route.route_id === routeId)
   const ecrmRoute = routeFor('ECRM')
   const kisaPrivacyRoute = routeFor('KISA_PRIVACY')
-  const selectedCount = submissionRoutes.filter(route => selectedRouteIds.has(route.route_id)).length
   const [evidenceByRoute, setEvidenceByRoute] = useState<Record<string, RouteEvidenceFiles>>({})
   const evidenceFor = (routeId: RouteId): RouteEvidenceFiles => evidenceByRoute[routeId] ?? { primary: [], content: [] }
   const updateEvidence = (routeId: RouteId, slot: keyof RouteEvidenceFiles, files: File[]) => {
@@ -1080,10 +1079,8 @@ export default function RouteRegistrationPanel({
       <div className={styles.routeSummary}>
         <p className={styles.eyebrow}>온라인 제출용 신고 자료</p>
         <h2 id="registration-routes-title">온라인 신고 경로별로 준비하세요</h2>
-        <p className={styles.routeSummaryText}>실제 온라인 접수 양식이 있는 기관만 표시합니다. 필요한 경로는 여러 개를 함께 선택할 수 있고, 선택한 기관에 제출할 자료 초안이 표시됩니다. 현재 {selectedCount}개 경로가 선택되어 있어요.</p>
         <div role="tablist" aria-label="온라인 신고 경로 선택" className={styles.routeTabs}>
           {submissionRoutes.map(route => {
-            const selected = selectedRouteIds.has(route.route_id)
             const active = !summaryOpen && activeRoute?.route_id === route.route_id
             return (
               <button
@@ -1091,9 +1088,8 @@ export default function RouteRegistrationPanel({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                aria-pressed={selected}
                 onClick={() => { setSummaryOpen(false); onSelectRoute(route.route_id) }}
-                className={`${styles.routeTab} ${active ? styles.routeTabCurrent : selected ? styles.routeTabRetained : ''}`}
+                className={`${styles.routeTab} ${active ? styles.routeTabCurrent : ''}`}
               >
                 {route.label}
                 {recommendedRouteIds.has(route.route_id) && <span className={styles.recommendationBadge}>추천</span>}
@@ -1104,7 +1100,6 @@ export default function RouteRegistrationPanel({
             className={`${styles.routeTab} ${summaryOpen ? styles.routeTabCurrent : ''}`}
             onClick={() => setSummaryOpen(true)}>상황 요약 정리</button>
         </div>
-        <p className={styles.routeSummaryNote}>현재 보고 있는 경로를 다시 누르면 선택을 해제할 수 있습니다. 선택을 유지한 다른 경로는 연한 파랑색으로 표시됩니다. 경로를 바꿔도 입력한 내용은 유지됩니다.</p>
       </div>
 
       {!summaryOpen && activeRoute?.route_id === 'KISA_PRIVACY' && kisaPrivacyRoute ? (

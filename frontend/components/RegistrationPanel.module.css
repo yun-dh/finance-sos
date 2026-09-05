@@ -4,6 +4,19 @@
   gap: 24px;
 }
 
+/* The ECRM content sections share an inner wrapper, so give each card the
+   same visual separation as the standalone KISA cards. */
+.panel > div:not([hidden]) > .hero,
+.panel > div:not([hidden]) > .section {
+  margin-bottom: 24px;
+}
+
+/* The official ECRM card follows the wrapper, so the identity card should
+   not add a second bottom margin on top of the panel gap. */
+.panel > div:not([hidden]) > .section[aria-labelledby="identity-title"] {
+  margin-bottom: 0;
+}
+
 .hero,
 .section,
 .contacts,
@@ -562,13 +575,13 @@
 .identityPreparation h4 {
   margin: 0 0 5px;
   color: #1e293b;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .identityPreparation p,
 .identityPreparation small {
   color: #475569;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -580,7 +593,8 @@
   margin: 0 0 8px;
   padding-left: 22px;
   color: #334155;
-  line-height: 1.7;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .uploadRules ul {

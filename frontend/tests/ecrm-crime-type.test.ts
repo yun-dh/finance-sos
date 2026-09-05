@@ -1,30 +1,22 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-import { recommendEcrmCrimeType } from '../lib/ecrm-crime-type.ts'
+import { ECRM_CRIME_CATALOG } from '../lib/ecrm-crime-type.ts'
 
-test('중고거래 피해는 직거래 사기로 추천한다', () => {
-  const result = recommendEcrmCrimeType('중고거래 앱에서 판매자에게 송금했지만 물건을 받지 못했다')
-  assert.equal(result.detailType, '직거래사기')
-})
-
-test('쇼핑몰 미배송은 쇼핑몰 사기로 추천한다', () => {
-  const result = recommendEcrmCrimeType('온라인 쇼핑몰에서 주문하고 결제했지만 배송되지 않았다')
-  assert.equal(result.detailType, '쇼핑몰사기')
-})
-
-test('근거가 약하면 유형을 확정하지 않는다', () => {
-  const result = recommendEcrmCrimeType('전화가 한 번 왔다')
-  assert.equal(result.detailType, null)
+test('공식 ECRM 신고 화면의 32개 세부유형과 설명을 카탈로그로 보존한다', () => {
+  assert.equal(ECRM_CRIME_CATALOG.length, 32)
+  assert.equal(ECRM_CRIME_CATALOG[0].detailType, '직거래사기')
+  assert.match(ECRM_CRIME_CATALOG[0].description, /중고나라.*번개장터/)
+  assert.equal(ECRM_CRIME_CATALOG.at(-1)?.detailType, '카지노게임')
+  for (const entry of ECRM_CRIME_CATALOG) {
+    assert.ok(entry.category)
+    assert.ok(entry.description)
+    assert.ok(entry.matchingHints.length > 0)
+  }
 })
 
-test('로맨스스캠은 관계 형성과 돈 요구가 함께 있을 때 추천한다', () => {
-  assert.equal(recommendEcrmCrimeType('데이트앱에서 연애하던 사람이 병원비 송금을 요구했다').detailType, '로맨스스캠')
-  assert.equal(recommendEcrmCrimeType('데이트앱에서 연애를 시작했다').detailType, null)
-})
-test('복합 사건은 단일 유형으로 단정하지 않는다', () => {
-  assert.equal(recommendEcrmCrimeType('연애하던 사람이 투자 수익을 보장한다며 송금을 요구했다').detailType, null)
-})
-test('랜섬웨어를 일반 악성프로그램으로 바꾸지 않는다', () => {
-  assert.equal(recommendEcrmCrimeType('랜섬웨어로 파일이 암호화되어 복구 비용을 요구했다').detailType, '랜섬웨어')
+test('카탈로그는 클라이언트에서 규칙 점수로 추천하지 않는다', () => {
+  const source = readFileSync(new URL('../lib/ecrm-crime-type.ts', import.meta.url), 'utf8')
+  assert.doesNotMatch(source, /recommendEcrmCrimeType|const RULES/)
 })

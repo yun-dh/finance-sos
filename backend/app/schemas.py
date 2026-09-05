@@ -207,6 +207,24 @@ class TriageNextResponse(BaseModel):
     remaining_question_count: int = Field(default=0, ge=0)
 
 
+class EcrmCrimeTypeCatalogEntry(BaseModel):
+    category: str = Field(min_length=1, max_length=80)
+    detail_type: str = Field(min_length=1, max_length=80)
+    description: str = Field(min_length=1, max_length=2000)
+
+
+class EcrmCrimeTypeRequest(AnalyzeRequest):
+    catalog: list[EcrmCrimeTypeCatalogEntry] = Field(min_length=1, max_length=40)
+
+
+class EcrmCrimeTypeResponse(BaseModel):
+    status: Literal["ai", "no_match", "unavailable"]
+    detail_type: str | None = None
+    category: str | None = None
+    reason: str
+    evidence: list[str] = Field(default_factory=list)
+
+
 class OCRDocument(BaseModel):
     filename: str
     text: str = ""

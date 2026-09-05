@@ -7,7 +7,7 @@ import OCRReviewPanel from '../components/OCRReviewPanel'
 import { useOCRReview } from '../lib/use-ocr-review'
 import RegistrationPanel from '../components/RegistrationPanel'
 import RouteRegistrationPanel from '../components/RouteRegistrationPanel'
-import { requestAnalysis, requestNextQuestion, type AnalysisAction, type AnalysisResult, type RouteId, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
+import { requestAnalysis, requestEcrmCrimeType, requestNextQuestion, type AnalysisAction, type AnalysisResult, type EcrmCrimeTypeRecommendation, type RouteId, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
 import {
   ANALYSIS_FAILURE_GUIDANCE,
   getContactHref,
@@ -28,6 +28,7 @@ import {
 import { getFallbackQuestionBranches } from '../lib/question-flow'
 import { createInitialIntake, getInitialChannels, getInitialUploadStep, getSituationFromAnswers } from '../lib/intake-flow'
 import { resetScrollForUploadStep, scrollToPageTop } from '../lib/navigation'
+import { ECRM_CRIME_CATALOG } from '../lib/ecrm-crime-type'
 
 type Screen = 'home' | 'upload' | 'questions' | 'external-consent' | 'analyzing' | 'results'
 type SituationType = 'suspicious' | 'victimized'
@@ -55,6 +56,14 @@ interface QuestionOption {
 type AnswerValue = string | string[]
 type Answers = Record<string, AnswerValue>
 type AnswerNotes = Record<string, string>
+
+const ECRM_RECOMMENDATION_UNAVAILABLE: EcrmCrimeTypeRecommendation = {
+  status: 'unavailable',
+  detail_type: null,
+  category: null,
+  reason: '현재는 유형 추천을 불러올 수 없어요. ECRM 공식 화면에서 직접 확인해주세요.',
+  evidence: [],
+}
 
 interface Question {
   id: string
@@ -1600,6 +1609,7 @@ function ResultsScreen({
   additionalInfo,
   initialEvidenceFiles,
   analysis,
+  ecrmCrimeTypeRecommendation,
   analysisError,
   externalLookupRequested,
   onRestart,
@@ -1612,6 +1622,7 @@ function ResultsScreen({
   additionalInfo: Record<string, string>
   initialEvidenceFiles: File[]
   analysis: AnalysisResult | null
+  ecrmCrimeTypeRecommendation: EcrmCrimeTypeRecommendation
   analysisError: boolean
   externalLookupRequested: boolean
   onRestart: () => void
@@ -1641,8 +1652,9 @@ function ResultsScreen({
     const availableRecommendedRouteIds = routes
       .filter(route => draftRouteIds.has(route.route_id) && recommendedRouteIds.includes(route.route_id))
       .map(route => route.route_id)
-    setSelectedRouteIds(new Set(availableRecommendedRouteIds))
-    setRegistrationRouteId(availableRecommendedRouteIds[0] ?? null)
+    const initialRouteId = availableRecommendedRouteIds[0] ?? null
+    setSelectedRouteIds(initialRouteId ? new Set([initialRouteId]) : new Set())
+    setRegistrationRouteId(initialRouteId)
   }, [analysis?.routing_analysis, analysis?.actions])
 
   const toggleAction = (actionId: string) => {
@@ -1655,17 +1667,7 @@ function ResultsScreen({
   }
 
   const selectRegistrationRoute = (routeId: RouteId) => {
-    const isCurrentSelection = registrationRouteId === routeId && selectedRouteIds.has(routeId)
-    if (isCurrentSelection) {
-      setSelectedRouteIds(current => {
-        const next = new Set(current)
-        next.delete(routeId)
-        return next
-      })
-      setRegistrationRouteId(null)
-      return
-    }
-    setSelectedRouteIds(current => new Set(current).add(routeId))
+    setSelectedRouteIds(new Set([routeId]))
     setRegistrationRouteId(routeId)
   }
 
@@ -2250,6 +2252,7 @@ function ResultsScreen({
                     answerNotes={answerNotes}
                     additionalInfo={additionalInfo}
                     analysis={analysis}
+                    crimeTypeRecommendation={ecrmCrimeTypeRecommendation}
                   />
                 )}
               />
@@ -2262,6 +2265,7 @@ function ResultsScreen({
                 answerNotes={answerNotes}
                 additionalInfo={additionalInfo}
                 analysis={analysis}
+                crimeTypeRecommendation={ecrmCrimeTypeRecommendation}
               />
             )}
           </div>
@@ -2312,6 +2316,7 @@ export default function App() {
   })
   const [pendingAnalysisAnswers, setPendingAnalysisAnswers] = useState<Answers | null>(null)
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
+  const [ecrmCrimeTypeRecommendation, setEcrmCrimeTypeRecommendation] = useState<EcrmCrimeTypeRecommendation>(ECRM_RECOMMENDATION_UNAVAILABLE)
   const [analysisPending, setAnalysisPending] = useState(false)
   const [analysisError, setAnalysisError] = useState(false)
 
@@ -2339,6 +2344,7 @@ export default function App() {
     setIntakeData(createInitialIntake<IntakeChannel>())
     setPendingAnalysisAnswers(null)
     setAnalysis(null)
+    setEcrmCrimeTypeRecommendation(ECRM_RECOMMENDATION_UNAVAILABLE)
     setAnalysisPending(false)
     setAnalysisError(false)
   }
@@ -2354,6 +2360,7 @@ export default function App() {
     setAnswers({})
     setAnswerNotes({})
     setAnalysis(null)
+    setEcrmCrimeTypeRecommendation(ECRM_RECOMMENDATION_UNAVAILABLE)
     setAnalysisPending(false)
     setAnalysisError(false)
     setPendingAnalysisAnswers(null)
@@ -2382,12 +2389,29 @@ export default function App() {
     setIntakeData(analysisIntake)
     setScreen('analyzing')
     setAnalysis(null)
+    setEcrmCrimeTypeRecommendation(ECRM_RECOMMENDATION_UNAVAILABLE)
     setAnalysisPending(true)
     setAnalysisError(false)
-    void requestAnalysis(getSituationFromAnswers(analysisAnswers), analysisAnswers, analysisIntake, answerNotes).then(result => {
+    void Promise.all([
+      requestAnalysis(getSituationFromAnswers(analysisAnswers), analysisAnswers, analysisIntake, answerNotes),
+      requestEcrmCrimeType({
+        situation: getSituationFromAnswers(analysisAnswers),
+        channels: analysisIntake.channels,
+        answers: analysisAnswers,
+        answerNotes,
+        additionalInfo: analysisIntake.additionalInfo,
+        ocrText: analysisIntake.ocrText,
+        catalog: ECRM_CRIME_CATALOG.map(({ category, detailType, description }) => ({
+          category,
+          detail_type: detailType,
+          description,
+        })),
+      }),
+    ]).then(([result, crimeTypeResult]) => {
       const delay = getRemainingAnalysisDelay(startedAt, Date.now())
       window.setTimeout(() => {
         setAnalysis(result)
+        setEcrmCrimeTypeRecommendation(crimeTypeResult ?? ECRM_RECOMMENDATION_UNAVAILABLE)
         setAnalysisError(result === null)
         setAnalysisPending(false)
       }, delay)
@@ -2594,6 +2618,7 @@ export default function App() {
       additionalInfo={intakeData.additionalInfo}
       initialEvidenceFiles={intakeData.files}
       analysis={analysis}
+      ecrmCrimeTypeRecommendation={ecrmCrimeTypeRecommendation}
       analysisError={analysisError}
       externalLookupRequested={
         intakeData.externalLookupConsent

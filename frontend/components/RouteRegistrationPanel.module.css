@@ -290,8 +290,6 @@
 
 .routeTab:hover { border-color: #93c5fd; }
 .routeTabCurrent { color: #fff; background: #1d4ed8; border-color: #1d4ed8; }
-.routeTabRetained { color: #1e3a8a; background: #eff6ff; border-color: #93c5fd; }
-
 .recommendationBadge,
 .directBadge {
   margin-left: 4px;

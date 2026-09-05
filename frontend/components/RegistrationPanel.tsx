@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   requestReportDraft,
   type AnalysisResult,
+  type EcrmCrimeTypeRecommendation,
   type GeneratedReportDraft,
   type ReportDraftFacts,
   type SituationType,
@@ -12,12 +13,10 @@ import {
 } from '../lib/api'
 import {
   createDamageReportDraft,
-  createRegistrationSummary,
   extractPhoneCandidates,
   type DamageReportInput,
   type RegistrationAnswers,
 } from '../lib/registration-summary'
-import { ECRM_DETAIL_TYPES, recommendEcrmCrimeType } from '../lib/ecrm-crime-type'
 import styles from './RegistrationPanel.module.css'
 
 export const ECRM_URL = 'https://ecrm.police.go.kr/minwon/main'
@@ -47,6 +46,7 @@ interface RegistrationPanelProps {
   answerNotes: Record<string, string>
   additionalInfo: Record<string, string>
   analysis: AnalysisResult | null
+  crimeTypeRecommendation: EcrmCrimeTypeRecommendation
 }
 
 type OperationState = 'idle' | 'success' | 'error'
@@ -170,8 +170,8 @@ export default function RegistrationPanel({
   answerNotes,
   additionalInfo,
   analysis,
+  crimeTypeRecommendation,
 }: RegistrationPanelProps) {
-  const [selectedType, setSelectedType] = useState<string | null>(null)
   const [reportInput, setReportInput] = useState<DamageReportInput>(EMPTY_REPORT_INPUT)
   const [selectedTransferId, setSelectedTransferId] = useState<string | null>(null)
   const [parsedFields, setParsedFields] = useState<Set<TextInputKey>>(new Set())
@@ -193,25 +193,6 @@ export default function RegistrationPanel({
     () => createDamageReportDraft(answers, reportInput),
     [answers, reportInput],
   )
-  const registrationSummary = useMemo(() => createRegistrationSummary(answers), [answers])
-  const crimeTypeRecommendation = useMemo(
-    () => recommendEcrmCrimeType([
-      channels.join(' '),
-      registrationSummary.financialLoss.join(' '),
-      registrationSummary.requestedActions.join(' '),
-      registrationSummary.exposedInformation.join(' '),
-      registrationSummary.additionalDemand.join(' '),
-      registrationSummary.incidentTiming.join(' '),
-      Object.values(answerNotes).join(' '),
-      Object.values(additionalInfo).join(' '),
-      reportInput.serviceOrPlace,
-      reportInput.damageDetails,
-      reportInput.incidentNarrative,
-      analysis?.display_ocr_text || analysis?.ocr_text || '',
-    ].join(' ')),
-    [channels, registrationSummary, answerNotes, additionalInfo, reportInput.serviceOrPlace, reportInput.damageDetails, reportInput.incidentNarrative, analysis?.display_ocr_text, analysis?.ocr_text],
-  )
-  const currentType = selectedType ?? crimeTypeRecommendation.detailType
   const resetDraftConfirmation = () => {
     setCopyState('idle')
     setDownloadState('idle')
@@ -349,25 +330,18 @@ export default function RegistrationPanel({
         </div>
         <div className={styles.crimeTypeRecommendation}>
           <span>추천 범죄유형</span>
-          {crimeTypeRecommendation.detailType ? (
+          {crimeTypeRecommendation.detail_type ? (
             <>
-              <strong>{crimeTypeRecommendation.detailType}</strong>
-              <p>{crimeTypeRecommendation.reason} ECRM에서 최종 유형을 다시 확인해주세요.</p>
+              <strong>{crimeTypeRecommendation.detail_type}</strong>
+              <p>{crimeTypeRecommendation.reason}</p>
             </>
           ) : (
             <>
-              <strong>유형을 확정하기 어려워요</strong>
+              <strong>추천할 수 없어요</strong>
               <p>{crimeTypeRecommendation.reason}</p>
             </>
           )}
         </div>
-        <label className={styles.fullWidth}>
-          <span>ECRM 세부유형 선택</span>
-          <select value={currentType ?? ''} onChange={event => setSelectedType(event.target.value)}>
-            <option value="">직접 선택해주세요</option>
-            {ECRM_DETAIL_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
-          </select>
-        </label>
       </section>
 
       <section className={styles.section} aria-labelledby="preparation-title">
