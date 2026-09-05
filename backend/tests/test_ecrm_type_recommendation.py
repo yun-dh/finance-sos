@@ -4,7 +4,7 @@ import json
 
 from app.main import app
 from app.schemas import EcrmCrimeTypeRequest
-from app.services.llm_ecrm_crime_type import LunaEcrmCrimeTypeClassifier
+from app.services.llm_ecrm_crime_type import LunaEcrmCrimeTypeClassifier, _context_for
 
 
 OFFICIAL_CATALOG = [
@@ -19,6 +19,27 @@ OFFICIAL_CATALOG = [
         "description": "허위 쇼핑몰에서 물품 대금만 받고 물품을 보내지 않은 경우입니다.",
     },
 ]
+
+
+def test_ecrm_context_preserves_confirmed_seller_identity_and_trade_facts() -> None:
+    request = EcrmCrimeTypeRequest(
+        situation="victimized",
+        channels=["social_trade"],
+        answers={
+            "caller_claim": "trade_seller",
+            "trade_status": ["payment_sent", "delivery_missing"],
+            "exposed_info": "none",
+            "requested_action": "unknown",
+        },
+        catalog=OFFICIAL_CATALOG,
+    )
+
+    context = _context_for(request)
+
+    assert "중고거래·쇼핑몰 판매자" in context
+    assert "거래 대금을 보냈다고 답했습니다." in context
+    assert "거래한 상품을 받지 못했다고 답했습니다." in context
+    assert "잘 모르겠어요" not in context
 
 
 def test_ecrm_type_endpoint_leaves_recommendation_empty_when_luna_is_unavailable(monkeypatch) -> None:

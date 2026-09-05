@@ -43,6 +43,14 @@ CHANNEL_LABELS = {
     "other": "기타 경로",
 }
 ANSWER_FACTS: dict[str, dict[str, tuple[str, tuple[str, ...]]]] = {
+    "caller_claim": {
+        "financial_institution": ("상대방은 은행·카드사·금융기관이라고 소개했습니다.", ("incident_narrative",)),
+        "law_enforcement": ("상대방은 경찰·검찰·금융감독원·법원이라고 소개했습니다.", ("incident_narrative",)),
+        "delivery_or_public": ("상대방은 택배회사·우체국·공공기관이라고 소개했습니다.", ("incident_narrative",)),
+        "family_or_friend": ("상대방은 가족·친구·지인이라고 소개했습니다.", ("incident_narrative",)),
+        "loan_or_investment": ("상대방은 대출·투자 상담원이라고 소개했습니다.", ("incident_narrative",)),
+        "trade_seller": ("상대방은 중고거래·쇼핑몰 판매자라고 소개했습니다.", ("incident_narrative",)),
+    },
     "financial_loss": {
         "none": ("금전 피해는 아직 발생하지 않았다고 답했습니다.", ("damage_details",)),
         "transfer": ("계좌이체 또는 송금을 했다고 답했습니다.", ("damage_details", "incident_narrative")),
@@ -90,6 +98,16 @@ ANSWER_FACTS: dict[str, dict[str, tuple[str, tuple[str, ...]]]] = {
         "remote_control": ("원격제어 또는 화면공유를 허용했다고 답했습니다.", ("incident_narrative", "current_situation")),
         "security_app_deleted": ("기존 금융·보안 앱을 삭제했다고 답했습니다.", ("incident_narrative", "current_situation")),
         "not_installed": ("상대방이 안내한 앱은 설치하지 않았다고 답했습니다.", ("incident_narrative",)),
+    },
+    "info_delivery": {
+        "entered_on_link": ("민감한 정보를 링크나 웹사이트에 입력했다고 답했습니다.", ("damage_details", "incident_narrative")),
+        "photo_sent": ("민감한 정보를 사진이나 파일로 보냈다고 답했습니다.", ("damage_details", "incident_narrative")),
+        "said_aloud": ("민감한 정보를 전화로 읽어줬다고 답했습니다.", ("damage_details", "incident_narrative")),
+    },
+    "device_status": {
+        "app_still_present": ("앱이나 링크를 사용한 뒤 해당 앱이 아직 설치되어 있다고 답했습니다.", ("current_situation",)),
+        "phone_abnormal": ("앱이나 링크를 사용한 뒤 전화·문자·금융앱에 이상이 있다고 답했습니다.", ("current_situation",)),
+        "no_abnormality": ("앱이나 링크를 사용한 뒤 특별한 이상은 없다고 답했습니다.", ("current_situation",)),
     },
     "trade_status": {
         "payment_sent": ("거래 대금을 보냈다고 답했습니다.", ("damage_details", "incident_narrative")),
