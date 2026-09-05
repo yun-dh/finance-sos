@@ -51,7 +51,7 @@ test('인적사항 안내에 신고자와 상대방 정보를 구분해 안내�
 })
 
 test('피해 진술은 바로 수정하고 복사하거나 Word로 저장한다', () => {
-  assert.match(panelSource, /ECRM 피해 진술 초안/)
+  assert.match(panelSource, /상황 요약 정리/)
   assert.match(panelSource, /value={editableDraft}/)
   assert.match(panelSource, /초안 복사/)
   assert.match(panelSource, /Word로 저장/)
@@ -61,11 +61,18 @@ test('피해 진술은 바로 수정하고 복사하거나 Word로 저장한다'
   assert.doesNotMatch(panelSource, /createEcrmDraftImages/)
 })
 
-test('추천 유형에 맞는 내용 질문과 AI 초안 연결을 제공한다', () => {
-  assert.match(panelSource, /getEcrmContentQuestions/)
-  assert.match(panelSource, /이 유형에 필요한 내용만 확인할게요/)
-  assert.match(panelSource, /updateContentAnswer/)
-  assert.match(panelSource, /contentAnswers/)
+test('ECRM 내용입력은 실제 공식 화면에서 직접 작성하도록 연결한다', () => {
+  assert.match(panelSource, /준비한 내용을 ECRM에 입력하세요/)
+  assert.match(panelSource, /선택한 범죄유형에 따라 실제 질문과 필수 항목이 달라집니다/)
+  assert.match(panelSource, /경찰청 ECRM 신고 화면 열기/)
+  assert.match(panelSource, /4\. 경찰청 공식 사이트에서 신고/)
+  assert.doesNotMatch(panelSource, /4\. 내용입력/)
+  assert.doesNotMatch(panelSource, /requestEcrmAnswers/)
+})
+
+test('피해 사실을 중간 폼에서 중복 입력하지 않고 내용입력 질문에서만 작성한다', () => {
+  assert.match(panelSource, /<section hidden className={styles\.section} aria-labelledby="facts-title">/)
+  assert.doesNotMatch(panelSource, /id="masking-title"/)
 })
 
 

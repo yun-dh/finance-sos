@@ -315,6 +315,37 @@
 
 .specialDraft--urgent { border-color: #fca5a5; }
 
+.kisaIntroCard {
+  margin-bottom: 22px;
+  padding: 30px 32px;
+  background: linear-gradient(135deg, #eef3ff 0%, #f8fbff 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+}
+
+.kisaIntroEyebrow {
+  margin: 0 0 6px;
+  color: #1b4fd8;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.kisaIntroCard h2 {
+  margin: 0;
+  color: #12348f;
+  font-size: 25px;
+  line-height: 1.4;
+  letter-spacing: -0.4px;
+}
+
+.kisaIntroCard p:last-child {
+  margin: 10px 0 0;
+  color: #475569;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
 .urgentCallout {
   margin-top: 18px;
   padding: 15px 16px;

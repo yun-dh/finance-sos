@@ -31,6 +31,7 @@ from app.services.case_facts import RawEvidence, build_case_facts, dedupe_transf
 from app.services.evidence_parser import ParsedTransferCandidate, parse_transfer_candidates
 from app.services.external_lookup import lookup_institution_contact, verify_business_name_with_naver
 from app.services.llm_report_draft import LunaReportDraftGenerator
+from app.services.ecrm_answers import EcrmAnswerRequest, generate_ecrm_answers
 from app.services.document_conversion import DocumentConversionUnavailableError, convert_docx_to_pdf
 from app.services.ocr import InvalidImageError, OCRService, OCRUnavailableError, mask_sensitive_data
 from app.services.question_bank import select_next_question
@@ -99,6 +100,11 @@ def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
 @app.post("/api/report-draft", response_model=DamageReportDraftResponse)
 def create_report_draft(request: DamageReportDraftRequest) -> DamageReportDraftResponse:
     return report_draft_generator.generate(request)
+
+
+@app.post("/api/ecrm-answers")
+def ecrm_answers(request: EcrmAnswerRequest) -> dict:
+    return generate_ecrm_answers(request)
 
 
 @app.post("/api/bank-candidates", response_model=BankCandidatesResponse)

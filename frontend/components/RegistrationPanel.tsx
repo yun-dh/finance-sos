@@ -11,14 +11,13 @@ import {
   type TransferCandidate,
 } from '../lib/api'
 import {
-  countMaskedSensitiveData,
   createDamageReportDraft,
+  createRegistrationSummary,
   extractPhoneCandidates,
   type DamageReportInput,
   type RegistrationAnswers,
 } from '../lib/registration-summary'
-import { recommendEcrmCrimeType } from '../lib/ecrm-crime-type'
-import { getEcrmContentQuestions } from '../lib/ecrm-content-questions'
+import { ECRM_DETAIL_TYPES, recommendEcrmCrimeType } from '../lib/ecrm-crime-type'
 import styles from './RegistrationPanel.module.css'
 
 export const ECRM_URL = 'https://ecrm.police.go.kr/minwon/main'
@@ -40,6 +39,7 @@ const EMPTY_REPORT_INPUT: DamageReportInput = {
 }
 
 interface RegistrationPanelProps {
+  mode?: 'ecrm' | 'summary'
   active: boolean
   situation: SituationType
   channels: string[]
@@ -94,28 +94,16 @@ function transferCandidateFields(candidate: TransferCandidate): Partial<DamageRe
 
 function caseFactsTransferCandidates(analysis: AnalysisResult | null): TransferCandidate[] {
   if (!analysis?.case_facts) return []
-  return analysis.case_facts.transactions
-    .filter(transaction => transaction.transaction_type === 'transfer')
-    .map((transaction, index) => {
-      const evidence = analysis.case_facts?.evidence.find(
-        item => item.evidence_id === transaction.source_evidence_id,
-      )
-      const value = (fact: { raw_value?: string; normalized_value?: string } | null | undefined) =>
-        fact?.raw_value || fact?.normalized_value || null
-      return {
-        id: `case-fact-transfer-${transaction.source_evidence_id}-${index}`,
-        source_filename: evidence?.filename ?? '정규화된 사건자료',
-        bank: value(transaction.receiving_financial_company),
-        account: value(transaction.account),
-        amount: value(transaction.amount),
-        occurred_at: value(transaction.occurred_at),
-        counterparty: value(transaction.counterparty),
-        counterparty_kind: 'person',
-        counterparty_verification: 'not_checked',
-        evidence_lines: evidence?.text ? [evidence.text] : [],
-        confidence: transaction.confidence,
-      } satisfies TransferCandidate
-    })
+  return analysis.case_facts.transactions.filter(item => item.transaction_type === 'transfer').map((item, index) => ({
+    id: `case-fact-transfer-${item.source_evidence_id}-${index}`,
+    source_filename: '정규화된 사건자료',
+    bank: item.receiving_financial_company?.raw_value || item.receiving_financial_company?.normalized_value || null,
+    account: item.account?.raw_value || item.account?.normalized_value || null,
+    amount: item.amount?.raw_value || item.amount?.normalized_value || null,
+    occurred_at: item.occurred_at?.raw_value || item.occurred_at?.normalized_value || null,
+    counterparty: item.counterparty?.raw_value || item.counterparty?.normalized_value || null,
+    counterparty_kind: 'person', counterparty_verification: 'not_checked', evidence_lines: [], confidence: item.confidence,
+  }))
 }
 
 function ExternalRegistrationLink({
@@ -174,6 +162,7 @@ async function createEcrmDraftDocx(text: string): Promise<Blob> {
 }
 
 export default function RegistrationPanel({
+  mode = 'ecrm',
   active,
   situation,
   channels,
@@ -182,6 +171,7 @@ export default function RegistrationPanel({
   additionalInfo,
   analysis,
 }: RegistrationPanelProps) {
+  const [selectedType, setSelectedType] = useState<string | null>(null)
   const [reportInput, setReportInput] = useState<DamageReportInput>(EMPTY_REPORT_INPUT)
   const [selectedTransferId, setSelectedTransferId] = useState<string | null>(null)
   const [parsedFields, setParsedFields] = useState<Set<TextInputKey>>(new Set())
@@ -196,40 +186,32 @@ export default function RegistrationPanel({
   const draftRequestIdRef = useRef(0)
   const lastGeneratedDraftRef = useRef('')
 
-  const sensitiveDetections = useMemo(
-    () => countMaskedSensitiveData(analysis?.ocr_text),
-    [analysis?.ocr_text],
-  )
-  const phoneCandidates = useMemo(
-    () => extractPhoneCandidates(analysis?.display_ocr_text),
-    [analysis?.display_ocr_text],
-  )
-  const transferCandidates = analysis?.transfer_candidates?.length
-    ? analysis.transfer_candidates
-    : caseFactsTransferCandidates(analysis)
+  const phoneCandidates = useMemo(() => extractPhoneCandidates(analysis?.display_ocr_text), [analysis?.display_ocr_text])
+  const transferCandidates = analysis?.transfer_candidates?.length ? analysis.transfer_candidates : caseFactsTransferCandidates(analysis)
   const failedOcrDocuments = (analysis?.ocr_documents ?? []).filter(document => document.status === 'error')
   const reportDraft = useMemo(
     () => createDamageReportDraft(answers, reportInput),
     [answers, reportInput],
   )
+  const registrationSummary = useMemo(() => createRegistrationSummary(answers), [answers])
   const crimeTypeRecommendation = useMemo(
     () => recommendEcrmCrimeType([
       channels.join(' '),
-      JSON.stringify(answers),
+      registrationSummary.financialLoss.join(' '),
+      registrationSummary.requestedActions.join(' '),
+      registrationSummary.exposedInformation.join(' '),
+      registrationSummary.additionalDemand.join(' '),
+      registrationSummary.incidentTiming.join(' '),
       Object.values(answerNotes).join(' '),
       Object.values(additionalInfo).join(' '),
       reportInput.serviceOrPlace,
       reportInput.damageDetails,
       reportInput.incidentNarrative,
-      analysis?.display_ocr_text ?? '',
+      analysis?.display_ocr_text || analysis?.ocr_text || '',
     ].join(' ')),
-    [channels, answers, answerNotes, additionalInfo, reportInput.serviceOrPlace, reportInput.damageDetails, reportInput.incidentNarrative, analysis?.display_ocr_text],
+    [channels, registrationSummary, answerNotes, additionalInfo, reportInput.serviceOrPlace, reportInput.damageDetails, reportInput.incidentNarrative, analysis?.display_ocr_text, analysis?.ocr_text],
   )
-  const contentQuestions = useMemo(
-    () => getEcrmContentQuestions(crimeTypeRecommendation.detailType),
-    [crimeTypeRecommendation.detailType],
-  )
-
+  const currentType = selectedType ?? crimeTypeRecommendation.detailType
   const resetDraftConfirmation = () => {
     setCopyState('idle')
     setDownloadState('idle')
@@ -262,12 +244,13 @@ export default function RegistrationPanel({
     resetDraftConfirmation()
   }
 
-  const updateContentAnswer = (id: string, value: string) => {
-    setReportInput(current => ({
-      ...current,
-      contentAnswers: { ...(current.contentAnswers ?? {}), [id]: value },
-    }))
+  const applyTransferCandidate = (candidate: TransferCandidate) => {
+    const nextInput = { ...reportInput, ...transferCandidateFields(candidate) }
+    setReportInput(nextInput)
+    setSelectedTransferId(candidate.id)
+    setParsedFields(new Set(Object.keys(transferCandidateFields(candidate)) as TextInputKey[]))
     resetDraftConfirmation()
+    void requestGeneratedDraft(nextInput)
   }
 
   const requestGeneratedDraft = async (factsInput: DamageReportInput = reportInput) => {
@@ -280,7 +263,7 @@ export default function RegistrationPanel({
       channels,
       answers,
       answerNotes,
-      additionalInfo,
+      additionalInfo: {...additionalInfo, description: [additionalInfo.description, analysis?.display_ocr_text || analysis?.ocr_text].filter(Boolean).join('\n')},
       facts: toReportDraftFacts(factsInput),
     })
     if (draftRequestIdRef.current !== requestId) return
@@ -307,24 +290,14 @@ export default function RegistrationPanel({
     resetDraftConfirmation()
   }
 
-  const applyTransferCandidate = (candidate: TransferCandidate) => {
-    const candidateFields = transferCandidateFields(candidate)
-    const nextInput = { ...reportInput, ...candidateFields }
-    setReportInput(nextInput)
-    setSelectedTransferId(candidate.id)
-    setParsedFields(new Set(Object.keys(candidateFields) as TextInputKey[]))
-    resetDraftConfirmation()
-    void requestGeneratedDraft(nextInput)
-  }
-
   useEffect(() => {
-    if (!active || initialDraftRequestedRef.current) return
+    if (!active || mode !== 'summary' || initialDraftRequestedRef.current) return
     initialDraftRequestedRef.current = true
     void requestGeneratedDraft()
     // The first request intentionally runs only when the registration tab is
     // opened. Later fact changes are handled by candidate selection or retry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active])
+  }, [active, mode])
 
   const fieldLabel = (label: string, key: TextInputKey, optional = false) => (
     <span>
@@ -349,7 +322,7 @@ export default function RegistrationPanel({
     setDownloadState('idle')
     try {
       const documentBlob = await createEcrmDraftDocx(editableDraft)
-      triggerDownload(documentBlob, `금융SOS_ECRM_피해진술초안_${localDateStamp(new Date())}.docx`)
+      triggerDownload(documentBlob, `금융SOS_상황요약_${localDateStamp(new Date())}.docx`)
       setDownloadState('success')
     } catch {
       setDownloadState('error')
@@ -358,11 +331,12 @@ export default function RegistrationPanel({
 
   return (
     <div className={styles.panel}>
+      <div hidden={mode === 'summary'}>
       <section className={styles.hero} aria-labelledby="registration-title">
         <p className={styles.eyebrow}>피해 등록 준비</p>
         <h2 id="registration-title">공식 사이트에서 직접 등록·신고할 내용을 정리하세요</h2>
         <p>
-          이 기능은 경찰에 자동으로 접수하지 않습니다. 아래 내용을 확인하고 신고 초안을 내려받은 뒤, 피해자가 경찰청 공식 사이트에서 직접 신고해야 합니다.
+          이 기능은 경찰에 자동으로 접수하지 않습니다. 아래 자료와 답변을 확인한 뒤, ECRM 공식 화면의 각 항목에 직접 입력해주세요.
         </p>
       </section>
 
@@ -377,7 +351,7 @@ export default function RegistrationPanel({
           <span>추천 범죄유형</span>
           {crimeTypeRecommendation.detailType ? (
             <>
-              <strong>{crimeTypeRecommendation.category} → {crimeTypeRecommendation.crimeType} → {crimeTypeRecommendation.detailType}</strong>
+              <strong>{crimeTypeRecommendation.detailType}</strong>
               <p>{crimeTypeRecommendation.reason} ECRM에서 최종 유형을 다시 확인해주세요.</p>
             </>
           ) : (
@@ -387,6 +361,13 @@ export default function RegistrationPanel({
             </>
           )}
         </div>
+        <label className={styles.fullWidth}>
+          <span>ECRM 세부유형 선택</span>
+          <select value={currentType ?? ''} onChange={event => setSelectedType(event.target.value)}>
+            <option value="">직접 선택해주세요</option>
+            {ECRM_DETAIL_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
+          </select>
+        </label>
       </section>
 
       <section className={styles.section} aria-labelledby="preparation-title">
@@ -442,29 +423,10 @@ export default function RegistrationPanel({
         </div>
       </section>
 
-      <section className={styles.maskingNotice} aria-labelledby="masking-title">
-        <div className={styles.noticeIcon} aria-hidden="true">🔒</div>
-        <div>
-          <h3 id="masking-title">민감정보 감지 안내</h3>
-          {sensitiveDetections.length > 0 ? (
-            <ul>
-              {sensitiveDetections.map(item => <li key={item.id}>{item.message}</li>)}
-            </ul>
-          ) : (
-            <p>
-              현재 OCR 텍스트에서 마스킹 대상 형식을 확인하지 못했습니다. 이미지 품질이나 표시 형식에 따라 일부 정보를 읽지 못할 수 있으므로 원본 이미지를 직접 확인해주세요.
-            </p>
-          )}
-          <p className={styles.noticeDetail}>
-            분석용 텍스트에서는 민감정보를 가립니다. 원본 OCR에서 묶은 이체 내역은 아래 후보 중 사용자가 선택한 경우에만 신고 폼에 반영됩니다.
-          </p>
-        </div>
-      </section>
-
-      <section className={styles.section} aria-labelledby="facts-title">
+      <section hidden className={styles.section} aria-labelledby="facts-title">
         <div className={styles.sectionHeading}>
           <div>
-            <p className={styles.stepLabel}>4. 내용 입력</p>
+            <p className={styles.stepLabel}>답변 작성에 사용할 정보</p>
             <h3 id="facts-title">ECRM에 입력할 피해 사실을 정리하세요</h3>
           </div>
         </div>
@@ -538,23 +500,6 @@ export default function RegistrationPanel({
         </div>
 
         <div className={styles.formGrid}>
-          {contentQuestions.length > 0 && (
-            <div className={`${styles.contentQuestions} ${styles.fullWidth}`}>
-              <h4>이 유형에 필요한 내용만 확인할게요</h4>
-              <p>알고 있는 사실만 작성하세요. 모르는 내용은 비워두어도 됩니다.</p>
-              {contentQuestions.map(question => (
-                <label key={question.id}>
-                  <span>{question.label}</span>
-                  <textarea
-                    rows={2}
-                    value={reportInput.contentAnswers?.[question.id] ?? ''}
-                    onChange={event => updateContentAnswer(question.id, event.target.value)}
-                    placeholder={question.placeholder}
-                  />
-                </label>
-              ))}
-            </div>
-          )}
           <label className={styles.fullWidth}>
             <span>사이트·SNS·거래 장소·상세 URL</span>
             <input
@@ -686,6 +631,26 @@ export default function RegistrationPanel({
               onChange={event => updateReportInput('occurredAt', event.target.value)}
             />
           </label>
+        </div>
+
+      </section>
+
+      </div>
+
+      <section hidden={mode !== 'summary'} className={styles.section} aria-labelledby="draft-title">
+        <div className={styles.sectionHeading}>
+          <div>
+            <p className={styles.stepLabel}>상황 요약 정리</p>
+            <h3 id="draft-title">육하원칙에 맞춘 내용을 확인하고 수정하세요</h3>
+          </div>
+        </div>
+        <p className={styles.helperText}>
+          상대방 정보와 피해 일시·장소·내용·과정을 정리했어요. 사실과 다른 부분은 직접 고쳐주세요.
+        </p>
+        {reportDraft.missingFields.length > 0 && (
+          <p className={styles.missingFields}>확인이 필요한 항목: {reportDraft.missingFields.join(', ')}</p>
+        )}
+        <div className={styles.formGrid}>
           <div className={`${styles.draftGenerator} ${styles.fullWidth}`}>
             <div>
               <strong>확인된 정보로 개괄식 초안 작성</strong>
@@ -735,26 +700,11 @@ export default function RegistrationPanel({
               placeholder="추가 연락, 연락 두절, 미배송, 계정·기기 이상 등 현재 확인한 상황을 작성해주세요."
             />
           </label>
-        </div>
 
-      </section>
-
-      <section className={styles.section} aria-labelledby="draft-title">
-        <div className={styles.sectionHeading}>
-          <div>
-            <p className={styles.stepLabel}>3. ECRM 피해 진술 초안</p>
-            <h3 id="draft-title">육하원칙에 맞춘 내용을 확인하고 수정하세요</h3>
-          </div>
         </div>
-        <p className={styles.helperText}>
-          상대방 정보와 피해 일시·장소·내용·과정을 정리했어요. 사실과 다른 부분은 직접 고쳐주세요.
-        </p>
-        {reportDraft.missingFields.length > 0 && (
-          <p className={styles.missingFields}>확인이 필요한 항목: {reportDraft.missingFields.join(', ')}</p>
-        )}
         <textarea
           className={styles.draftTextarea}
-          aria-label="ECRM 피해 진술 초안"
+          aria-label="상황 요약 정리"
           value={editableDraft}
           onChange={event => setEditableDraft(event.target.value)}
           rows={18}
@@ -771,13 +721,16 @@ export default function RegistrationPanel({
         </p>
       </section>
 
-      <section className={styles.section} aria-labelledby="official-sites-title">
+      <section hidden={mode === 'summary'} className={styles.section} aria-labelledby="official-sites-title">
         <div className={styles.sectionHeading}>
           <div>
             <p className={styles.stepLabel}>4. 경찰청 공식 사이트에서 신고</p>
             <h3 id="official-sites-title">준비한 내용을 ECRM에 입력하세요</h3>
           </div>
         </div>
+        <p className={styles.helperText}>
+          ECRM은 선택한 범죄유형에 따라 실제 질문과 필수 항목이 달라집니다. 위에서 준비한 자료를 확인한 뒤, 공식 ECRM 화면에서 해당 질문에 직접 입력하세요.
+        </p>
         <p className={styles.ecrmFlow}>유형 선택 → 증거 첨부 → 인적사항 → 내용 입력 → 완료</p>
         <p className={styles.helperText}>온라인 접수 후에는 원칙적으로 경찰서에 직접 방문해 임시 접수번호를 알리고 진술해야 합니다.</p>
         <ExternalRegistrationLink href={ECRM_URL}>경찰청 ECRM 신고 화면 열기</ExternalRegistrationLink>

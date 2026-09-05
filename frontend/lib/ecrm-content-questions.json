@@ -1,0 +1,124 @@
+{
+  "source_url": "https://ecrm.police.go.kr/minwon/crs/report_step5",
+  "verified_on": "2026-09-05",
+  "verification": "user_provided_official_screen_transcript",
+  "note": "로맨스스캠 실제 접수 화면의 사용자 제공 질문 원문. 다른 유형에 재사용하지 않음.",
+  "types": {
+    "로맨스스캠": [
+      {
+        "id": "romance_1",
+        "label": "피해 내용(피해 사실)은 무엇인가요?",
+        "manual": false,
+        "required": false
+      },
+      {
+        "id": "romance_2",
+        "label": "신고(진정) 사유는 무엇인가요?",
+        "manual": true,
+        "required": false
+      },
+      {
+        "id": "romance_3",
+        "label": "경제적 피해의 종류 및 내용을 적어주세요.",
+        "manual": false,
+        "required": true
+      },
+      {
+        "id": "romance_4",
+        "label": "피진정인(피고소인)을 언제, 어떠한 경위로 알게 되었나요?",
+        "manual": false,
+        "required": false
+      },
+      {
+        "id": "romance_5",
+        "label": "피진정인(가해자)과 연락한 통신매체와 연락 기간을 입력해 주세요.",
+        "manual": false,
+        "required": false
+      },
+      {
+        "id": "romance_6",
+        "label": "피진정인(피고소인)이 자신을 소개한 인적사항을 적어주세요.",
+        "manual": false,
+        "required": false
+      },
+      {
+        "id": "romance_7",
+        "label": "피진정인(피고소인)과 연락을 한 이유는 무엇인가요?",
+        "manual": false,
+        "required": false
+      },
+      {
+        "id": "romance_8",
+        "label": "피진정인(피고소인)은 어떤 이유로 돈을 보내달라고 하였나요?",
+        "manual": false,
+        "required": false
+      },
+      {
+        "id": "romance_9",
+        "label": "돈을 보내는 조건으로 피진정인(피고소인)이 약속한 것(대가)는 무엇인가요?",
+        "manual": false,
+        "required": true
+      },
+      {
+        "id": "romance_10",
+        "label": "총 피해 금액은 얼마이고, 몇 회에 걸쳐 어떤 방법으로 어디에서 보냈나요?",
+        "manual": false,
+        "required": true
+      },
+      {
+        "id": "romance_11",
+        "label": "금전적 피해 외 개인정보 등을 알려준 것이 있다면 무엇을 알려주었나요?",
+        "manual": false,
+        "required": false
+      },
+      {
+        "id": "romance_12",
+        "label": "개인정보를 제공한 것으로 인해 입은 추가 피해가 있다면 무엇인가요?",
+        "manual": false,
+        "required": false
+      },
+      {
+        "id": "romance_13",
+        "label": "그 외 피진정인(피고소인)을 특정할 만한 정보가 있다면 적어주세요.",
+        "manual": false,
+        "required": false
+      },
+      {
+        "id": "romance_14",
+        "label": "첨부한 증거자료 외 추가로 피해 내역을 증명할 수 있는 자료가 있나요?",
+        "manual": true,
+        "required": true
+      },
+      {
+        "id": "romance_15",
+        "label": "범인이 누구인지 확인되고, 죄가 인정되면 형사 처벌을 원하나요?",
+        "manual": true,
+        "required": true
+      },
+      {
+        "id": "romance_16",
+        "label": "피해내용에 대해서 다른 수사관서에 신고하여 조사를 받았거나 수사가 진행중인 사실이 있나요?",
+        "manual": true,
+        "required": true
+      },
+      {
+        "id": "romance_17",
+        "label": "본 신고(진정)에 기재된 범죄사실과 관련된 사건에 대하여 법원에서 민사소송 중에 있나요?",
+        "manual": true,
+        "required": true
+      },
+      {
+        "id": "romance_18",
+        "label": "위 내용이 모두 사실인가요?",
+        "manual": true,
+        "required": true
+      },
+      {
+        "id": "romance_19",
+        "label": "추가로 할 말이나 질문에 없어 기재하지 못한 내용이 있으면 자유롭게 적어 주세요.",
+        "manual": true,
+        "required": false
+      }
+    ]
+  }
+}

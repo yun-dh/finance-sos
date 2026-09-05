@@ -67,8 +67,8 @@ test('신고 초안 화면은 추천 경로에만 추천 배지를 표시한다'
 test('신고 초안 화면은 피해구제에 활용할 수 있는 두 경로만 유지 마운트한다', () => {
   assert.match(registrationPanelSource, /경로를 바꿔도 입력한 내용은 유지됩니다/)
   assert.match(registrationPanelSource, /ONLINE_SUBMISSION_ROUTE_IDS/)
-  assert.match(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'ECRM'\}/)
-  assert.match(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'KISA_PRIVACY'\}/)
+  assert.match(registrationPanelSource, /hidden=\{!summaryOpen && activeRoute\?\.route_id !== 'ECRM'\}/)
+  assert.match(registrationPanelSource, /hidden=\{summaryOpen \|\| activeRoute\?\.route_id !== 'KISA_PRIVACY'\}/)
   assert.doesNotMatch(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'KISA_SPAM'\}/)
   assert.doesNotMatch(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'FINANCIAL_PAYMENT_STOP'\}/)
   assert.doesNotMatch(registrationPanelSource, /hidden=\{activeRoute\?\.route_id !== 'VOICE_PHISHING_1394'\}/)

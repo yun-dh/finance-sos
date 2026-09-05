@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import {
   requestBankCandidates,
   requestInstitutionContact,
@@ -1056,6 +1056,7 @@ export default function RouteRegistrationPanel({
   ecrmContent,
   initialEvidenceFiles,
 }: RouteRegistrationPanelProps) {
+  const [summaryOpen, setSummaryOpen] = useState(false)
   const draftByRoute = new Map(drafts.map(draft => [draft.route_id, draft]))
   const submissionRoutes = routing.routes.filter(
     route => ONLINE_SUBMISSION_ROUTE_IDS.has(route.route_id) && draftByRoute.has(route.route_id),
@@ -1083,7 +1084,7 @@ export default function RouteRegistrationPanel({
         <div role="tablist" aria-label="온라인 신고 경로 선택" className={styles.routeTabs}>
           {submissionRoutes.map(route => {
             const selected = selectedRouteIds.has(route.route_id)
-            const active = activeRoute?.route_id === route.route_id
+            const active = !summaryOpen && activeRoute?.route_id === route.route_id
             return (
               <button
                 key={route.route_id}
@@ -1091,7 +1092,7 @@ export default function RouteRegistrationPanel({
                 role="tab"
                 aria-selected={active}
                 aria-pressed={selected}
-                onClick={() => onSelectRoute(route.route_id)}
+                onClick={() => { setSummaryOpen(false); onSelectRoute(route.route_id) }}
                 className={`${styles.routeTab} ${active ? styles.routeTabCurrent : selected ? styles.routeTabRetained : ''}`}
               >
                 {route.label}
@@ -1099,17 +1100,31 @@ export default function RouteRegistrationPanel({
               </button>
             )
           })}
+          <button type="button" role="tab" aria-selected={summaryOpen}
+            className={`${styles.routeTab} ${summaryOpen ? styles.routeTabCurrent : ''}`}
+            onClick={() => setSummaryOpen(true)}>상황 요약 정리</button>
         </div>
         <p className={styles.routeSummaryNote}>현재 보고 있는 경로를 다시 누르면 선택을 해제할 수 있습니다. 선택을 유지한 다른 경로는 연한 파랑색으로 표시됩니다. 경로를 바꿔도 입력한 내용은 유지됩니다.</p>
       </div>
 
-      <div hidden={activeRoute?.route_id !== 'ECRM'}>
-        {ecrmRoute ? ecrmContent : null}
+      {!summaryOpen && activeRoute?.route_id === 'KISA_PRIVACY' && kisaPrivacyRoute ? (
+        <section className={styles.kisaIntroCard} aria-labelledby="kisa-intro-title">
+          <p className={styles.kisaIntroEyebrow}>피해 등록 준비</p>
+          <h2 id="kisa-intro-title">KISA 신고서를 작성해드려요</h2>
+          <p>질문과 첨부자료에서 확인된 내용을 바탕으로 공식 신고서에 넣을 내용을 정리합니다. 내용을 확인·수정한 뒤 KISA 공식 화면에서 직접 제출하세요.</p>
+        </section>
+      ) : null}
+
+      <div hidden={!summaryOpen && activeRoute?.route_id !== 'ECRM'}>
+        {isValidElement(ecrmContent) ? cloneElement(ecrmContent as ReactElement<{mode: 'summary' | 'ecrm'; active: boolean}>, {
+          mode: summaryOpen ? 'summary' : 'ecrm',
+          active: summaryOpen || activeRoute?.route_id === 'ECRM',
+        }) : ecrmContent}
       </div>
-      <div hidden={activeRoute?.route_id !== 'KISA_PRIVACY'}>
+      <div hidden={summaryOpen || activeRoute?.route_id !== 'KISA_PRIVACY'}>
         {kisaPrivacyRoute ? <KisaPrivacyForm route={kisaPrivacyRoute} draft={draftByRoute.get(kisaPrivacyRoute.route_id)} analysis={analysis} /> : null}
       </div>
-      <div hidden={Boolean(activeRoute)}>
+      <div hidden={summaryOpen || Boolean(activeRoute)}>
         {!activeRoute && <div className={styles.warningText}>위에서 준비할 신고·상담 경로를 선택해주세요.</div>}
       </div>
     </section>
