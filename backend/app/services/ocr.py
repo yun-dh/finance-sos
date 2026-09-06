@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+from threading import Lock
 from collections.abc import Mapping
 from io import BytesIO
 from pathlib import Path
@@ -155,6 +156,15 @@ class OCRService:
     def __init__(self, pipeline: Any | None = None, pipeline_factory: Callable[[], Any] | None = None) -> None:
         self._pipeline = pipeline
         self._pipeline_factory = pipeline_factory or _create_local_pipeline
+        self._pipeline_lock = Lock()
+
+    def prepare(self) -> None:
+        """Load the OCR model ahead of the first upload request."""
+        if self._pipeline is not None:
+            return
+        with self._pipeline_lock:
+            if self._pipeline is None:
+                self._pipeline = self._pipeline_factory()
 
     def extract_text(self, image_bytes: bytes) -> str:
         try:
@@ -165,7 +175,10 @@ class OCRService:
             raise InvalidImageError("읽을 수 없는 이미지입니다.") from exc
 
         try:
-            pipeline = self._pipeline or self._pipeline_factory()
+            self.prepare()
+            pipeline = self._pipeline
+            if pipeline is None:
+                raise OCRUnavailableError("로컬 OCR 모델을 준비하지 못했어요.")
         except OCRUnavailableError:
             raise
         except Exception as exc:

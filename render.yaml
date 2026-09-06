@@ -16,3 +16,7 @@ services:
         sync: false
       - key: CORS_ALLOW_ORIGINS
         sync: false
+      - key: OCR_PRELOAD_ON_STARTUP
+        value: "true"
+      - key: PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK
+        value: "True"

@@ -1,6 +1,8 @@
 import io
 import json
 import os
+import asyncio
+from contextlib import asynccontextmanager
 from functools import partial
 
 from fastapi import FastAPI, Response
@@ -81,6 +83,21 @@ ocr_service = OCRService()
 ocr_refiner = LunaOCRRefiner()
 report_draft_generator = LunaReportDraftGenerator()
 ecrm_crime_type_classifier = LunaEcrmCrimeTypeClassifier()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    preload_task = None
+    if os.getenv("OCR_PRELOAD_ON_STARTUP", "").strip().lower() in {"1", "true", "yes"}:
+        preload_task = asyncio.create_task(run_in_threadpool(ocr_service.prepare))
+    try:
+        yield
+    finally:
+        if preload_task is not None:
+            await preload_task
+
+
+app.router.lifespan_context = lifespan
 
 
 @app.get("/health")
