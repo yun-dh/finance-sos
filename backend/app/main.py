@@ -88,7 +88,10 @@ ecrm_crime_type_classifier = LunaEcrmCrimeTypeClassifier()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     preload_task = None
-    if os.getenv("OCR_PRELOAD_ON_STARTUP", "").strip().lower() in {"1", "true", "yes"}:
+    if (
+        os.getenv("OCR_PROVIDER", "local").strip().lower() != "openai"
+        and os.getenv("OCR_PRELOAD_ON_STARTUP", "").strip().lower() in {"1", "true", "yes"}
+    ):
         preload_task = asyncio.create_task(run_in_threadpool(ocr_service.prepare))
     try:
         yield

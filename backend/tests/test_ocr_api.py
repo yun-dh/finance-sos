@@ -70,6 +70,19 @@ def test_ocr_service_prepare_loads_pipeline_before_first_image(monkeypatch) -> N
     assert calls == ["created"]
 
 
+def test_ocr_service_can_use_openai_vision_without_loading_local_model(monkeypatch) -> None:
+    monkeypatch.setenv("OCR_PROVIDER", "openai")
+    calls: list[str] = []
+
+    service = OCRService(
+        pipeline_factory=lambda: calls.append("local") or object(),
+        vision_extractor=lambda image_bytes, mime_type: f"vision:{len(image_bytes)}:{mime_type}",
+    )
+
+    assert service.extract_text(png_bytes()) == f"vision:{len(png_bytes())}:image/png"
+    assert calls == []
+
+
 class FakeOCRService:
     def __init__(self, text: str) -> None:
         self.text = text

@@ -3,13 +3,34 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import base64
 from threading import Lock
 from collections.abc import Mapping
 from io import BytesIO
 from pathlib import Path
 from typing import Any, Callable
 
+import httpx
+
 from PIL import Image, UnidentifiedImageError
+
+OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
+
+
+def _response_output_text(payload: Any) -> str:
+    if not isinstance(payload, dict):
+        return ""
+    direct = payload.get("output_text")
+    if isinstance(direct, str) and direct.strip():
+        return direct
+    texts: list[str] = []
+    for item in payload.get("output", []):
+        if not isinstance(item, dict) or item.get("type") != "message":
+            continue
+        for block in item.get("content", []):
+            if isinstance(block, dict) and block.get("type") == "output_text" and isinstance(block.get("text"), str):
+                texts.append(block["text"])
+    return "\n".join(texts)
 
 
 class OCRUnavailableError(RuntimeError):
@@ -153,9 +174,15 @@ def _create_local_pipeline() -> Any:
 
 
 class OCRService:
-    def __init__(self, pipeline: Any | None = None, pipeline_factory: Callable[[], Any] | None = None) -> None:
+    def __init__(
+        self,
+        pipeline: Any | None = None,
+        pipeline_factory: Callable[[], Any] | None = None,
+        vision_extractor: Callable[[bytes, str], str] | None = None,
+    ) -> None:
         self._pipeline = pipeline
         self._pipeline_factory = pipeline_factory or _create_local_pipeline
+        self._vision_extractor = vision_extractor or _extract_with_openai_vision
         self._pipeline_lock = Lock()
 
     def prepare(self) -> None:
@@ -171,8 +198,12 @@ class OCRService:
             with Image.open(BytesIO(image_bytes)) as image:
                 image.load()
                 rgb_image = image.convert("RGB")
+                mime_type = Image.MIME.get(image.format or "", "image/png")
         except (UnidentifiedImageError, OSError) as exc:
             raise InvalidImageError("읽을 수 없는 이미지입니다.") from exc
+
+        if os.getenv("OCR_PROVIDER", "local").strip().lower() == "openai":
+            return self._vision_extractor(image_bytes, mime_type)
 
         try:
             self.prepare()
@@ -194,3 +225,41 @@ class OCRService:
 
         results = pipeline.predict(numpy.asarray(rgb_image))
         return "\n".join(_texts_from_pipeline_result(results))
+
+
+def _extract_with_openai_vision(image_bytes: bytes, mime_type: str) -> str:
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise OCRUnavailableError("OpenAI OCR를 사용하려면 OPENAI_API_KEY가 필요해요.")
+
+    image_data = base64.b64encode(image_bytes).decode("ascii")
+    payload = {
+        "model": os.getenv("OPENAI_OCR_MODEL", "gpt-5.6-luna"),
+        "input": [{
+            "role": "user",
+            "content": [
+                {
+                    "type": "input_text",
+                    "text": (
+                        "이미지에서 신고·상담에 필요한 사실만 정확히 추출하세요. "
+                        "전화번호, 계좌번호, 금액, 날짜, URL, 상대방 이름·아이디, "
+                        "거래·연락 내용처럼 의미 있는 정보만 원문 그대로 줄바꿈해 반환하세요. "
+                        "휴대폰 메뉴, 상태 표시줄, 내비게이션, 장식 문구는 제외하세요. "
+                        "추측하거나 요약하지 말고, 읽을 수 없는 값은 만들지 마세요."
+                    ),
+                },
+                {"type": "input_image", "image_url": f"data:{mime_type};base64,{image_data}", "detail": "high"},
+            ],
+        }],
+    }
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    try:
+        with httpx.Client() as client:
+            response = client.post(OPENAI_RESPONSES_URL, headers=headers, json=payload, timeout=60.0)
+        response.raise_for_status()
+        text = _response_output_text(response.json()).strip()
+    except (httpx.HTTPError, ValueError, TypeError) as exc:
+        raise OCRUnavailableError("OpenAI OCR를 실행하지 못했어요.") from exc
+    if not text:
+        raise OCRUnavailableError("OpenAI OCR 결과가 비어 있어요.")
+    return text
