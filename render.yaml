@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: finance-sos-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: NAVER_API_HUB_CLIENT_ID
+        sync: false
+      - key: NAVER_API_HUB_CLIENT_SECRET
+        sync: false
+      - key: WEB_RISK_API_KEY
+        sync: false
+      - key: CORS_ALLOW_ORIGINS
+        sync: false

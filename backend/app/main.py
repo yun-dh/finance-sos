@@ -1,5 +1,6 @@
 import io
 import json
+import os
 from functools import partial
 
 from fastapi import FastAPI, Response
@@ -65,6 +66,7 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:3002",
         "http://127.0.0.1:3002",
+        *[origin.strip() for origin in os.getenv("CORS_ALLOW_ORIGINS", "").split(",") if origin.strip()],
     ],
     allow_credentials=True,
     allow_methods=["*"],
