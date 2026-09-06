@@ -1,3 +1,5 @@
+import type { OCRStructuredReview } from './ocr-review-view';
+
 export type SituationType = "suspicious" | "victimized";
 
 export interface GuidanceSource {
@@ -428,6 +430,8 @@ export async function requestReportDraft(input: {
   answers: Record<string, AnalysisAnswer>;
   answerNotes?: Record<string, string>;
   additionalInfo?: Record<string, string>;
+  analysisSummary?: string;
+  recommendedActions?: string[];
   facts: ReportDraftFacts;
 }): Promise<GeneratedReportDraft | null> {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -441,6 +445,8 @@ export async function requestReportDraft(input: {
         answers: input.answers,
         answer_notes: input.answerNotes ?? {},
         additional_info: input.additionalInfo ?? {},
+        analysis_summary: input.analysisSummary ?? "",
+        recommended_actions: input.recommendedActions ?? [],
         facts: input.facts,
       }),
     });
@@ -554,6 +560,7 @@ async function fetchWithAttachments(
 export interface OCRReviewResponse {
   combined_text: string;
   review_text: string;
+  structured_review?: OCRStructuredReview | null;
   refinement_status: string;
   refinement_message: string;
 }

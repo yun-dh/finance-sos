@@ -286,10 +286,31 @@ class InstitutionContactRequest(BaseModel):
     organization: str = Field(min_length=1, max_length=80)
 
 
+class OCRReviewFact(BaseModel):
+    kind: Literal["phone", "account", "url", "email", "amount", "date", "other"]
+    label: str
+    value: str
+    needs_review: bool = False
+
+
+class OCRReviewSection(BaseModel):
+    title: str
+    text: str
+
+
+class OCRStructuredReview(BaseModel):
+    summary: str = ""
+    facts: list[OCRReviewFact] = Field(default_factory=list)
+    sections: list[OCRReviewSection] = Field(default_factory=list)
+    needs_review: list[str] = Field(default_factory=list)
+    discarded_count: int = Field(default=0, ge=0)
+
+
 class OCRResponse(BaseModel):
     documents: list[OCRDocument]
     combined_text: str
     review_text: str = ""
+    structured_review: OCRStructuredReview | None = None
     refinement_status: str = "not_requested"
     refinement_message: str = ""
     transfer_candidates: list[TransferCandidate] = Field(default_factory=list)
@@ -437,6 +458,8 @@ class DamageReportDraftRequest(BaseModel):
     answers: dict[str, AnswerValue] = Field(default_factory=dict)
     answer_notes: dict[str, str] = Field(default_factory=dict)
     additional_info: dict[str, str] = Field(default_factory=dict)
+    analysis_summary: str = Field(default="", max_length=1200)
+    recommended_actions: list[str] = Field(default_factory=list, max_length=10)
     facts: DamageReportFacts = Field(default_factory=DamageReportFacts)
 
 

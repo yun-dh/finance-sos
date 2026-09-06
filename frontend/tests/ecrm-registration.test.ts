@@ -73,6 +73,14 @@ test('인적사항 안내에 신고자와 상대방 정보를 구분해 안내�
 
 test('피해 진술은 바로 수정하고 복사하거나 Word로 저장한다', () => {
   assert.match(panelSource, /상황 요약 정리/)
+  assert.match(panelSource, /신고·상담에 쓸 사실을 정리하세요/)
+  assert.match(panelSource, /피해·노출 내용/)
+  assert.match(panelSource, /발생·진행 경위/)
+  assert.match(panelSource, /현재 상황·필요한 조치/)
+  assert.match(panelSource, /신고·상담용 요약 미리보기/)
+  assert.match(panelSource, /수정한 내용으로 요약 다시 만들기/)
+  assert.doesNotMatch(panelSource, /확인된 정보로 다시 작성/)
+  assert.doesNotMatch(panelSource, /육하원칙에 맞춘 내용을 확인하고 수정하세요/)
   assert.match(panelSource, /value={editableDraft}/)
   assert.match(panelSource, /초안 복사/)
   assert.match(panelSource, /Word로 저장/)
@@ -82,12 +90,13 @@ test('피해 진술은 바로 수정하고 복사하거나 Word로 저장한다'
   assert.doesNotMatch(panelSource, /createEcrmDraftImages/)
 })
 
-test('ECRM 내용입력은 실제 공식 화면에서 직접 작성하도록 연결한다', () => {
-  assert.match(panelSource, /준비한 내용을 ECRM에 입력하세요/)
-  assert.match(panelSource, /선택한 범죄유형에 따라 실제 질문과 필수 항목이 달라집니다/)
+test('ECRM 내용입력은 유형별 핵심 질문과 준비물을 제공한다', () => {
+  assert.match(panelSource, /실제 ECRM 질문 전체가 아니라/)
+  assert.match(panelSource, /이 유형에서 확인할 핵심 질문/)
+  assert.match(panelSource, /이 유형에서 꼭 준비할 자료/)
   assert.match(panelSource, /경찰청 ECRM 신고 화면 열기/)
-  assert.match(panelSource, /4\. 경찰청 공식 사이트에서 신고/)
-  assert.doesNotMatch(panelSource, /4\. 내용입력/)
+  assert.match(panelSource, /crimeTypeRecommendation\.detail_type \? '5\.' : '4\.'/)
+  assert.match(panelSource, /4\. 내용 입력/)
   assert.doesNotMatch(panelSource, /requestEcrmAnswers/)
 })
 

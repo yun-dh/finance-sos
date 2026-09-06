@@ -118,9 +118,9 @@ ANSWER_FACTS: dict[str, dict[str, tuple[str, tuple[str, ...]]]] = {
     },
 }
 
-# The model only chooses fact IDs.  These labels are used when the selected
-# facts are rendered into the editable Korean fields so the result stays a
-# compact, checkable outline instead of a string of repetitive prose.
+# The model only chooses fact IDs.  The selected facts are rendered into
+# natural Korean sentences so the editable fields read like a person's
+# account rather than a concatenation of answer labels.
 ANSWER_DRAFT_LABELS = {
     "financial_loss": "유형",
     "exposed_info": "전달·노출 정보",
@@ -225,11 +225,76 @@ def _answer_values(request: DamageReportDraftRequest, key: str) -> list[str]:
 
 
 def _answer_draft_output(key: str, value: str, fallback: str) -> str:
-    label = ANSWER_DRAFT_LABELS.get(key)
-    value_text = ANSWER_DRAFT_VALUES.get(key, {}).get(value)
-    if not label or not value_text:
-        return fallback
-    return f"{label}: {value_text}"
+    natural_sentences = {
+        "financial_loss": {
+            "none": "현재까지 금전 피해는 확인되지 않았습니다.",
+            "transfer": "계좌이체 또는 송금이 이루어졌습니다.",
+            "payment": "카드·간편결제 또는 소액결제가 이루어졌습니다.",
+            "cash_or_asset": "현금·상품권 또는 가상자산을 전달했습니다.",
+        },
+        "exposed_info": {
+            "contact_basic": "이름·연락처·주소를 전달했습니다.",
+            "identity_document": "신분증·운전면허증 또는 여권 사진을 전달했습니다.",
+            "card_details": "카드번호 또는 CVC 정보를 전달했습니다.",
+            "account_number": "계좌번호를 전달했습니다.",
+            "credentials": "비밀번호 또는 금융앱 로그인 정보를 전달했습니다.",
+            "verification_code": "인증번호·OTP 또는 보안카드 정보를 전달했습니다.",
+            "none": "상대방에게 개인정보를 전달하지 않았습니다.",
+        },
+        "requested_action": {
+            "transfer_or_withdrawal": "상대방은 송금·계좌이체 또는 현금 인출을 요구했습니다.",
+            "loan_repayment": "상대방은 대출금 상환을 요구했습니다.",
+            "upfront_fee": "상대방은 공탁금·보증금·수수료 또는 선입금을 요구했습니다.",
+            "info_or_code": "상대방은 개인정보 또는 인증번호 입력을 요구했습니다.",
+            "app_or_remote": "상대방은 앱 설치·삭제 또는 원격제어를 요구했습니다.",
+            "secrecy_or_isolation": "상대방은 통화를 유지하거나 주변에 알리지 말라고 요구했습니다.",
+            "none": "상대방의 특별한 요구는 확인되지 않았습니다.",
+        },
+        "transaction_timing": {
+            "today": "금전 피해는 오늘 또는 24시간 이내에 발생했습니다.",
+            "within_week": "금전 피해는 일주일 이내에 발생했습니다.",
+            "earlier": "금전 피해는 일주일보다 이전에 발생했습니다.",
+            "multiple": "금전 피해가 여러 차례 발생했습니다.",
+        },
+        "additional_demand": {
+            "yes": "상대방의 추가 연락·송금 또는 행동 요구가 있었습니다.",
+            "no": "상대방의 추가 요구는 확인되지 않았습니다.",
+        },
+        "digital_action": {
+            "link_clicked": "상대방이 보낸 링크를 눌렀습니다.",
+            "qr_scanned": "상대방이 안내한 QR코드를 스캔했습니다.",
+            "attachment_opened": "상대방이 보낸 첨부파일을 열었습니다.",
+            "app_downloaded": "상대방이 안내한 앱을 내려받았습니다.",
+            "none": "링크·QR코드·첨부파일과 관련한 행동은 하지 않았습니다.",
+        },
+        "app_action": {
+            "installed": "상대방이 안내한 앱을 설치했습니다.",
+            "permission_allowed": "설치한 앱에 접근 권한을 허용했습니다.",
+            "remote_control": "원격제어 또는 화면공유를 허용했습니다.",
+            "security_app_deleted": "기존 금융·보안 앱을 삭제했습니다.",
+            "not_installed": "상대방이 안내한 앱은 설치하지 않았습니다.",
+        },
+        "trade_status": {
+            "payment_sent": "거래 대금을 보냈습니다.",
+            "seller_off_platform": "상대방은 거래 플랫폼 밖의 결제를 요구했습니다.",
+            "delivery_missing": "거래한 상품을 받지 못했습니다.",
+            "seller_disappeared": "상대방과 연락이 끊겼습니다.",
+            "no_payment": "아직 거래 대금을 보내지 않았습니다.",
+        },
+    }
+    return natural_sentences.get(key, {}).get(value, fallback)
+
+
+def _user_note_output(value: str) -> str:
+    """Keep free-form facts, but prevent short OCR-like fragments from standing alone."""
+    normalized = re.sub(r"\s+", " ", value).strip()
+    normalized = normalized.replace("카드발급", "카드 발급")
+    normalized = normalized.rstrip(".?!")
+    if not normalized:
+        return ""
+    if len(normalized) <= 30 and not re.search(r"(다|요|음|함|됨|있|없)[.!?]?$", normalized):
+        return f"사용자는 {normalized}과 관련된 내용을 설명했습니다."
+    return f"사용자는 다음과 같이 설명했습니다. {normalized}"
 
 
 def build_fact_atoms(request: DamageReportDraftRequest) -> list[FactAtom]:
@@ -267,24 +332,46 @@ def build_fact_atoms(request: DamageReportDraftRequest) -> list[FactAtom]:
 
     for key, value in request.answer_notes.items():
         if isinstance(value, str) and value.strip():
-            add(f"사용자 설명({key}): {value}", value, ("incident_narrative", "damage_details"))
+            add(
+                f"사용자 설명({key}): {value}",
+                _user_note_output(value),
+                ("incident_narrative", "damage_details"),
+            )
 
     description = request.additional_info.get("description", "").strip()
     if description:
-        add(f"사용자가 추가로 설명한 내용: {description}", description, ("incident_narrative", "damage_details"))
+        add(
+            f"사용자가 추가로 설명한 내용: {description}",
+            _user_note_output(description),
+            ("incident_narrative", "damage_details"),
+        )
+
+    if request.analysis_summary.strip():
+        add(
+            f"분석 결과에서 확인한 현재 상황 요약: {request.analysis_summary}",
+            f"현재 상황 요약: {request.analysis_summary}",
+            ("current_situation",),
+        )
+    for action in request.recommended_actions[:6]:
+        if isinstance(action, str) and action.strip():
+            add(
+                f"분석 결과에서 제안한 필요한 조치: {action}",
+                f"필요한 조치: {action}",
+                ("current_situation",),
+            )
 
     facts = request.facts
     displayed_datetime = _display_datetime(facts.occurred_at)
     direct_atoms = (
-        (facts.amount, "선택한 이체 내역에서 피해금액 <피해금액>을 확인했습니다.", f"피해 금액: {facts.amount}", ("damage_details", "incident_narrative")),
-        (facts.occurred_at, "선택한 이체 내역에서 피해 일시 <피해일시>를 확인했습니다.", f"피해 일시: {displayed_datetime}", ("incident_narrative",)),
-        (facts.service_or_place, "거래 또는 연락이 이루어진 곳은 <서비스>입니다.", f"거래·연락 경로: {facts.service_or_place}", ("incident_narrative",)),
-        (facts.counterparty_identity, "상대방으로 확인한 이름·닉네임·아이디는 <상대방>입니다.", f"상대방 이름·닉네임·아이디: {facts.counterparty_identity}", ("incident_narrative",)),
-        (facts.bank, "선택한 이체 내역의 은행명은 <은행명>입니다.", f"은행명: {facts.bank}", ("incident_narrative",)),
-        (facts.account, "선택한 이체 내역의 상대방 계좌번호는 <계좌번호>입니다.", f"상대방 계좌번호: {facts.account}", ("incident_narrative",)),
-        (facts.damage_details, "사용자가 작성한 구체적인 피해 내역: <사용자작성피해내역>", f"손실 내용: {facts.damage_details}", ("damage_details",)),
-        (facts.incident_narrative, "사용자가 작성한 사건 경위: <사용자작성사건경위>", f"피해 발생·진행 경위: {facts.incident_narrative}", ("incident_narrative",)),
-        (facts.current_situation, "사용자가 작성한 현재 상황: <사용자작성현재상황>", f"현재 상황: {facts.current_situation}", ("current_situation",)),
+        (facts.amount, "선택한 이체 내역에서 피해금액 <피해금액>을 확인했습니다.", f"피해 금액은 {facts.amount}입니다.", ("damage_details", "incident_narrative")),
+        (facts.occurred_at, "선택한 이체 내역에서 피해 일시 <피해일시>를 확인했습니다.", f"피해가 발생한 일시는 {displayed_datetime}입니다.", ("incident_narrative",)),
+        (facts.service_or_place, "거래 또는 연락이 이루어진 곳은 <서비스>입니다.", f"연락 또는 거래는 {facts.service_or_place}에서 이루어졌습니다.", ("incident_narrative",)),
+        (facts.counterparty_identity, "상대방으로 확인한 이름·닉네임·아이디는 <상대방>입니다.", f"상대방의 이름·닉네임·아이디는 {facts.counterparty_identity}입니다.", ("incident_narrative",)),
+        (facts.bank, "선택한 이체 내역의 은행명은 <은행명>입니다.", f"관련 은행은 {facts.bank}입니다.", ("incident_narrative",)),
+        (facts.account, "선택한 이체 내역의 상대방 계좌번호는 <계좌번호>입니다.", f"상대방 계좌번호는 {facts.account}입니다.", ("incident_narrative",)),
+        (facts.damage_details, "사용자가 작성한 구체적인 피해 내역: <사용자작성피해내역>", f"구체적인 피해 내용은 다음과 같습니다. {facts.damage_details}", ("damage_details",)),
+        (facts.incident_narrative, "사용자가 작성한 사건 경위: <사용자작성사건경위>", f"사건은 다음과 같은 경위로 발생했습니다. {facts.incident_narrative}", ("incident_narrative",)),
+        (facts.current_situation, "사용자가 작성한 현재 상황: <사용자작성현재상황>", f"현재 상황과 필요한 조치는 다음과 같습니다. {facts.current_situation}", ("current_situation",)),
     )
     for value, prompt_text, output_text, sections in direct_atoms:
         if value.strip():
@@ -318,17 +405,14 @@ def _validated_selection(raw: object, atoms: list[FactAtom]) -> dict[str, list[s
             atom = allowed.get(str(raw_id))
             if atom and section in atom.sections and atom.id not in valid_ids:
                 valid_ids.append(atom.id)
-        selected[section] = [
-            *valid_ids,
-            *(atom_id for atom_id in fallback[section] if atom_id not in valid_ids),
-        ][:12]
+        selected[section] = valid_ids[:12] if valid_ids else fallback[section]
     return selected
 
 
 def _render_sections(selection: dict[str, list[str]], atoms: list[FactAtom]) -> DamageReportDraftSections:
     by_id = {atom.id: atom for atom in atoms}
     rendered = {
-        section: "\n".join(
+        section: ("\n\n" if section == "current_situation" else " ").join(
             dict.fromkeys(
                 by_id[atom_id].output_text
                 for atom_id in selection.get(section, [])
@@ -370,7 +454,7 @@ class LunaReportDraftGenerator:
         return DamageReportDraftResponse(
             sections=_render_sections(selection, atoms),
             generation_mode="ai",
-            notice="AI가 확인된 사실 항목만 골라 개괄식으로 정리했습니다. 원본과 대조한 뒤 수정해주세요.",
+            notice="AI가 확인된 사실만 골라 자연스러운 문장으로 정리했습니다. 원본과 대조한 뒤 수정해주세요.",
         )
 
     def _post(self, api_key: str, atoms: list[FactAtom]) -> httpx.Response:
@@ -384,11 +468,15 @@ class LunaReportDraftGenerator:
                 {
                     "role": "system",
                     "content": (
-                        "You organize fact-bound Korean ECRM report material. Return JSON only with a sections object "
-                        "containing damage_details, incident_narrative, and current_situation arrays. "
-                        "Each array may contain only supplied fact IDs whose allowed_sections includes that section. "
-                        "Order useful facts naturally, remove redundancy, and never write prose, values, or new IDs."
-                    ),
+                    "You organize fact-bound Korean ECRM report material. Return JSON only with a sections object "
+                    "containing damage_details, incident_narrative, and current_situation arrays. "
+                    "Each array may contain only supplied fact IDs whose allowed_sections includes that section. "
+                    "The damage_details section is 피해·노출 내용, incident_narrative is 발생·진행 경위, "
+                    "and current_situation is 현재 상황·필요한 조치. "
+                    "Order useful facts naturally, remove redundancy, and never write prose, values, or new IDs. "
+                    "사실을 추론하지 말 것: 사용자가 명시하지 않은 송금·노출·피해·연락두절·조치를 추가하지 않는다. "
+                    "답변이 없거나 불확실한 내용은 해당 섹션에서 제외하고, 확인된 사실만 선택한다."
+                ),
                 },
                 {"role": "user", "content": json.dumps(fact_payload, ensure_ascii=False)},
             ],

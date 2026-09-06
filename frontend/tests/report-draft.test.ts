@@ -18,6 +18,11 @@ test('이체 OCR 결과는 사용자가 후보를 선택한 뒤에만 폼에 반
   assert.doesNotMatch(panelSource, /신고 이유/)
 })
 
+test('초안 생성에는 OCR 원문 전체를 설명으로 다시 넣지 않는다', () => {
+  assert.doesNotMatch(panelSource, /description: \[additionalInfo\.description, analysis\?\.display_ocr_text/)
+  assert.match(panelSource, /description: additionalInfo\.description/)
+})
+
 test('미확인 업체명은 네이버 검색 상태와 함께 검토 후보로 남긴다', () => {
   assert.match(panelSource, /counterparty_kind === 'unverified_business'/)
   assert.match(panelSource, /counterparty_kind === 'known_business'/)

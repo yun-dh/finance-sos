@@ -63,8 +63,12 @@ def test_openai_receives_placeholders_instead_of_sensitive_values(monkeypatch) -
     assert "김철수" not in serialized_request
     assert "<피해금액>" in serialized_request
     assert "<계좌번호>" in serialized_request
+    assert "피해·노출 내용" in serialized_request
+    assert "발생·진행 경위" in serialized_request
+    assert "현재 상황·필요한 조치" in serialized_request
+    assert "사실을 추론하지 말 것" in serialized_request
     assert "500,000원" in result.sections.damage_details
-    assert "110-123-456789" in result.sections.incident_narrative
+    assert "110-123-456789" not in result.sections.incident_narrative
 
 
 def test_invalid_model_ids_cannot_create_new_report_facts(monkeypatch) -> None:
@@ -82,7 +86,7 @@ def test_invalid_model_ids_cannot_create_new_report_facts(monkeypatch) -> None:
 
     result = service.generate(request)
 
-    assert "유형: 계좌이체 및 송금" in result.sections.damage_details
+    assert "계좌이체 또는 송금이 이루어졌습니다." in result.sections.damage_details
     assert "INVENTED" not in json.dumps(result.model_dump(), ensure_ascii=False)
 
 
@@ -124,7 +128,63 @@ def test_report_draft_renders_selected_facts_as_compact_outline(monkeypatch) -> 
 
     result = LunaReportDraftGenerator().generate(request)
 
-    assert "유형: 계좌이체 및 송금" in result.sections.damage_details
-    assert "전달·노출 정보: 이름·연락처·주소 전달" in result.sections.damage_details
-    assert "피해 금액: 140,000원" in result.sections.damage_details
+    assert "계좌이체 또는 송금이 이루어졌습니다." in result.sections.damage_details
+    assert "이름·연락처·주소를 전달했습니다." in result.sections.damage_details
+    assert "피해 금액은 140,000원입니다." in result.sections.damage_details
     assert "신고 이유" not in result.model_dump_json(ensure_ascii=False)
+
+
+def test_report_draft_turns_status_labels_into_natural_korean_sentences(monkeypatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    result = LunaReportDraftGenerator().generate(DamageReportDraftRequest(
+        answers={
+            "financial_loss": "none",
+            "exposed_info": "contact_basic",
+        },
+    ))
+
+    assert "금전 피해 유형은 금전 피해 없음입니다" not in result.sections.damage_details
+    assert "현재까지 금전 피해는 확인되지 않았습니다." in result.sections.damage_details
+    assert "이름·연락처·주소를 전달했습니다." in result.sections.damage_details
+
+
+def test_short_free_form_note_is_rendered_as_a_sentence(monkeypatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    result = LunaReportDraftGenerator().generate(DamageReportDraftRequest(
+        additional_info={"description": "카드발급."},
+    ))
+
+    assert "사용자는 카드 발급과 관련된 내용을 설명했습니다." in result.sections.damage_details
+    assert "카드발급." not in result.sections.damage_details
+
+
+def test_current_situation_separates_summary_from_recommended_actions(monkeypatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    result = LunaReportDraftGenerator().generate(DamageReportDraftRequest(
+        analysis_summary="사용자는 전화로 연락을 받았습니다.",
+        recommended_actions=["상대방이 아닌 공식 대표번호로 직접 확인하세요."],
+    ))
+
+    assert "현재 상황 요약: 사용자는 전화로 연락을 받았습니다.\n\n필요한 조치:" in result.sections.current_situation
+
+
+def test_ai_selection_does_not_append_unselected_fallback_facts(monkeypatch) -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={
+            "output": [{
+                "type": "message",
+                "content": [{
+                    "type": "output_text",
+                    "text": '{"sections":{"damage_details":["F1"],"incident_narrative":[],"current_situation":[]}}',
+                }],
+            }],
+        })
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    result = LunaReportDraftGenerator(client=httpx.Client(transport=httpx.MockTransport(handler))).generate(
+        DamageReportDraftRequest(
+            answers={"financial_loss": "none", "exposed_info": "contact_basic"},
+        )
+    )
+
+    assert result.sections.damage_details == "현재까지 금전 피해는 확인되지 않았습니다."

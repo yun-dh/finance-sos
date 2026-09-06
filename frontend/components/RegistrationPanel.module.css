@@ -549,6 +549,34 @@
   line-height: 1.7;
 }
 
+.previewTitle {
+  margin: 0;
+  color: #334155;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.previewHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 28px 0 12px;
+  padding: 16px 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.previewHeader .helperText {
+  margin: 5px 0 0;
+}
+
+.previewHeader .secondaryButton {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .draftTextarea:focus {
   border-color: #1b4fd8;
   outline: 3px solid rgba(27, 79, 216, 0.14);
@@ -595,6 +623,83 @@
   color: #334155;
   font-size: 14px;
   line-height: 1.6;
+}
+
+.ecrmQuestionList {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.ecrmQuestionItem {
+  display: grid;
+  gap: 7px;
+}
+
+.ecrmQuestionItem > span {
+  color: #334155;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.ecrmQuestionItem em {
+  margin-left: 6px;
+  color: #b45309;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.ecrmQuestionItem textarea {
+  width: 100%;
+  min-height: 78px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  color: #1e293b;
+  font: inherit;
+  line-height: 1.55;
+}
+
+.ecrmQuestionItem textarea:focus {
+  border-color: #1b4fd8;
+  outline: 3px solid rgba(27, 79, 216, 0.14);
+}
+
+.ecrmGuide {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.ecrmGuideQuestions,
+.ecrmGuideColumns > div {
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.ecrmGuide h4 {
+  margin: 0 0 8px;
+  color: #1e293b;
+  font-size: 15px;
+}
+
+.ecrmGuide ul {
+  margin: 0;
+  padding-left: 20px;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.ecrmGuideColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .uploadRules ul {
@@ -1100,11 +1205,13 @@
   cursor: pointer;
 }
 
-.preview pre {
-  max-height: 360px;
+.previewEditor {
+  width: 100%;
+  min-height: 360px;
   margin: 6px 0 15px;
   padding: 15px;
-  overflow: auto;
+  resize: vertical;
+  overflow: hidden;
   color: #334155;
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -1114,6 +1221,7 @@
   line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 
 .draftNotice {
@@ -1180,6 +1288,15 @@
   .sectionHeading .secondaryButton,
   .preview .primaryButton,
   .preview .secondaryButton {
+    width: 100%;
+  }
+
+  .previewHeader {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .previewHeader .secondaryButton {
     width: 100%;
   }
 

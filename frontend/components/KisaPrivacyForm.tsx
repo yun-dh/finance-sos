@@ -132,7 +132,11 @@ export default function KisaPrivacyForm({ route, draft, analysis }: { route: Rou
       situation: 'victimized',
       channels: [],
       answers: {},
-      additionalInfo: { description: analysis?.display_ocr_text || analysis?.ocr_text || '' },
+      // Never send the OCR transcript as a free-form description.  KISA's
+      // official fields should receive only the structured facts below;
+      // otherwise menus, phone UI labels, and unrelated OCR lines leak into
+      // the generated 신고서.
+      additionalInfo: {},
       facts: {
         phone: '', email: '', account: '', bank: '', amount: '',
         occurred_at: factText(analysis?.case_facts?.incident_dates?.[0]),
@@ -201,10 +205,9 @@ export default function KisaPrivacyForm({ route, draft, analysis }: { route: Rou
     }
   }
   return <section ref={formRef} className={styles.specialDraft} aria-labelledby="kisa-official-form-title">
-    <div className={styles.routeDraftHeader}><div><p className={styles.sectionEyebrow}>KISA 공식 신고서</p><h3 id="kisa-official-form-title">KISA 신고서 작성</h3></div></div>
+    <div className={styles.routeDraftHeader}><div className={styles.kisaTitleRow}><h3 id="kisa-official-form-title">KISA 신고서 작성</h3><span className={styles.aiDraftBadge}>AI 초안</span></div></div>
     <p className={styles.specialDraftIntro}>공식 신고서의 항목만 입력합니다. 질문·OCR로 확인된 사실을 AI가 빈칸에 초안으로 채우며, 기존에 입력한 내용은 덮어쓰지 않습니다.</p>
     {aiState === 'loading' && <p className={styles.copyStatus}>질문과 첨부자료를 바탕으로 초안을 준비하고 있어요.</p>}
-    {aiState === 'success' && <p className={styles.copyStatus}>AI 초안을 채웠습니다. 사실과 다른 내용이 없는지 확인해주세요.</p>}
     {aiState === 'error' && <p className={styles.copyStatus}>AI 초안을 불러오지 못했습니다. 빈칸에 직접 입력해주세요.</p>}
     <div className={styles.specialFields}>
       <fieldset className={styles.fieldGroup}><legend>신고인</legend><label className={styles.specialField}><span>신고인 성명</span><input value={state.complainantName} onChange={e => update('complainantName', e.target.value)} /></label><label className={styles.specialField}><span>신고인 전화번호</span><input value={state.complainantPhone} onChange={e => update('complainantPhone', e.target.value)} /></label><label className={styles.specialField}><span>신고인 전자우편</span><input type="email" value={state.complainantEmail} onChange={e => update('complainantEmail', e.target.value)} /></label><label className={styles.checkRow}><span>위임받은 자가 신고</span><input className={styles.checkInput} type="checkbox" checked={state.delegated} onChange={e => update('delegated', e.target.checked)} /></label></fieldset>

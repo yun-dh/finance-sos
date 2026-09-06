@@ -150,7 +150,7 @@ test('KISA 초안은 공식 신고서의 신고인·피신고인·육하원칙 �
 test('KISA Word와 PDF는 동일한 공식 DOCX 원본을 사용한다', () => {
   assert.equal(existsSync(new URL('../public/forms/kisa-privacy-complaint-template.docx', import.meta.url)), true)
   assert.match(kisaFormSource, /forms\/kisa-privacy-complaint-template\.docx/)
-  assert.match(kisaFormSource, /KISA 공식 신고서/)
+  assert.doesNotMatch(kisaFormSource, /KISA 공식 신고서/)
   assert.match(kisaFormSource, /위임장 작성/)
   assert.doesNotMatch(kisaFormSource, /신고인 서명 이미지/)
   assert.doesNotMatch(kisaFormSource, /signatureFile/)
@@ -188,6 +188,8 @@ test('KISA 신고서의 빈 항목은 질문·OCR 기반 AI 초안으로만 보�
   assert.match(kisaFormSource, /기존에 입력한 내용은 덮어쓰지 않습니다/)
   assert.match(kisaFormSource, /phone: ''/)
   assert.match(kisaFormSource, /email: ''/)
+  assert.match(kisaFormSource, /additionalInfo: \{\}/)
+  assert.doesNotMatch(kisaFormSource, /additionalInfo: \{ description: analysis\?\.display_ocr_text/)
 })
 
 test('KISA 편집 파일 저장 버튼은 입력 영역 아래에 배치한다', () => {

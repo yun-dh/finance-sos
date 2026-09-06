@@ -36,6 +36,12 @@ def test_every_question_offers_unknown_and_free_description_without_not_applicab
         assert "not_applicable" not in option_ids, question.id
 
 
+def test_questions_do_not_expose_duplicate_option_labels() -> None:
+    for question in QUESTION_BANK.questions:
+        labels = [option.label for option in question.options if option.visible]
+        assert len(labels) == len(set(labels)), question.id
+
+
 def test_question_bank_profile_updates_use_taxonomy_values() -> None:
     taxonomy = json.loads(TAXONOMY_PATH.read_text(encoding="utf-8"))
     allowed_values = {

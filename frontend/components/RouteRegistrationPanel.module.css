@@ -37,6 +37,26 @@
 .routeSummary h2 { font-size: 26px; }
 .specialDraft h3 { font-size: 24px; }
 
+.kisaTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.aiDraftBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
 .copyButton,
 .primaryAction,
 .secondaryAction,

@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { requestOCRReview } from './api'
+import type { OCRStructuredReview } from './ocr-review-view'
 
 interface Review {
   text: string
   original: string
   message: string
+  structuredReview?: OCRStructuredReview
   ready: boolean
   loading: boolean
 }
@@ -15,6 +17,7 @@ interface InitialReview {
   ocrText: string
   ocrReviewed?: boolean
   ocrOriginalText?: string
+  ocrStructuredReview?: OCRStructuredReview
 }
 
 export function useOCRReview(files: File[], initialData: InitialReview) {
@@ -24,33 +27,35 @@ export function useOCRReview(files: File[], initialData: InitialReview) {
     text: initialData.ocrText,
     original: initialData.ocrOriginalText ?? initialData.ocrText,
     message: initialData.ocrReviewed ? '확인한 내용이에요. 필요하면 다시 수정해주세요.' : '',
+    structuredReview: initialData.ocrStructuredReview,
     ready: Boolean(initialData.ocrReviewed),
     loading: false,
   })
 
   useEffect(() => {
     if (!files.length) {
-      setReview({ text: '', original: '', message: '', ready: false, loading: false })
+      setReview({ text: '', original: '', message: '', structuredReview: undefined, ready: false, loading: false })
       return
     }
     if (files === initial.current.files && initial.current.ocrReviewed && attempt === 0) return
     const controller = new AbortController()
     let active = true
     const timeout = window.setTimeout(() => controller.abort(), 120000)
-    setReview({ text: '', original: '', message: '', ready: false, loading: true })
+    setReview({ text: '', original: '', message: '', structuredReview: undefined, ready: false, loading: true })
     void requestOCRReview(files, controller.signal).then(result => {
       if (!active) return
       setReview({
         text: result.review_text,
         original: result.combined_text,
         message: result.refinement_message,
+        structuredReview: result.structured_review ?? undefined,
         ready: true,
         loading: false,
       })
     }).catch(error => {
       if (!active) return
       setReview({
-        text: '', original: '', ready: true, loading: false,
+        text: '', original: '', structuredReview: undefined, ready: true, loading: false,
         message: controller.signal.aborted
           ? '이미지를 읽는 시간이 너무 오래 걸려요. 다시 시도하거나 내용을 직접 입력해주세요.'
           : error instanceof Error && error.message !== 'Failed to fetch'
@@ -67,7 +72,7 @@ export function useOCRReview(files: File[], initialData: InitialReview) {
 
   return {
     ...review,
-    reset: () => setReview({ text: '', original: '', message: '', ready: false, loading: false }),
+    reset: () => setReview({ text: '', original: '', message: '', structuredReview: undefined, ready: false, loading: false }),
     edit: (text: string) => setReview(current => ({ ...current, text })),
     retry: () => {
       setReview(current => ({ ...current, ready: false, loading: true }))

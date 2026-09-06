@@ -4,6 +4,7 @@ import test from 'node:test'
 import {
   countMaskedSensitiveData,
   createDamageReportDraft,
+  createSituationSummaryPreview,
   createRegistrationSummary,
   extractPhoneCandidates,
   type DamageReportInput,
@@ -175,4 +176,45 @@ test('AI가 만든 개괄식 내용을 최종 초안에서 문장 안에 중첩�
   assert.match(draft.text, /- 피해 금액: 140,000원/)
   assert.doesNotMatch(draft.text, /- 손실 내용: 유형:/)
   assert.doesNotMatch(draft.text, /- 피해 발생·진행 경위: 접촉 경로:/)
+})
+
+test('상황 요약 미리보기는 세 가지 초안과 확인된 핵심 정보를 구분해 합친다', () => {
+  const preview = createSituationSummaryPreview({
+    ...emptyReportInput,
+    counterpartyIdentity: '판매자 닉네임',
+    occurredAt: '2026-08-13T10:00',
+    serviceOrPlace: '중고거래 앱',
+    damageDetails: '상품 대금을 보냈지만 물품을 받지 못했습니다.',
+    incidentNarrative: '판매 게시물을 보고 연락했고 상대방의 계좌로 송금했습니다.',
+    currentSituation: '현재 상대방과 연락이 끊겼습니다.',
+  })
+
+  assert.match(preview, /상대방 정보: 판매자 닉네임/)
+  assert.match(preview, /발생 시점: 2026년 8월 13일 10시 00분/)
+  assert.match(preview, /연락·거래 경로: 중고거래 앱/)
+  assert.match(preview, /피해·노출 내용: 상품 대금을 보냈지만/)
+  assert.match(preview, /발생·진행 경위: 판매 게시물을 보고 연락했고/)
+  assert.match(preview, /현재 상황·원하는 조치: 현재 상대방과 연락이 끊겼습니다/)
+})
+
+test('상황 요약 미리보기는 비어 있는 항목을 가짜 내용으로 채우지 않는다', () => {
+  const preview = createSituationSummaryPreview({
+    ...emptyReportInput,
+    damageDetails: '이름·연락처·주소를 전달했습니다.',
+  })
+
+  assert.equal(preview, '피해·노출 내용: 이름·연락처·주소를 전달했습니다.')
+  assert.doesNotMatch(preview, /확인된 내용 없음/)
+})
+
+test('상황 요약 미리보기는 반복된 문장을 한 번만 보여준다', () => {
+  const preview = createSituationSummaryPreview({
+    ...emptyReportInput,
+    damageDetails: '이름·연락처·주소를 전달했습니다. 현재까지 금전 피해는 확인되지 않았습니다. 이름·연락처·주소를 전달했습니다.',
+  })
+
+  assert.equal(
+    preview,
+    '피해·노출 내용: 이름·연락처·주소를 전달했습니다. 현재까지 금전 피해는 확인되지 않았습니다.',
+  )
 })

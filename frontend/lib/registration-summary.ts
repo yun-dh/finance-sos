@@ -370,3 +370,31 @@ export function createDamageReportDraft(
     ].join('\n'),
   }
 }
+
+function formatSituationDate(value: string): string {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/)
+  if (!match) return value
+  return `${Number(match[1])}년 ${Number(match[2])}월 ${Number(match[3])}일 ${match[4]}시 ${match[5]}분`
+}
+
+function previewLine(label: string, value: string): string {
+  const normalized = [...new Set(
+    value
+      .trim()
+      .split(/\n+|(?<=[.!?])\s+/)
+      .map(part => part.trim())
+      .filter(Boolean),
+  )].join(' ')
+  return normalized ? `${label}: ${normalized}` : ''
+}
+
+export function createSituationSummaryPreview(input: DamageReportInput): string {
+  return [
+    previewLine('상대방 정보', input.counterpartyIdentity),
+    previewLine('발생 시점', formatSituationDate(input.occurredAt)),
+    previewLine('연락·거래 경로', input.serviceOrPlace),
+    previewLine('피해·노출 내용', input.damageDetails),
+    previewLine('발생·진행 경위', input.incidentNarrative),
+    previewLine('현재 상황·원하는 조치', input.currentSituation),
+  ].filter(Boolean).join('\n\n')
+}

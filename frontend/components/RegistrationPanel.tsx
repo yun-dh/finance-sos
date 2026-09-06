@@ -12,12 +12,13 @@ import {
   type TransferCandidate,
 } from '../lib/api'
 import {
-  createDamageReportDraft,
+  createSituationSummaryPreview,
   extractPhoneCandidates,
   type DamageReportInput,
   type RegistrationAnswers,
 } from '../lib/registration-summary'
 import styles from './RegistrationPanel.module.css'
+import { guideForEcrmDetail } from '../lib/ecrm-preparation-guide'
 
 export const ECRM_URL = 'https://ecrm.police.go.kr/minwon/main'
 
@@ -189,10 +190,11 @@ export default function RegistrationPanel({
   const phoneCandidates = useMemo(() => extractPhoneCandidates(analysis?.display_ocr_text), [analysis?.display_ocr_text])
   const transferCandidates = analysis?.transfer_candidates?.length ? analysis.transfer_candidates : caseFactsTransferCandidates(analysis)
   const failedOcrDocuments = (analysis?.ocr_documents ?? []).filter(document => document.status === 'error')
-  const reportDraft = useMemo(
-    () => createDamageReportDraft(answers, reportInput),
-    [answers, reportInput],
+  const situationSummaryPreview = useMemo(
+    () => createSituationSummaryPreview(reportInput),
+    [reportInput],
   )
+  const ecrmGuide = useMemo(() => guideForEcrmDetail(crimeTypeRecommendation.detail_type), [crimeTypeRecommendation.detail_type])
   const resetDraftConfirmation = () => {
     setCopyState('idle')
     setDownloadState('idle')
@@ -200,13 +202,15 @@ export default function RegistrationPanel({
 
   useEffect(() => {
     setEditableDraft(current => {
-      if (!current || current === lastGeneratedDraftRef.current) {
-        lastGeneratedDraftRef.current = reportDraft.text
-        return reportDraft.text
+      const isInitialOrGenerated = !current || current === lastGeneratedDraftRef.current
+      const isStaleEmptyPreview = current.includes('확인된 내용 없음')
+      if (isInitialOrGenerated || isStaleEmptyPreview) {
+        lastGeneratedDraftRef.current = situationSummaryPreview
+        return situationSummaryPreview
       }
       return current
     })
-  }, [reportDraft.text])
+  }, [situationSummaryPreview])
 
   const updateReportInput = (key: TextInputKey, value: string) => {
     setReportInput(current => ({ ...current, [key]: value }))
@@ -244,7 +248,11 @@ export default function RegistrationPanel({
       channels,
       answers,
       answerNotes,
-      additionalInfo: {...additionalInfo, description: [additionalInfo.description, analysis?.display_ocr_text || analysis?.ocr_text].filter(Boolean).join('\n')},
+      additionalInfo: {...additionalInfo, description: additionalInfo.description || ''},
+      analysisSummary: analysis?.situation_summary || analysis?.summary || '',
+      recommendedActions: (analysis?.actions ?? [])
+        .slice(0, 4)
+        .map(action => `${action.title}: ${action.description}`),
       facts: toReportDraftFacts(factsInput),
     })
     if (draftRequestIdRef.current !== requestId) return
@@ -269,6 +277,14 @@ export default function RegistrationPanel({
     setDraftGenerationState(result.generation_mode)
     setDraftGenerationNotice(result.notice)
     resetDraftConfirmation()
+  }
+
+  const refreshSituationSummaryPreview = () => {
+    const nextPreview = createSituationSummaryPreview(reportInput)
+    lastGeneratedDraftRef.current = nextPreview
+    setEditableDraft(nextPreview)
+    setCopyState('idle')
+    setDownloadState('idle')
   }
 
   useEffect(() => {
@@ -393,7 +409,6 @@ export default function RegistrationPanel({
             <li>계좌번호·은행명</li>
             <li>이메일·주소 등 추가로 확인한 정보</li>
           </ul>
-          <small>사이트·SNS 정보 중 하나와 아이디·닉네임 또는 상세 URL이 있으면 ECRM 입력에 도움이 됩니다.</small>
         </div>
       </section>
 
@@ -615,37 +630,20 @@ export default function RegistrationPanel({
         <div className={styles.sectionHeading}>
           <div>
             <p className={styles.stepLabel}>상황 요약 정리</p>
-            <h3 id="draft-title">육하원칙에 맞춘 내용을 확인하고 수정하세요</h3>
+            <h3 id="draft-title">신고·상담에 쓸 사실을 정리하세요</h3>
           </div>
         </div>
-        <p className={styles.helperText}>
-          상대방 정보와 피해 일시·장소·내용·과정을 정리했어요. 사실과 다른 부분은 직접 고쳐주세요.
-        </p>
-        {reportDraft.missingFields.length > 0 && (
-          <p className={styles.missingFields}>확인이 필요한 항목: {reportDraft.missingFields.join(', ')}</p>
-        )}
         <div className={styles.formGrid}>
           <div className={`${styles.draftGenerator} ${styles.fullWidth}`}>
             <div>
               <strong>확인된 정보로 개괄식 초안 작성</strong>
               <p>
-                선택 답변과 직접 입력한 설명, 선택한 OCR 이체 내역만 사용합니다. 계좌번호·연락처 등은 대체 표시로 전송하고 서버에서 원래 값으로 되돌립니다.
+                질문 답변과 직접 입력한 설명, 확인한 OCR 자료만 사용합니다. 사실과 다른 내용은 직접 수정해주세요.
               </p>
             </div>
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              disabled={draftGenerationState === 'loading'}
-              onClick={() => void requestGeneratedDraft()}
-            >
-              {draftGenerationState === 'loading' ? '초안 작성 중…' : '확인된 정보로 다시 작성'}
-            </button>
-            <p className={styles.draftGenerationStatus} role="status" aria-live="polite">
-              {draftGenerationNotice}
-            </p>
           </div>
           <label className={styles.fullWidth}>
-            {fieldLabel('구체적인 피해 내역', 'damageDetails')}
+            {fieldLabel('피해·노출 내용', 'damageDetails')}
             <textarea
               rows={4}
               maxLength={600}
@@ -655,7 +653,7 @@ export default function RegistrationPanel({
             />
           </label>
           <label className={styles.fullWidth}>
-            {fieldLabel('피해 발생·진행 경위', 'incidentNarrative')}
+            {fieldLabel('발생·진행 경위', 'incidentNarrative')}
             <textarea
               rows={6}
               maxLength={1_500}
@@ -665,7 +663,7 @@ export default function RegistrationPanel({
             />
           </label>
           <label className={styles.fullWidth}>
-            {fieldLabel('피해 후 현재 상황', 'currentSituation', true)}
+            {fieldLabel('현재 상황·필요한 조치', 'currentSituation')}
             <textarea
               rows={4}
               maxLength={600}
@@ -676,9 +674,22 @@ export default function RegistrationPanel({
           </label>
 
         </div>
+        <div className={styles.previewHeader}>
+          <div>
+            <h4 className={styles.previewTitle}>신고·상담용 요약 미리보기</h4>
+            <p className={styles.helperText}>위 세 가지 내용을 바탕으로 만든 최종 요약입니다.<br />필요한 부분은 직접 수정할 수 있습니다.</p>
+          </div>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={refreshSituationSummaryPreview}
+          >
+            수정한 내용으로 요약 다시 만들기
+          </button>
+        </div>
         <textarea
           className={styles.draftTextarea}
-          aria-label="상황 요약 정리"
+          aria-label="신고·상담용 요약 미리보기"
           value={editableDraft}
           onChange={event => setEditableDraft(event.target.value)}
           rows={18}
@@ -695,15 +706,38 @@ export default function RegistrationPanel({
         </p>
       </section>
 
+      {crimeTypeRecommendation.detail_type && ecrmGuide && <section hidden={mode === 'summary'} className={styles.section} aria-labelledby="ecrm-content-title">
+        <div className={styles.sectionHeading}>
+          <div>
+            <p className={styles.stepLabel}>4. 내용 입력</p>
+            <h3 id="ecrm-content-title">ECRM 질문별 답변을 준비하세요</h3>
+          </div>
+        </div>
+        <p className={styles.helperText}>실제 ECRM 질문 전체가 아니라, 신고 전에 확인할 핵심 내용과 준비물을 간단히 정리합니다.</p>
+        <div className={styles.ecrmGuide}>
+            <div className={styles.ecrmGuideQuestions}>
+              <h4>이 유형에서 확인할 핵심 질문</h4>
+              <ul>{ecrmGuide.questions.map(question => <li key={question}>{question}</li>)}</ul>
+            </div>
+            <div className={styles.ecrmGuideColumns}>
+              <div><h4>이 유형에서 꼭 준비할 자료</h4><ul>{ecrmGuide.required.map(item => <li key={item}>{item}</li>)}</ul></div>
+              <div><h4>있으면 좋은 자료</h4><ul>{ecrmGuide.recommended.map(item => <li key={item}>{item}</li>)}</ul></div>
+            </div>
+        </div>
+      </section>
+      }
+
       <section hidden={mode === 'summary'} className={styles.section} aria-labelledby="official-sites-title">
         <div className={styles.sectionHeading}>
           <div>
-            <p className={styles.stepLabel}>4. 경찰청 공식 사이트에서 신고</p>
+            <p className={styles.stepLabel}>{crimeTypeRecommendation.detail_type ? '5.' : '4.'} 경찰청 공식 사이트에서 신고</p>
             <h3 id="official-sites-title">준비한 내용을 ECRM에 입력하세요</h3>
           </div>
         </div>
         <p className={styles.helperText}>
-          ECRM은 선택한 범죄유형에 따라 실제 질문과 필수 항목이 달라집니다. 위에서 준비한 자료를 확인한 뒤, 공식 ECRM 화면에서 해당 질문에 직접 입력하세요.
+          {crimeTypeRecommendation.detail_type
+            ? 'ECRM은 선택한 범죄유형에 따라 실제 질문과 필수 항목이 달라집니다. 위에서 준비한 자료를 확인한 뒤, 공식 ECRM 화면에서 해당 질문에 직접 입력하세요.'
+            : 'ECRM에서 범죄유형을 확인한 뒤, 공식 화면에서 해당 질문에 직접 입력하세요.'}
         </p>
         <p className={styles.ecrmFlow}>유형 선택 → 증거 첨부 → 인적사항 → 내용 입력 → 완료</p>
         <p className={styles.helperText}>온라인 접수 후에는 원칙적으로 경찰서에 직접 방문해 임시 접수번호를 알리고 진술해야 합니다.</p>

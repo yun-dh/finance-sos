@@ -131,8 +131,29 @@ def _load_question_definitions(path: str | Path) -> tuple[QuestionDefinition, ..
                         id=option_id,
                         label=label,
                         profile_updates={},
+                )
+            )
+
+        # Some legacy questions contain a visible alias such as ``not_sure``
+        # alongside the shared ``unknown`` option. Keep the first visible
+        # wording only; both IDs remain in the definition for old answers.
+        visible_labels: set[str] = set()
+        normalized_options: list[QuestionOptionDefinition] = []
+        for option in options:
+            if option.visible and option.label in visible_labels:
+                normalized_options.append(
+                    QuestionOptionDefinition(
+                        id=option.id,
+                        label=option.label,
+                        profile_updates=option.profile_updates,
+                        visible=False,
                     )
                 )
+                continue
+            if option.visible:
+                visible_labels.add(option.label)
+            normalized_options.append(option)
+        options = normalized_options
 
         target_fields = _as_string_tuple(item.get("target_fields", []), field="target_fields")
         unknown_targets = set(target_fields).difference(CASE_PROFILE_FIELDS)

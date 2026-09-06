@@ -8,6 +8,7 @@ from fastapi import File, Form, HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
+from app.environment import load_server_environment
 from app.schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
@@ -38,7 +39,17 @@ from app.services.ecrm_answers import EcrmAnswerRequest, generate_ecrm_answers
 from app.services.document_conversion import DocumentConversionUnavailableError, convert_docx_to_pdf
 from app.services.ocr import InvalidImageError, OCRService, OCRUnavailableError, mask_sensitive_data
 from app.services.question_bank import select_next_question
-from app.services.ocr_refinement import LunaOCRRefiner, MAX_REVIEW_TEXT, prepare_review_text, restore_review_text
+from app.services.ocr_refinement import (
+    LunaOCRRefiner,
+    MAX_REVIEW_TEXT,
+    build_structured_review,
+    normalize_review_text,
+    prepare_review_text,
+    restore_review_text,
+    restore_structured_review,
+)
+
+load_server_environment()
 
 
 app = FastAPI(
@@ -299,12 +310,21 @@ async def ocr(files: list[UploadFile] = File(...), refine: bool = Form(False)) -
     if refine:
         if len(raw_ocr_text) > MAX_REVIEW_TEXT:
             raise HTTPException(status_code=422, detail="읽은 내용이 20,000자를 넘어요. 이미지 수를 줄여 다시 올려주세요.")
-        masked_text, private_values = prepare_review_text(raw_ocr_text)
+        normalized_text = normalize_review_text(raw_ocr_text)
+        masked_text, private_values = prepare_review_text(normalized_text)
         result = await run_in_threadpool(ocr_refiner.refine, masked_text)
+        restored_text = restore_review_text(result.text, private_values)
+        structured_review = (
+            restore_structured_review(result.structured_review, private_values)
+            if result.structured_review is not None
+            else build_structured_review(restored_text)
+        )
+        review_text = "\n\n".join(section.text for section in structured_review.sections)
         return OCRResponse(
             documents=documents,
             combined_text=raw_ocr_text,
-            review_text=restore_review_text(result.text, private_values),
+            review_text=review_text,
+            structured_review=structured_review,
             refinement_status=result.status,
             refinement_message=result.message,
             transfer_candidates=transfer_candidates,

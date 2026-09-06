@@ -8,6 +8,7 @@ import { useOCRReview } from '../lib/use-ocr-review'
 import RegistrationPanel from '../components/RegistrationPanel'
 import RouteRegistrationPanel from '../components/RouteRegistrationPanel'
 import { requestAnalysis, requestEcrmCrimeType, requestNextQuestion, type AnalysisAction, type AnalysisResult, type EcrmCrimeTypeRecommendation, type RouteId, type TriageQuestion as ApiTriageQuestion } from '../lib/api'
+import type { OCRStructuredReview } from '../lib/ocr-review-view'
 import {
   ANALYSIS_FAILURE_GUIDANCE,
   getContactHref,
@@ -46,6 +47,7 @@ interface IntakeData {
   ocrText: string
   ocrReviewed?: boolean
   ocrOriginalText?: string
+  ocrStructuredReview?: OCRStructuredReview
 }
 
 interface QuestionOption {
@@ -662,6 +664,7 @@ function UploadScreen({
       ocrText: hasFile ? ocrReview.text : '',
       ocrReviewed: hasFile,
       ocrOriginalText: hasFile ? ocrReview.original : '',
+      ocrStructuredReview: hasFile ? ocrReview.structuredReview : undefined,
     })
   }
 
@@ -837,6 +840,7 @@ function UploadScreen({
                 text={ocrReview.text}
                 original={ocrReview.original}
                 message={ocrReview.message}
+                structuredReview={ocrReview.structuredReview}
                 loading={ocrReview.loading}
                 ready={ocrReview.ready}
                 onChange={ocrReview.edit}

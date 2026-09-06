@@ -254,6 +254,7 @@ def test_reviewed_text_is_used_and_masked_for_analysis(monkeypatch):
 
 def test_review_restores_local_identifiers_after_masked_luna_request(monkeypatch):
     import httpx
+    import re
     from app.services.ocr_refinement import LunaOCRRefiner
     original = "연락처 010-1234-5678, 다른 번호 070-1234-5678, 계좌 110-123-456789. 날짜 2026-09-03"
     monkeypatch.setattr(main, "ocr_service", FakeOCRService(original))
@@ -265,7 +266,18 @@ def test_review_restores_local_identifiers_after_masked_luna_request(monkeypatch
         assert "070-1234-5678" not in masked
         assert "110-123-456789" not in masked
         assert "2026-09-03" in masked
-        return httpx.Response(200, json={"output_text": json.dumps({"text": masked.replace(", ", ",\\n")})})
+        markers = re.findall(r"\[OCR_PRIVATE_[^\]]+\]", masked)
+        return httpx.Response(200, json={"output_text": json.dumps({
+            "summary": "송금 요청과 연락처가 확인됐어요.",
+            "facts": [
+                {"kind": "phone", "label": "전화번호", "value": markers[0]},
+                {"kind": "phone", "label": "전화번호", "value": markers[1]},
+                {"kind": "account", "label": "계좌번호", "value": markers[2]},
+                {"kind": "date", "label": "날짜", "value": "2026-09-03"},
+            ],
+            "sections": [{"title": "내용 정리", "text": masked.replace(", ", ",\\n")}],
+            "needs_review": [],
+        })})
     monkeypatch.setattr(main, "ocr_refiner", LunaOCRRefiner(client=httpx.Client(transport=httpx.MockTransport(handler))))
     response = client.post("/api/ocr", data={"refine": "true"},
         files=[("files", ("message.png", png_bytes(), "image/png"))])
@@ -273,6 +285,10 @@ def test_review_restores_local_identifiers_after_masked_luna_request(monkeypatch
     body = response.json()
     assert body["refinement_status"] == "refined"
     assert body["review_text"] == original.replace(", ", ",\\n")
+    assert body["structured_review"]["summary"] == "송금 요청과 연락처가 확인됐어요."
+    assert [fact["value"] for fact in body["structured_review"]["facts"]] == [
+        "010-1234-5678", "070-1234-5678", "110-123-456789", "2026-09-03",
+    ]
     assert body["combined_text"] == original
     assert "010-1234-5678" not in body["documents"][0]["text"]
 
@@ -284,6 +300,40 @@ def test_review_missing_key_preserves_editable_phone(monkeypatch):
         files=[("files", ("message.png", png_bytes(), "image/png"))])
     assert response.json()["review_text"] == "전화 010-1234-5678"
     assert response.json()["refinement_status"] == "missing_key"
+
+
+def test_structured_review_removes_navigation_chrome_and_keeps_split_identifiers() -> None:
+    """A formatter that leaks app chrome or drops a split identifier makes review unsafe."""
+    from app.services.ocr_refinement import build_structured_review
+
+    review = build_structured_review(
+        "홈\n메뉴\n판매자 김철수\n전화 010-\n1234-\n5678\n"
+        "국민은행 123-\n456-\n789012\n입금 금액 50,000원\n"
+        "상품은 발송하지 않았습니다.\n확인"
+    )
+
+    assert review.sections[0].text == (
+        "판매자 김철수\n전화 010-1234-5678\n국민은행 123-456-789012\n"
+        "입금 금액 50,000원\n상품은 발송하지 않았습니다."
+    )
+    assert [(fact.kind, fact.value) for fact in review.facts] == [
+        ("phone", "010-1234-5678"),
+        ("account", "123-456-789012"),
+        ("amount", "50,000원"),
+    ]
+    assert review.discarded_count == 3
+
+
+def test_structured_review_joins_an_explicitly_continued_url() -> None:
+    """A split URL must remain one selectable value when its continuation is unambiguous."""
+    from app.services.ocr_refinement import build_structured_review
+
+    review = build_structured_review("송금 링크\nhttps://example.com/\npayment?order=123\n확인")
+
+    assert [(fact.kind, fact.value) for fact in review.facts] == [
+        ("url", "https://example.com/payment?order=123"),
+    ]
+    assert review.sections[0].text == "송금 링크\nhttps://example.com/payment?order=123"
 
 
 def test_ocr_endpoint_returns_transfer_candidate_without_auto_deciding(monkeypatch) -> None:

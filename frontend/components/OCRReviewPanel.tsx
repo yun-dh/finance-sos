@@ -1,18 +1,21 @@
 'use client'
 
 import styles from './OCRReviewPanel.module.css'
+import { buildOCRReviewView, type OCRStructuredReview } from '../lib/ocr-review-view'
 
 interface Props {
   text: string
   original: string
   message: string
+  structuredReview?: OCRStructuredReview
   loading: boolean
   ready: boolean
   onChange: (text: string) => void
   onRetry: () => void
 }
 
-export default function OCRReviewPanel({ text, original, message, loading, ready, onChange, onRetry }: Props) {
+export default function OCRReviewPanel({ text, original, message, structuredReview, loading, ready, onChange, onRetry }: Props) {
+  const view = buildOCRReviewView(structuredReview, text)
   return (
     <section className={styles.panel} aria-labelledby="ocr-review-title" aria-busy={loading || !ready}>
       <h3 id="ocr-review-title">이미지에서 읽은 내용을 확인해주세요</h3>
@@ -21,7 +24,27 @@ export default function OCRReviewPanel({ text, original, message, loading, ready
       ) : (
         <>
           <p role="status">{message}</p>
-          <label htmlFor="ocr-review-text">분석에 사용할 내용 · 직접 수정할 수 있어요</label>
+          {view.summary && <p className={styles.summary}>{view.summary}</p>}
+          {view.facts.length > 0 && (
+            <section className={styles.facts} aria-label="이미지에서 확인된 주요 정보">
+              <h4>확인된 주요 정보</h4>
+              <dl>
+                {view.facts.map((fact, index) => (
+                  <div className={fact.needs_review ? styles.factNeedsReview : ''} key={`${fact.kind}-${fact.value}-${index}`}>
+                    <dt>{fact.label}</dt>
+                    <dd>{fact.value}{fact.needs_review ? <span>원본 확인</span> : null}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          {view.needsReview.length > 0 && (
+            <section className={styles.needsReview} aria-label="원본 확인이 필요한 내용">
+              <h4>원본 확인이 필요해요</h4>
+              <ul>{view.needsReview.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>
+            </section>
+          )}
+          <label htmlFor="ocr-review-text">내용 정리 · 직접 수정할 수 있어요</label>
           <textarea
             id="ocr-review-text"
             value={text}
@@ -32,8 +55,7 @@ export default function OCRReviewPanel({ text, original, message, loading, ready
             aria-describedby="ocr-review-help"
           />
           <p id="ocr-review-help" className={styles.help}>
-            이미지와 비교해 틀린 글자나 금액을 수정해주세요. 확인한 내용을 이후 질문과 분석에 사용해요.
-            전화번호·계좌번호도 원본과 대조해주세요. AI에는 해당 값을 가려서 보내고, 이 화면에는 이미지에서 읽은 값을 표시해요.
+            이 내용과 주요 정보를 이후 질문과 분석에 사용해요. 전화번호·계좌번호·링크는 원본 이미지와 대조해주세요.
           </p>
           <div className={styles.actions}>
             <span>{text.length.toLocaleString()} / 20,000자</span>
